@@ -342,6 +342,10 @@ To check whether an inbox is deactivated, read `status` from `GET /v0/inboxes/{i
 
 You can also create an inbox already deactivated by passing `status: "deactivated"` to create.
 
+### Inactive inboxes
+
+An inbox that has not sent or received mail in 30 days has `status: "inactive"`. Inactive is not deactivated: the inbox still sends and receives, and its next send or receive makes it active again. On some plans a new inbox also starts inactive until its first send or receive. You don't need to do anything.
+
 ### Scheduling a deactivation
 
 Set `deactivate_at` to have the inbox deactivate itself later, for example when a fixed-term inbox reaches the end of its term. Within about five minutes after `deactivate_at`, the inbox becomes deactivated exactly as if you had set `status` to `deactivated`, and `deactivate_at` is cleared. Until then it sends, receives, and is billed as usual.
