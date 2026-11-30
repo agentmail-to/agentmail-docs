@@ -18,7 +18,11 @@ types:
 
   MessageTimestamp:
     type: datetime
-    docs: Time at which message was sent or drafted.
+    docs: |
+      Time at which the message was sent or drafted. For a received message with a
+      valid Date header, this is the parsed sender-provided Date in UTC, not an
+      independently measured receipt time. Use it for the sent instant; use Get
+      Raw Message only when the original header spelling or MIME is required.
 
   MessageFrom:
     type: string
@@ -433,7 +437,10 @@ types:
 
   ReplyAll:
     type: boolean
-    docs: Reply to all recipients of the original message.
+    docs: |
+      Reply to the original participants. Cannot be combined with nonempty to,
+      cc, or bcc. To add recipients, omit reply_all and provide the complete
+      intended recipient set explicitly through Reply To Message.
 
   ReplyToMessageRequest:
     properties:

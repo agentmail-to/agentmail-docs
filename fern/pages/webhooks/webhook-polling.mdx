@@ -126,9 +126,24 @@ while (true) {
 </CodeBlocks>
 
 - `"worker-1"` is a consumer id. Each consumer id keeps its own position in the queue, so two consumer ids on one token each see every event. Most agents use one.
-- `commit` acknowledges that event and everything before it. Events you have not committed are returned again on the next `receive`, so a crash between `receive` and `commit` loses nothing.
+- `commit` acknowledges that event and everything before it. Process events in order and commit only through the last event whose work is durably complete. Uncommitted events can be returned again. Do not commit a later offset after an earlier event failed.
 - `page.done` is true when the queue is drained. Sleep before polling again; a few seconds is plenty.
 - `payload` matches the webhook body for that event type, documented in [Events](/events). For `message.received` the message is under `payload["message"]`.
+
+## Make processing safe to repeat
+
+The loop above prints an event; it is not an exactly-once email worker. A crash after a reply is sent but before `commit` can cause the same event to be read again.
+
+For a worker that sends mail:
+
+1. Persist the event identity, intended action, outgoing body, and one idempotency key before sending.
+2. Send or reply using that same key and request body on every retry. If the response is lost, retry the recorded request rather than generating a new response.
+3. Save the returned message ID and completion state durably, then commit the queue offset.
+4. On replay, check the durable completion record. Do not send again for completed work.
+
+[Send idempotency](/idempotency) lasts 24 hours after completion. Keep your own completion ledger for longer outages; do not assume a retry after that window cannot create another email. A `read` label is useful workflow state, but it is not an atomic lock or a replacement for this ledger.
+
+Queue acknowledgment, send acceptance, and delivery to the recipient are separate outcomes. Use delivery events or a recipient-side check if the task requires proof of arrival.
 
 ## Scoping to a pod or inbox
 
@@ -196,6 +211,19 @@ const webhook = await client.webhooks.polling.get("support-agent");
 await client.webhooks.polling.delete("support-agent");
 ```
 </CodeBlocks>
+
+## Retire a worker completely
+
+The polling token is a separate credential. Revoking the API key that created it is not a substitute for deleting its polling webhook.
+
+| Action | What it controls |
+| --- | --- |
+| Stop the worker process | Stops your code; the subscription and credentials still exist. |
+| Create again with the same `client_id` | Rotates the token for that subscription; the old token stops working. |
+| Delete the polling webhook through its owning route | Ends that subscription's event access and frees its slot. |
+| Revoke the worker's API key | Ends that key's API access. Check separately from polling access. |
+
+Use the organization, pod, or inbox route that owns the subscription. Delete the subscription with an authorized administrative credential and revoke the worker's API key. Verify retirement with the old credentials and a fresh test event, rather than inferring it from a successful delete response. Also retire any other credentials or sessions you issued to that worker.
 
 ## Next Steps
 

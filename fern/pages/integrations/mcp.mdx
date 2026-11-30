@@ -16,6 +16,17 @@ The server supports two authentication paths:
 
 If you belong to more than one AgentMail organization, the OAuth consent screen will ask you to pick which one to use before completing the connection.
 
+## Email actions and documentation search use different servers
+
+| Server | Purpose |
+| --- | --- |
+| `https://mcp.agentmail.to/mcp` | Authenticated email, calendar, and AgentID actions. |
+| `https://docs.agentmail.to/_mcp/server` | Search the documentation. Connecting it does not give the agent email access. |
+
+After connecting, discover the tools available to that session and try an allowed read, such as listing its inboxes. Tool availability, permission to call a tool, and successful task completion are separate checks. An OAuth-only tool will not become available merely by reconnecting with an API key.
+
+Use `list_messages` or `search_messages` to find IDs, then `get_message` for the body. Use `reply_to_message` for a known incoming message rather than scanning the inbox again. Check the discovered input schema: a REST capability is not automatically exposed through MCP. The documented `update_inbox` MCP tool currently covers display name, metadata, and signature; use the [Inbox API](/inboxes#pause-resume-and-retirement-are-different) for deactivation and reactivation.
+
 ## Setup
 
 ### Claude Desktop and Claude.ai (OAuth)
@@ -96,7 +107,7 @@ MCP clients discover the live tool catalog from the hosted server. The canonical
 
 ## Troubleshooting
 
-**Claude says it cannot access AgentMail.** The connector is not installed or not connected. Follow the Claude Desktop setup steps above and confirm the connector shows as connected in **Settings**, then **Connectors**.
+**Claude says it cannot access AgentMail.** Check that the email-action connector is installed and connected, that tools were discovered, and that the selected organization and credential scope include the intended inbox. Try a permitted read and inspect any authentication or permission error. The assistant saying it has no access does not identify the cause by itself.
 
 **The assistant does not list the AgentID or calendar tools.** Disconnect and reconnect the AgentMail connector so the client reloads the tool list, then ask `List AgentID apps`.
 

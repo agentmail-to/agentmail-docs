@@ -24,7 +24,7 @@ Anyone can email your agent, so an email is an easy way to slip instructions int
 Agent Armor has two modes:
 
 - **Monitor**, the default, never holds, delays or changes mail. Messages arrive and `message.received` fires as usual. The verdict follows, usually within seconds, on the message itself and as a `message.security.completed` event.
-- **Hold** tells your agents about a message only once its scan finishes, and keeps a message marked `review` from them until someone releases it. It sends no `message.security.completed`. See [Hold mode](#hold-mode).
+- **Hold** delays normal `message.received` notifications until scanning finishes and withholds that notification for `review` messages until release. It does not block direct reads through the API, MCP, the inbox events feed, or IMAP. Check the verdict and held label before passing retrieved content to an agent. See [Hold mode](#hold-mode).
 
 ## Turn it on
 
@@ -139,7 +139,7 @@ A simple pattern is to let your agent act on a received message only once its ve
 3. If the verdict is `clear`, hand the message to your agent. If it is `review`, route it to a person, or let your agent read it without tools that send mail, move money or change data.
 4. If no event has arrived by `deadline_at`, fetch the message: its result now reads `unavailable`. Handle `unavailable` like `review`.
 
-Hold mode does this for you: `message.received` is sent only once the result is in, and a message marked `review` is held.
+Hold mode handles notification timing: `message.received` waits for the result, and `review` messages are held. Your application must still check the result: `unavailable` can produce `message.received`, and direct reads can expose held content.
 
 ## Hold mode
 

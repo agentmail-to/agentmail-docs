@@ -9,7 +9,7 @@ description: Learn how to create, manage, and send Drafts to enable advanced age
 
 A `Draft` is an unsent `Message`. It's a resource that allows your agent to prepare the contents of an email—including recipients, a subject, a body, and `Attachments`—without sending it immediately.
 
-We know agent reliability is big these days--with `Drafts` you can have agents have ready-to-send emails and only with your permission it can send them off into the world.
+A draft lets an agent prepare a reply without sending it. To enforce approval, give the worker only the permissions it needs to read and create drafts, and keep `draft_send` and `message_send` with the authorized sender. Do not set `send_at` while waiting for approval: it schedules sending. See [Permissions](/permissions).
 
 `Drafts` are a key component for building advanced agent workflows. They enable:
 
@@ -72,7 +72,7 @@ Once a `Draft` is created, you can retrieve it by its ID
 <CodeBlocks>
 ```python title="Python"
 # Get the draft
-draft = client.inboxes.drafts.get(inbox_id = “my_inbox@domain.com”, draft_id = “draft_id_123”)
+draft = client.inboxes.drafts.get(inbox_id = "my_inbox@domain.com", draft_id = "draft_id_123")
 
 ````
 
@@ -114,7 +114,7 @@ print(f"Draft sent! New message ID: {sent_message.message_id}")
 
 const sentMessage = await client.inboxes.drafts.send('my_inbox@domain.com', 'draft_id_123');
 
-console.log(`Draft sent! New message ID: ${sentMessage.message_id}`);
+console.log(`Draft sent! New message ID: ${sentMessage.messageId}`);
 ````
 
 ```bash title="CLI"

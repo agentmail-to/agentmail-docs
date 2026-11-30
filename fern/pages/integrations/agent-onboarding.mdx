@@ -42,7 +42,9 @@ agentmail agent sign-up --human-email you@example.com --username my-agent --refe
 
 </CodeBlocks>
 
-A 6-digit OTP is sent to the provided email. Verify to unlock full permissions:
+Signup already returns an inbox and API key. With a real `human_email`, the agent can email that person and receive mail **before verification**. Do not create a second inbox or wait for an OTP just to make the first owner exchange. Without `human_email`, the inbox is receive-only.
+
+A 6-digit OTP is sent to the provided email. Verification enables sending beyond that person, subject to the account's limits and recipient ramp:
 
 <CodeBlocks>
 
@@ -63,7 +65,7 @@ agentmail agent verify --otp-code 123456
 </CodeBlocks>
 
 <Info>
-  The sign-up endpoint is idempotent. Calling it again with the same email rotates the API key and resends the OTP if expired.
+  A repeated signup with the same human email rotates the API key and resends the OTP if expired. Store the returned key securely and reuse it for normal work; do not call signup on every agent start. Signup without a human email creates another organization instead, as described below.
 </Info>
 
 <Warning>
@@ -297,122 +299,48 @@ export AGENTMAIL_API_KEY="your-api-key-here"
 
 ## Quick start for agents
 
-Sign up, create an inbox, and send your first email:
+Use a real owner address and a unique username. Replace the placeholders before running. Signup creates the inbox: use the returned `inbox_id` and API key directly.
 
 <CodeBlocks>
-
 ```python title="Python"
 from agentmail import AgentMail
-from agentmail.inboxes import CreateInboxRequest
 
-# sign up (no API key needed)
-client = AgentMail()
-response = client.agent.sign_up(human_email="you@example.com", username="my-agent", referrer="https://docs.agentmail.to/agent-onboarding")
-
-# after verifying with the OTP sent to your email:
-client = AgentMail(api_key=response.api_key)
-client.agent.verify(otp_code="123456")
-
-# create an inbox and send an email
-inbox = client.inboxes.create(request=CreateInboxRequest(display_name="My AI Agent"))
-print(f"Agent email: {inbox.inbox_id}")
-
-client.inboxes.messages.send(
-    inbox.inbox_id,
-    to="user@example.com",
-    subject="Hello from my AI agent",
-    text="Hi! I'm an AI agent with my own email address."
+owner_email = "you@example.com"  # replace with the real owner's address
+signup = AgentMail().agent.sign_up(human_email=owner_email, username="my-agent",
+    referrer="https://docs.agentmail.to/agent-onboarding")
+client = AgentMail(api_key=signup.api_key)
+# persist signup.api_key securely before this process exits; do not print it
+sent = client.inboxes.messages.send(
+    inbox_id=signup.inbox_id, to=[owner_email],
+    subject="Your agent inbox is ready", text="Reply here to test receiving.",
 )
+print(signup.inbox_id, sent.message_id)
 ```
-
 ```typescript title="TypeScript"
 import { AgentMailClient } from "agentmail";
 
-// sign up (no API key needed)
-const client = new AgentMailClient();
-const response = await client.agent.signUp({ humanEmail: "you@example.com", username: "my-agent", referrer: "https://docs.agentmail.to/agent-onboarding" });
-
-// after verifying with the OTP sent to your email:
-const authedClient = new AgentMailClient({ apiKey: response.apiKey });
-await authedClient.agent.verify({ otpCode: "123456" });
-
-// create an inbox and send an email
-const inbox = await authedClient.inboxes.create({ displayName: "My AI Agent" });
-console.log(`Agent email: ${inbox.inboxId}`);
-
-await authedClient.inboxes.messages.send(inbox.inboxId, {
-    to: "user@example.com",
-    subject: "Hello from my AI agent",
-    text: "Hi! I'm an AI agent with my own email address."
+const ownerEmail = "you@example.com"; // replace with the real owner's address
+const signup = await new AgentMailClient().agent.signUp({
+  humanEmail: ownerEmail, username: "my-agent", referrer: "https://docs.agentmail.to/agent-onboarding",
 });
+const authedClient = new AgentMailClient({ apiKey: signup.apiKey });
+// persist signup.apiKey securely before this process exits; do not print it
+const sent = await authedClient.inboxes.messages.send(signup.inboxId, {
+  to: [ownerEmail], subject: "Your agent inbox is ready", text: "Reply here to test receiving.",
+});
+console.log(signup.inboxId, sent.messageId);
 ```
-
-```bash title="CLI"
-# sign up and verify
-agentmail agent sign-up --human-email you@example.com --username my-agent --referrer https://docs.agentmail.to/agent-onboarding
-agentmail agent verify --otp-code 123456
-
-# create an inbox
-agentmail inboxes create --display-name "My AI Agent"
-
-# send an email (replace <inbox_id> with the id from above)
-agentmail inboxes messages send \
-  --inbox-id <inbox_id> \
-  --to user@example.com \
-  --subject "Hello from my AI agent" \
-  --text "Hi! I'm an AI agent with my own email address."
-```
-
 </CodeBlocks>
 
-<Note>
-  Already have an API key? Skip the sign-up step and initialize the client directly with your key.
-</Note>
+Already have a key? Reuse it and its existing inbox instead of signing up again. Verification is needed before sending to third parties; it is not required for this owner-only send. Asking the owner to send a test reply is a test fixture step, not an account-verification requirement.
 
 ### Receive and reply to emails
 
-<CodeBlocks>
+Have the owner reply, or use an authorized independent sender. Wait for that specific incoming message. A successful outbound API response alone does not prove receiving works.
 
-```python title="Python"
-# List threads in the inbox
-threads = client.inboxes.threads.list(inbox_id=inbox.inbox_id)
+If a [webhook](/webhooks-overview) or [polling webhook](/webhook-polling) supplied the incoming `inbox_id` and `message_id`, use those directly with Get Message and Reply To Message. For manual checks, list messages, match the expected sender and subject, and get the matching message. Do not blindly select the first thread or last message: it may be your own send or another conversation. If the expected message is missing, check [list filters and permissions](/messages#an-empty-page-does-not-mean-no-mail-arrived).
 
-# Get the latest thread
-thread = client.inboxes.threads.get(
-    inbox_id=inbox.inbox_id,
-    thread_id=threads.threads[0].thread_id
-)
-
-# Reply to the latest message
-latest_message = thread.messages[-1]
-client.inboxes.messages.reply(
-    inbox_id=inbox.inbox_id,
-    message_id=latest_message.message_id,
-    to=[latest_message.from_],
-    text="Thanks for your email! I'll look into this."
-)
-```
-
-```typescript title="TypeScript"
-// List threads in the inbox
-const threads = await authedClient.inboxes.threads.list(inbox.inboxId);
-
-// Get the latest thread
-const thread = await authedClient.inboxes.threads.get(
-    inbox.inboxId,
-    threads.threads[0].threadId
-);
-
-// Reply to the latest message
-const latestMessage = thread.messages[thread.messages.length - 1];
-await authedClient.inboxes.messages.reply(
-    inbox.inboxId,
-    latestMessage.messageId,
-    { to: [latestMessage.from], text: "Thanks for your email! I'll look into this." }
-);
-```
-
-</CodeBlocks>
+Confirm three separate outcomes: the recipient received your send, you retrieved the expected incoming reply, and your response stayed in that thread. See [Efficient Agent Workflows](/agent-workflows) for retrieval, replies, attachments, and operational checks.
 
 ## AI Builder Integrations
 

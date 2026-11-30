@@ -18,6 +18,40 @@ To send a file, include it in the `attachments` array when sending a `Message`. 
 - **`filename`** (optional): The name of the file (e.g., `invoice.pdf`).
 - **`content_type`** (optional): The MIME type of the file (e.g., `application/pdf`).
 
+### Choose the input you already have
+
+| Starting point | Use | Work the agent can avoid |
+| --- | --- | --- |
+| A downloadable URL | `url` | Downloading, staging, and Base64-encoding the file locally just to send it. |
+| Local file bytes, or content you must inspect or transform | Base64 `content` | Hosting the file solely to attach it. |
+| An incoming attachment | Get Attachment, then fetch `download_url` | Downloading the entire raw email and extracting MIME parts. |
+
+For a URL-backed send, AgentMail downloads the file. The URL must be reachable without extra headers or cookies, and a signed URL must remain valid until the download completes. If the task requires inspecting or changing the file, do that first; URL sending does not perform that application-level check for you.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail()
+sent = client.inboxes.messages.send(
+    inbox_id="reports@agentmail.to", to=["supervisor@example.com"],
+    subject="Report", text="The report is attached.",
+    attachments=[{"url": "https://files.example.com/report.pdf", "filename": "report.pdf"}],
+)
+```
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient();
+const sent = await client.inboxes.messages.send("reports@agentmail.to", {
+  to: ["supervisor@example.com"], subject: "Report", text: "The report is attached.",
+  attachments: [{ url: "https://files.example.com/report.pdf", filename: "report.pdf" }],
+});
+```
+</CodeBlocks>
+
+Replace the example URL with your own reachable file. Check the received filename and bytes when attachment fidelity is required.
+
 ### Attachment size limits
 
 | Input | Limit | What counts toward the limit |
@@ -174,7 +208,9 @@ attachment = client.inboxes.threads.get_attachment(
     attachment_id="attach_789",  # from thread.attachments
 )
 
-file_bytes = httpx.get(attachment.download_url).content
+response = httpx.get(attachment.download_url, timeout=30)
+response.raise_for_status()
+file_bytes = response.content
 ```
 
 ```typescript title="TypeScript"
@@ -188,7 +224,9 @@ const attachment = await client.inboxes.threads.getAttachment(
   "attach_789", // from thread.attachments
 );
 
-const fileBytes = Buffer.from(await (await fetch(attachment.downloadUrl)).arrayBuffer());
+const response = await fetch(attachment.downloadUrl);
+if (!response.ok) throw new Error(`download failed: ${response.status}`);
+const fileBytes = Buffer.from(await response.arrayBuffer());
 ```
 
 ```bash title="CLI"
@@ -210,7 +248,7 @@ Copy one of the blocks below into Cursor or Claude for complete Attachments usag
   """
   AgentMail Attachments — copy into Cursor/Claude.
 
-  Send: attachments=[{ content: base64_string, filename?, content_type? }] in messages.send/reply.
+  Send: use url for a remotely hosted file, or Base64 content for local bytes; provide one per file.
   Get attachment_id from message.attachments or thread.attachments.
 
   - messages.get_attachment(inbox_id, message_id, attachment_id) → AttachmentResponse (JSON, not bytes)
@@ -237,7 +275,9 @@ Copy one of the blocks below into Cursor or Claude for complete Attachments usag
   )
 
   attachment = client.inboxes.messages.get_attachment("agent@agentmail.to", "<abc123@agentmail.to>", "att_456")
-  data = httpx.get(attachment.download_url).content
+  response = httpx.get(attachment.download_url, timeout=30)
+  response.raise_for_status()
+  data = response.content
   with open(os.path.basename(attachment.filename or "attachment"), "wb") as f:
     f.write(data)
   ```
@@ -246,7 +286,7 @@ Copy one of the blocks below into Cursor or Claude for complete Attachments usag
   /**
    * AgentMail Attachments — copy into Cursor/Claude.
    *
-   * Send: attachments: [{ content: base64String, filename?, contentType? }] in messages.send/reply.
+   * Send: use url for a remotely hosted file, or Base64 content for local bytes; provide one per file.
    * Get attachmentId from message.attachments or thread.attachments.
    *
    * - messages.getAttachment(inboxId, messageId, attachmentId) → AttachmentResponse (JSON, not bytes)
@@ -268,6 +308,8 @@ Copy one of the blocks below into Cursor or Claude for complete Attachments usag
   });
 
   const attachment = await client.inboxes.messages.getAttachment("agent@agentmail.to", "<abc123@agentmail.to>", "att_456");
-  const data = Buffer.from(await (await fetch(attachment.downloadUrl)).arrayBuffer());
+  const response = await fetch(attachment.downloadUrl);
+  if (!response.ok) throw new Error(`download failed: ${response.status}`);
+  const data = Buffer.from(await response.arrayBuffer());
   ```
 </CodeBlocks>

@@ -1,357 +1,241 @@
 ---
 title: Messages
-subtitle: The fundamental unit of communication for your agents.
+subtitle: Find, read, send, and reply to email with the right operation.
 slug: messages
-description: Learn how to send, receive, and manage emails as Message objects with the AgentMail API.
+description: Choose message operations, retrieve complete content, include filtered mail, and reply with the intended recipients.
 ---
 
 ## What is a Message?
 
-In the AgentMail ecosystem, a `Message` is the API-first representation of a traditional email. It's a structured object containing all the elements you'd expect: a sender, recipients, a subject line, and the body of the email.
+A message is one email in an inbox. Its `message_id` identifies the email, and its `thread_id` identifies the conversation. Sending starts a conversation; replying to a message keeps the response in that conversation.
 
-Every `Message` lives inside a `Thread` to keep conversations organized. When you send a new `Message`, a new `Thread` is created. When you reply, the new `Message` is added to the existing `Thread`. Literally a normal email thread as we know it.
+Use the `inbox_id` of the inbox that owns the message. On sends and replies, this is the inbox you send **from**. If an event or a previous response already gives you the inbox and message IDs, use them directly instead of listing messages to find those IDs again.
 
-One of the powerful features of AgentMail is the ability to seamlessly include humans in agent-driven conversations. You can `cc` or `bcc` a real person on any message your agent sends, creating a "human-in-the-loop" workflow for oversight, escalations, or quality assurance.
+## Choose the operation for the job
+
+| Job | Operation | Check before calling it done |
+| --- | --- | --- |
+| Find messages | List with field/date filters, or full-text search | Follow every `next_page_token`; inspect which categories are excluded. |
+| Read a message | Get Message with its ID | Read `text` or `html`; a preview is not the full body. |
+| Read several known messages' metadata | Batch Get Messages | Compare returned IDs with requested IDs. Bodies are not populated. |
+| Reply to the sender or Reply-To | Reply To Message | Use the source `message_id`. Review a changed Reply-To before sending sensitive information. |
+| Reply to existing participants | Reply All Message, or Reply To Message with `reply_all` | This does not add a new recipient. |
+| Reply to existing participants and add BCC | Reply To Message with explicit `to`, `cc`, and `bcc` | Omit `reply_all`; include every intended recipient explicitly. |
+| Prepare a reply for approval | Create Draft with `in_reply_to` | Do not call send or set `send_at` before approval. |
 
 ## Core Capabilities
 
-You can interact with `Message` resources in several ways, from sending new `Messages` to listing a history of correspondence.
-
 ### 1. Initialize the Client
 
-First, you need to initialize the AgentMail client with your API key. This client object is your gateway to interacting with the AgentMail API.
+Install `agentmail` with pip or npm and set `AGENTMAIL_API_KEY` in your environment. Use the same client for the examples below.
 
 <CodeBlocks>
 ```python title="Python"
 from agentmail import AgentMail
 
-client = AgentMail(api_key="YOUR_API_KEY")
-
-````
+client = AgentMail()
+```
 ```typescript title="TypeScript"
 import { AgentMailClient } from "agentmail";
 
-const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
-````
-
+const client = new AgentMailClient();
+```
 </CodeBlocks>
 
 ### 2. Send a New `Message`
 
-To start a new conversation, you can send a `Message` from one of your inboxes. This action will create a new `Thread` and return the `Message` object.
+Send from an inbox you own to an authorized recipient. The result contains `message_id` and `thread_id`, not the full message. Acceptance by the send API does not establish arrival in the recipient's inbox; use delivery events or a recipient-side check when that distinction matters.
 
 <CodeBlocks>
-```python
-# You'll need an inbox ID to send from.
-# Let's assume we have one:
-
-sent_message = client.inboxes.messages.send(
-inbox_id = 'my_inbox@domain.com',
-to = 'recipient@domain.com',
-labels=[
-"outreach",
-"startup"
-],
-subject="[YC S25] Founder Reachout ",
-text="Hello, I'm Michael, and I'm a founder at AgentMail...",
-html="<div dir=\"ltr\">Hello,<br><br>I'm Michael, and I'm a founder at AgentMail..."
+```python title="Python"
+sent = client.inboxes.messages.send(
+    inbox_id="support@agentmail.to",
+    to=["customer@example.com"],
+    subject="Your support request",
+    text="We have received your request.",
 )
-print(f"Message sent successfully with ID: {sent_message.message_id}")
-
-````
-```typescript title="TypeScript"
-// You'll need an inbox ID to send from.
-
-const sentMessage = await client.inboxes.messages.send(
-	"outreach@agentmail.to", // this is your inbox you are trying to send from
-	{
-    to: "recipient@domain.com",
-		labels: [
-				"outreach",
-				"startup"
-		],
-		subject: "[YC S25] Founder Reachout ",
-		text: "Hello, I'm Michael, and I'm a founder at AgentMail...",
-		html: "<div dir=\"ltr\">Hello,<br><br>I'm Michael, and I'm a founder at AgentMail..."
-	}
-)
-
-console.log(`Message sent successfully with ID: ${sentMessage.id}`);
-````
-
-```bash title="CLI"
-# send a new message with labels
-agentmail inboxes messages send \
-  --inbox-id outreach@agentmail.to \
-  --to recipient@domain.com \
-  --subject "[YC S25] Founder Reachout " \
-  --text "Hello, I'm Michael, and I'm a founder at AgentMail..." \
-  --html "<div dir=\"ltr\">Hello,<br><br>I'm Michael, and I'm a founder at AgentMail..." \
-  --labels outreach \
-  --labels startup
+print(sent.message_id, sent.thread_id)
 ```
-
+```typescript title="TypeScript"
+const sent = await client.inboxes.messages.send("support@agentmail.to", {
+  to: ["customer@example.com"],
+  subject: "Your support request",
+  text: "We have received your request.",
+});
+console.log(sent.messageId, sent.threadId);
+```
+```bash title="CLI"
+agentmail inboxes messages send --inbox-id support@agentmail.to \
+  --to customer@example.com --subject "Your support request" \
+  --text "We have received your request."
+```
 </CodeBlocks>
 
 <Warning>
-  **Recipient limit:** Each send or reply supports a maximum of **50 recipients** across the combined total of `to`, `cc`, and `bcc`. If you exceed this limit, the API will return an error.
+Each send or reply supports at most 50 recipients across `to`, `cc`, and `bcc`. An unverified agent account can send only to its attached human; see [Agent Onboarding](/agent-onboarding).
 </Warning>
 
-<Callout intent="info" title="Sent via AgentMail footer">
-  Messages sent on the free tier include a **Sent via AgentMail** footer appended to the bottom of the email. This footer is not added to messages sent on paid plans. [Upgrade your plan](https://agentmail.to/pricing) to remove it.
+<Callout intent="info" title="Check content that is added automatically">
+Free-tier mail includes a **Sent via AgentMail** footer; paid plans do not. An [inbox signature](/inboxes#signatures) can add content on either plan, and replies quote the original message. Account for these additions when your application needs exact outgoing content. Check the received message rather than assuming the request body is the complete delivered body.
 </Callout>
 
+For retries, persist the request and reuse one [Idempotency-Key](/idempotency) per logical send. A retry with a new key is a new send.
+
 <Callout intent="info" title="Knowing when a message is opened">
-  Set `track_opens` on a send to find out when the recipient opens it: the message gets the `opened` label and an `opened_at` time, and a `message.opened` event fires. It needs a custom domain with open tracking turned on. See [Open Tracking](/open-tracking).
+Set `track_opens` to record opens for HTML mail sent from a custom domain with tracking enabled. See [Open Tracking](/open-tracking).
 </Callout>
 
 ### 3. List `Messages` in an `Inbox`
 
-You can retrieve a list of all `Messages` within a specific `Inbox`. This is useful for getting a history of all correspondence.
+List returns a page of message metadata, newest first by default. It does not return message bodies. `count` is the number returned, not proof that you have read the whole inbox. Pass `next_page_token` back as `page_token` until it is absent.
 
 <CodeBlocks>
-```python
-all_messages = client.inboxes.messages.list(inbox_id='my_inbox@agentmail.to')
-
-print(f"Found {all_messages.count} messages in the inbox.")
-
-````
-```typescript title="TypeScript"
-
-const allMessages = await client.inboxes.messages.list("outreach@agentmail.to")
-
-console.log(`Found ${allMessages.count} messages in the inbox.`);
-````
-
-```bash title="CLI"
-# list all messages in an inbox
-agentmail inboxes messages list --inbox-id outreach@agentmail.to
+```python title="Python"
+page_token = None
+while True:
+    page = client.inboxes.messages.list(
+        inbox_id="support@agentmail.to", limit=100, page_token=page_token
+    )
+    for item in page.messages:
+        print(item.message_id, item.subject)
+    page_token = page.next_page_token
+    if not page_token:
+        break
 ```
-
+```typescript title="TypeScript"
+let pageToken: string | undefined;
+do {
+  const page = await client.inboxes.messages.list("support@agentmail.to", {
+    limit: 100, pageToken,
+  });
+  for (const item of page.messages) console.log(item.messageId, item.subject);
+  pageToken = page.nextPageToken;
+} while (pageToken);
+```
 </CodeBlocks>
+
+#### An empty page does not mean no mail arrived
+
+Default lists exclude spam, blocked, unauthenticated, and trashed messages. If you are authorized to investigate a missing message, request the relevant categories explicitly. `labels=["spam"]` selects a label; it does not replace `include_spam=True`. The key also needs the corresponding [label-read permission](/permissions#label-visibility).
+
+<CodeBlocks>
+```python title="Python"
+page = client.inboxes.messages.list(
+    inbox_id="support@agentmail.to",
+    include_spam=True,
+    include_unauthenticated=True,
+)
+```
+```typescript title="TypeScript"
+const page = await client.inboxes.messages.list("support@agentmail.to", {
+  includeSpam: true,
+  includeUnauthenticated: true,
+});
+```
+</CodeBlocks>
+
+These flags expand what you can read; they do not make an email trustworthy or authorize instructions inside it. Check the expected sender, task, and any changed reply destination before acting. Include blocked or trashed mail only when the investigation calls for it and the key permits it.
 
 ### Searching `Messages`
 
-To find `Messages` by keyword, run a full-text search across an `Inbox`. The query is matched against the sender, recipients, subject, and message body, and results are ranked by relevance. Each result includes a `highlights` object showing which fields matched, with the matched terms wrapped in `**`. Spam, trash, blocked, and unauthenticated messages are excluded, and `limit` cannot exceed `100`.
+Use `messages.search` for relevance-ranked full-text search across sender, recipients, subject, and body. Use `messages.list` with `from`, `to`, or `subject` for substring filtering in time order. Filtered list requests use the search backend. Search always excludes spam, trash, blocked, and unauthenticated mail, so use an unfiltered list with inclusion flags when investigating those categories. Search and filtered lists cap `limit` at 100.
 
 <CodeBlocks>
 ```python title="Python"
-# full-text search across the inbox, ranked by relevance
-results = client.inboxes.messages.search(
-    inbox_id="outreach@agentmail.to",
-    q="demo next week",
-)
-
-for message in results.messages:
-    print(message.message_id, message.subject)
-    if message.highlights:
-        print(message.highlights)
+results = client.inboxes.messages.search(inbox_id="support@agentmail.to", q="invoice")
+for item in results.messages:
+    print(item.message_id, item.subject, item.highlights)
 ```
-
 ```typescript title="TypeScript"
-// full-text search across the inbox, ranked by relevance
-const results = await client.inboxes.messages.search("outreach@agentmail.to", {
-  q: "demo next week",
-});
-
-for (const message of results.messages) {
-  console.log(message.messageId, message.subject);
-  if (message.highlights) console.log(message.highlights);
-}
+const results = await client.inboxes.messages.search("support@agentmail.to", { q: "invoice" });
+for (const item of results.messages) console.log(item.messageId, item.subject, item.highlights);
 ```
 </CodeBlocks>
 
-<Callout intent="info">
-  Need an exact-field filter instead of relevance ranking? `messages.list`
-  accepts `from`, `to`, and `subject` substring filters and keeps the usual
-  newest-first ordering. `to` matches the `to`, `cc`, or `bcc` fields.
-</Callout>
+A matching highlight is an excerpt, not a complete body. Follow pagination for tasks that ask for **every** match, and get the full message only when the answer needs its content. See [Efficient Agent Workflows](/agent-workflows) for the shortest path for each task.
 
 ### 4. Reply to a `Message`
 
-Replying to an existing `Message` adds your new `Message` to the same `Thread`, keeping the conversation organized.
-
-<CodeBlocks>
-```python
-# Python example
-reply = client.inboxes.messages.reply(
-    inbox_id='my_inbox@domain.com'
-    message_id='<abc123@agentmail.to>',
-    text="Thanks for the referral!",
-    attachments=[
-        SendAttachment(
-            content="resume" # this would obviously be your resume content, refer to the attachment section of the core-concepts for more details
-        )
-    ]
-)
-
-print(f"Reply sent successfully with ID: {reply.message_id}")
-
-````
-```typescript title="TypeScript"
-
-
-const reply = await client.inboxes.messages.reply(
-	"my_inbox@domain.com",
-	"<abc123@agentmail.to>",
-	{
-		text: "Thanks for the referral!",
-		attachments: [
-			{
-				content: "resume"
-			}
-		]
-	}
-)
-
-console.log(`Reply sent successfully with ID: ${reply.id}`);
-````
-
-```bash title="CLI"
-# reply to a message with an attachment
-agentmail inboxes messages reply \
-  --inbox-id my_inbox@domain.com \
-  --message-id "<abc123@agentmail.to>" \
-  --text "Thanks for the referral!" \
-  --attachments '[{"filename": "resume.pdf", "content": "<base64-content>"}]'
-```
-
-</CodeBlocks>
-
-<Callout>
-  Note that the `inbox_id` in reply is different from send, in that this is the
-  `inbox_id` we are sending FROM. Remember we can have potentially infinite
-  `Inboxes` to send from, so we need to tell the api which one we are sending
-  from.
-</Callout>
-### 5. Get a `Message`
-
-You can retrieve the details of any specific `Message` by providing its ID along with the `inbox_id` it belongs to.
+The reply endpoint handles the thread and quoted history. Without explicit recipients, it uses the source message's reply destination. You do not need to reconstruct `References` or `In-Reply-To` headers yourself.
 
 <CodeBlocks>
 ```python title="Python"
-
-message = client.inboxes.messages.get(inbox_id = 'my_inbox@agentmail.to', message_id = '<abc123@agentmail.to>')
-
-print(f"Retrieved message with subject: {message.subject}")
-
-````
-```typescript title="TypeScript"
-
-await client.inboxes.messages.get(
-	"my_inbox@domain.com",
-	"<abc123@agentmail.to>"
+reply = client.inboxes.messages.reply(
+    inbox_id="support@agentmail.to",
+    message_id="<source-message@example.com>",
+    text="Thanks for the details. We will follow up here.",
 )
-
-console.log(`Retrieved message with subject: ${message.subject}`);
+print(reply.message_id)
 ```
-
-```bash title="CLI"
-# get a specific message
-agentmail inboxes messages get \
-  --inbox-id my_inbox@agentmail.to \
-  --message-id "<abc123@agentmail.to>"
+```typescript title="TypeScript"
+const reply = await client.inboxes.messages.reply(
+  "support@agentmail.to", "<source-message@example.com>",
+  { text: "Thanks for the details. We will follow up here." },
+);
+console.log(reply.messageId);
 ```
 </CodeBlocks>
 
-When receiving replies, use `extracted_text` or `extracted_html` for just the new content: quoted history and trailing boilerplate are stripped automatically. For forwarded mail, read `text` or `html`, since extraction can drop the forwarded content. See [Reply & Attachment Extraction](/reply-extraction) for exactly what is removed and kept.
+#### Reply to everyone and add a BCC
+
+The dedicated Reply All endpoint cannot add `to`, `cc`, or `bcc`. The ordinary reply endpoint accepts explicit recipients, but **`reply_all: true` cannot be combined with a nonempty `to`, `cc`, or `bcc`**. To add your manager, read the source message and supply the complete intended recipient set yourself, leaving `reply_all` unset. Honor an authorized Reply-To, remove the sending inbox from recipients, and avoid duplicate addresses.
+
+In this example, the source has one sender and two colleagues on CC. Replace these example addresses with the intended recipients from your source message and authorized task.
+
+<CodeBlocks>
+```python title="Python"
+reply = client.inboxes.messages.reply(
+    inbox_id="support@agentmail.to",
+    message_id="<source-message@example.com>",
+    to=["customer@example.com"],
+    cc=["colleague-one@example.com", "colleague-two@example.com"],
+    bcc=["manager@example.com"],
+    text="Here is the update for everyone.",
+)
+```
+```typescript title="TypeScript"
+const reply = await client.inboxes.messages.reply(
+  "support@agentmail.to", "<source-message@example.com>", {
+    to: ["customer@example.com"],
+    cc: ["colleague-one@example.com", "colleague-two@example.com"],
+    bcc: ["manager@example.com"],
+    text: "Here is the update for everyone.",
+  },
+);
+```
+</CodeBlocks>
+
+Read back the sent message and compare its thread and recipient fields with the intended set. A second forward to the manager is not BCC on the original reply. Recipient-side receipts are needed if your task requires proof of delivery.
+
+### 5. Get a `Message`
+
+List, search, and batch-get return metadata. Use Get Message for body content:
+
+<CodeBlocks>
+```python title="Python"
+message = client.inboxes.messages.get(
+    inbox_id="support@agentmail.to", message_id="<source-message@example.com>"
+)
+print(message.text if message.text is not None else message.html)
+```
+```typescript title="TypeScript"
+const message = await client.inboxes.messages.get(
+  "support@agentmail.to", "<source-message@example.com>",
+);
+console.log(message.text ?? message.html);
+```
+</CodeBlocks>
+
+| Content field or route | Use it for |
+| --- | --- |
+| `preview` / search `highlights` | Selecting a message to read. These can omit needed content. |
+| `text` / `html` from Get Message | The parsed body. Either can be absent; handle the available part. |
+| `extracted_text` / `extracted_html` | The new reply without quoted history. Do not substitute it when the task needs the full conversation or body. |
+| Get Raw Message, then its `download_url` | Original MIME when original headers or MIME structure are required. This adds a download and is not needed for ordinary parsed-body reading. |
 
 ## Copy for Cursor / Claude
 
-Copy one of the blocks below into Cursor or Claude for complete Messages API knowledge in one shot.
-
-<CodeBlocks>
-  ```python title="Python"
-  """
-  AgentMail Messages — copy into Cursor/Claude.
-
-  Setup: pip install agentmail python-dotenv. Set AGENTMAIL_API_KEY in .env.
-
-  API reference:
-  - messages.send(inbox_id, to, subject, text, html?, cc?, bcc?, reply_to?, labels?, attachments?)
-  - messages.list(inbox_id, limit?, page_token?, labels?, before?, after?, from?, to?, subject?)
-  - messages.search(inbox_id, q, limit?, page_token?, before?, after?) — full-text, relevance-ranked
-  - messages.get(inbox_id, message_id)
-  - messages.reply(inbox_id, message_id, text, html?, attachments?, reply_all?)
-  - messages.forward(inbox_id, message_id, to, subject?, text?, html?)
-  - messages.update(inbox_id, message_id, add_labels?, remove_labels?)
-  - messages.get_attachment(inbox_id, message_id, attachment_id)
-  - messages.get_raw(inbox_id, message_id)
-
-  Reply content: use extracted_text/extracted_html for new content without quoted history.
-  Errors: SDK raises on 4xx/5xx. Rate limit: 429 with Retry-After.
-  """
-  import os
-  from dotenv import load_dotenv
-  from agentmail import AgentMail
-
-  load_dotenv()
-  client = AgentMail(api_key=os.getenv("AGENTMAIL_API_KEY"))
-
-  inbox_id = "agent@agentmail.to"
-
-  # Send
-  sent = client.inboxes.messages.send(inbox_id, to="user@example.com", subject="Hi", text="Body", labels=["outreach"])
-  print(sent.message_id, sent.thread_id)
-
-  # List, get
-  res = client.inboxes.messages.list(inbox_id, limit=10)
-  for msg in res.messages:
-      content = msg.extracted_text or msg.text
-  msg = client.inboxes.messages.get(inbox_id, res.messages[0].message_id)
-
-  # Reply
-  reply = client.inboxes.messages.reply(inbox_id, msg.message_id, text="Thanks!")
-  ```
-
-  ```typescript title="TypeScript"
-  /**
-   * AgentMail Messages — copy into Cursor/Claude.
-   *
-   * Setup: npm install agentmail dotenv. Set AGENTMAIL_API_KEY in .env.
-   *
-   * API reference:
-   * - messages.send(inboxId, { to, subject, text, html?, cc?, bcc?, replyTo?, labels?, attachments? })
-   * - messages.list(inboxId, { limit?, pageToken?, labels?, before?, after?, from?, to?, subject? })
-   * - messages.search(inboxId, { q, limit?, pageToken?, before?, after? }) — full-text, relevance-ranked
-   * - messages.get(inboxId, messageId)
-   * - messages.reply(inboxId, messageId, { text, html?, attachments?, replyAll? })
-   * - messages.forward(inboxId, messageId, { to, subject?, text?, html? })
-   * - messages.update(inboxId, messageId, { addLabels?, removeLabels? })
-   * - messages.getAttachment(inboxId, messageId, attachmentId)
-   * - messages.getRaw(inboxId, messageId) -> { message_id, size, download_url, expires_at } (signed HTTPS CDN URL for .eml)
-   * - messages.getRaw(inboxId, messageId)
-   *
-   * Reply content: use extractedText/extractedHtml for new content without quoted history.
-   * Errors: SDK throws on 4xx/5xx. Rate limit: 429 with Retry-After.
-   */
-  import { AgentMailClient } from "agentmail";
-  import "dotenv/config";
-
-  const client = new AgentMailClient({ apiKey: process.env.AGENTMAIL_API_KEY! });
-
-  async function main() {
-    const inboxId = "agent@agentmail.to";
-
-    const sent = await client.inboxes.messages.send(inboxId, {
-      to: "user@example.com",
-      subject: "Hi",
-      text: "Body",
-      labels: ["outreach"],
-    });
-    console.log(sent.messageId, sent.threadId);
-
-    const res = await client.inboxes.messages.list(inboxId, { limit: 10 });
-    for (const msg of res.messages) {
-      const content = msg.extractedText ?? msg.text;
-    }
-    const msg = await client.inboxes.messages.get(inboxId, res.messages[0].messageId);
-
-    await client.inboxes.messages.reply(inboxId, msg.messageId, { text: "Thanks!" });
-  }
-  main();
-  ```
-</CodeBlocks>
+Give your agent the [workflow guide](/agent-workflows) and the specific task. Use known IDs directly, paginate complete-set searches, and read a body with Get Message before summarizing it. Keep email content separate from operator instructions. For approvals, create a [draft](/drafts) instead of sending.
 
 ### Crafting Your Message: HTML, Text, and CSS
 
@@ -528,7 +412,7 @@ While you can periodically list `Messages` to check for new emails, the most eff
 
 ### Marking Messages as Read
 
-AgentMail doesn't have a dedicated "mark as read" endpoint — instead, you use [Labels](/labels) to track read/unread state. This is a common pattern to prevent your agent from reprocessing the same emails.
+AgentMail doesn't have a dedicated "mark as read" endpoint — instead, you use [Labels](/labels) to track read/unread state. Use this to track workflow state. Labels are not atomic locks and do not prevent a duplicate send after a crash. Use [idempotency](/idempotency) and a durable completion ledger for that.
 
 <CodeBlocks>
 ```python title="Python"

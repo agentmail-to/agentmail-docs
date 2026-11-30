@@ -16,9 +16,9 @@ Think of it as being similar to a Gmail or Outlook account, but built API-first.
 Unlike traditional email providers that are designed for human scale, AgentMail `Inboxes` are built to scale horizontally. You can create tens, hundreds, or even thousands of `Inboxes` for your agents on demand.
 
 <Tip>
-  Psst! Rather than sending 1000 emails from 1 `Inbox`, sending 10 emails
-  across 100 `Inboxes` actually improves deliverability! Read more about
-  optimizing for deliverability [here](/best-practices/email-deliverability)
+  Give each agent or customer its own inbox when it needs a separate identity and history.
+  Use [pod- or inbox-scoped credentials](/multi-tenancy) to enforce access boundaries.
+  More inboxes alone do not establish better deliverability.
 </Tip>
 
 ### The AgentMail Hierarchy
@@ -100,13 +100,13 @@ const newInbox = await client.inboxes.create({
   domain: "domain.com",
   displayName: "Docs Tester",
 });
-console.log(`Created Inbox: ${newInbox.id}`);
+console.log(`Created Inbox: ${newInbox.inboxId}`);
 
 // --- Retrieve an Inbox ---
 // Gets a specific inbox by its ID
-const inboxId = newInbox.id;
+const inboxId = newInbox.inboxId;
 const retrievedInbox = await client.inboxes.get(inboxId);
-console.log(`Retrieved Inbox: ${retrievedInbox.inbox_id}`);
+console.log(`Retrieved Inbox: ${retrievedInbox.inboxId}`);
 
 // --- List Inboxes ---
 // Lists all inboxes in your organization
@@ -342,6 +342,14 @@ To check whether an inbox is deactivated, read `status` from `GET /v0/inboxes/{i
 
 You can also create an inbox already deactivated by passing `status: "deactivated"` to create.
 
+### Pause, resume, and retirement are different
+
+“Pause” uses `status: "deactivated"`; “resume” uses `status: "active"` on Update Inbox. There is no separate resume call in this API contract. Mail arriving while deactivated is not queued for delivery after reactivation. Existing history and API keys remain.
+
+Use deactivation to stop inbox activity, and credential retirement to remove a worker's access. A worker with `inbox_update` can reactivate its own inbox, so keep that permission out of a worker key when the operator must control the stop. If you only need to stop processing while preserving arriving mail, stop your worker and use a [polling webhook](/webhook-polling) instead of deactivating the inbox.
+
+After reactivation, test a fresh inbound message and a fresh outbound send. Reading old history does not prove that new mail works again. A scheduled draft that failed during deactivation must be handled separately.
+
 ### Scheduling a deactivation
 
 Set `deactivate_at` to have the inbox deactivate itself later, for example when a fixed-term inbox reaches the end of its term. Within about five minutes after `deactivate_at`, the inbox becomes deactivated exactly as if you had set `status` to `deactivated`, and `deactivate_at` is cleared. Until then it sends, receives, and is billed as usual.
@@ -349,21 +357,22 @@ Set `deactivate_at` to have the inbox deactivate itself later, for example when 
 <CodeBlocks>
 
 ```python title="Python"
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from agentmail.inboxes import CreateInboxRequest
 
-# create an inbox that deactivates on December 28
+# create an inbox that deactivates in 30 days
+now = datetime.now(timezone.utc)
 inbox = client.inboxes.create(
     request=CreateInboxRequest(
         username="support-agent",
-        deactivate_at=datetime(2026, 12, 28, tzinfo=timezone.utc),
+        deactivate_at=now + timedelta(days=30),
     ),
 )
 
 # move the deactivation later, before it happens
 client.inboxes.update(
     inbox_id="support-agent@agentmail.to",
-    deactivate_at=datetime(2027, 2, 28, tzinfo=timezone.utc),
+    deactivate_at=datetime.now(timezone.utc) + timedelta(days=60),
 )
 
 # cancel the scheduled deactivation
@@ -373,20 +382,21 @@ client.inboxes.update(inbox_id="support-agent@agentmail.to", deactivate_at=None)
 client.inboxes.update(
     inbox_id="support-agent@agentmail.to",
     status="active",
-    deactivate_at=datetime(2027, 2, 28, tzinfo=timezone.utc),
+    deactivate_at=datetime.now(timezone.utc) + timedelta(days=60),
 )
 ```
 
 ```typescript title="TypeScript"
-// create an inbox that deactivates on December 28
+// create an inbox that deactivates in 30 days
+const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
 const inbox = await client.inboxes.create({
   username: "support-agent",
-  deactivateAt: new Date("2026-12-28T00:00:00Z"),
+  deactivateAt: daysFromNow(30),
 });
 
 // move the deactivation later, before it happens
 await client.inboxes.update("support-agent@agentmail.to", {
-  deactivateAt: new Date("2027-02-28T00:00:00Z"),
+  deactivateAt: daysFromNow(60),
 });
 
 // cancel the scheduled deactivation
@@ -395,16 +405,17 @@ await client.inboxes.update("support-agent@agentmail.to", { deactivateAt: null }
 // after the deactivation has happened: reactivate and schedule the next one
 await client.inboxes.update("support-agent@agentmail.to", {
   status: "active",
-  deactivateAt: new Date("2027-02-28T00:00:00Z"),
+  deactivateAt: daysFromNow(60),
 });
 ```
 
 ```bash title="cURL"
-# move the deactivation later, before it happens
+# Set DEACTIVATE_AT to a future ISO 8601 timestamp before running.
+: "${DEACTIVATE_AT:?Set a future ISO 8601 timestamp}"
 curl -X PATCH "https://api.agentmail.to/v0/inboxes/support-agent@agentmail.to" \
   -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"deactivate_at": "2027-02-28T00:00:00Z"}'
+  -d "{\"deactivate_at\": \"$DEACTIVATE_AT\"}"
 ```
 
 </CodeBlocks>
@@ -420,23 +431,25 @@ You can create API keys that are restricted to a single inbox. An inbox-scoped k
 
 <CodeBlocks>
 ```python
+from agentmail.api_keys import CreateBearerApiKeyRequest
+
 # Create a key scoped to one inbox
 key = client.inboxes.api_keys.create(
     new_inbox.inbox_id,
-    name="support-agent-key"
+    request=CreateBearerApiKeyRequest(name="support-agent-key")
 )
 
 # The full key is only returned once
-print(key.api_key)
+# store key.api_key in your secrets manager; do not print it
 ```
 
 ```typescript title="TypeScript"
-const key = await client.inboxes.apiKeys.create(newInbox.id, {
+const key = await client.inboxes.apiKeys.create(newInbox.inboxId, {
   name: "support-agent-key",
 });
 
 // The full key is only returned once
-console.log(key.apiKey);
+// store key.apiKey in your secrets manager; do not print it
 ```
 </CodeBlocks>
 
@@ -461,7 +474,7 @@ Copy one of the blocks below into Cursor or Claude for complete Inboxes API know
   - deactivate/reactivate: status="deactivated" stops sending and receiving, status="active" reactivates
   - deactivate_at: a future datetime when the inbox deactivates itself (within ~5 min); None cancels; organization- or pod-scoped keys only
   - inboxes.delete(inbox_id)
-  - inboxes.api_keys.create(inbox_id, name) — inbox-scoped key
+  - inboxes.api_keys.create(inbox_id, request=CreateBearerApiKeyRequest(name=...)) — inbox-scoped key
   - inboxes.api_keys.list(inbox_id)
   - inboxes.api_keys.delete(inbox_id, api_key_id)
 
