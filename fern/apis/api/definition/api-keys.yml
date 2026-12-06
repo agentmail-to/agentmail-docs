@@ -313,6 +313,11 @@ types:
         type: optional<boolean>
       credential_use:
         type: optional<boolean>
+        docs: |
+          Use credentials inside the vault: sign with a signing key, sign in with a passkey, and call an API with an
+          `api_key` credential through the proxy. The proxy returns the API's answer as the API sent it, so an API that
+          echoes the request (an error that quotes a header, a redirect that carries the query) can return the key.
+          Grant this for `api_key` credentials only where reading the key is acceptable too.
 
   BearerApiKey:
     docs: An API key presented as a bearer token in the `Authorization` header.
