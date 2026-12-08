@@ -1387,3 +1387,14 @@ paths:
       - pods
       - credentials
       x-fern-sdk-method-name: proxy
+  /v0/audit-logs:
+    get:
+      x-fern-sdk-group-name:
+      - auditLogs
+      x-fern-sdk-method-name: list
+  /v0/pods/{pod_id}/audit-logs:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - auditLogs
+      x-fern-sdk-method-name: list
