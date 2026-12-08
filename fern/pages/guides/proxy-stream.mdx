@@ -1,0 +1,164 @@
+---
+title: Streaming API Calls With a Stored Key
+subtitle: Point an SDK at AgentMail to call an API with a key your agent never sees.
+slug: proxy-stream
+description: Change an SDK's base URL to the credential stream route, keep your AgentMail key, and AgentMail adds the stored API key and streams the answer back.
+---
+
+An `api_key` credential stores a third-party API key in AgentMail. Your agent calls the API through AgentMail with its AgentMail key, and AgentMail adds the stored key to the request. The agent never holds the API's key.
+
+The stream route forwards your request exactly as you send it and streams the API's answer back as it arrives. To use it from an SDK, change only the SDK's base URL and give it your AgentMail key:
+
+```
+https://api.agentmail.to/v0/credentials/<credential_id>/proxy/stream/v1
+```
+
+Streamed responses, such as a model's tokens, reach your agent as the API sends them.
+
+## Before you start
+
+- An `api_key` credential whose `origin` is the API you want to call. Creating one takes `credential_create`.
+- An AgentMail API key with `credential_use`.
+
+## Store the API's key
+
+Create the credential with the API's origin, its key, and `auth`, which says where AgentMail puts the key on each request. This one is sent as `Authorization: Bearer sk-...`:
+
+```bash
+curl https://api.agentmail.to/v0/credentials \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "api_key",
+    "name": "OpenAI",
+    "origin": "https://api.openai.com",
+    "value": "sk-...",
+    "auth": { "in": "header", "name": "Authorization", "prefix": "Bearer " }
+  }'
+```
+
+The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. A credential's `origin` and `auth` can't be changed after it's created.
+
+## Point the SDK at the stream route
+
+Everything after `/proxy/stream` is the path on the credential's origin. Keep the path the SDK's default base URL already has:
+
+| The API's base URL | Base URL through AgentMail |
+| --- | --- |
+| `https://api.openai.com/v1` | `https://api.agentmail.to/v0/credentials/<credential_id>/proxy/stream/v1` |
+| `https://api.example.com` | `https://api.agentmail.to/v0/credentials/<credential_id>/proxy/stream` |
+
+So a request to `.../proxy/stream/v1/chat/completions` calls `https://api.openai.com/v1/chat/completions`, with your query string passed on as you sent it.
+
+Give the SDK your AgentMail key in place of the API's key. The SDK must send it as `Authorization: Bearer`. AgentMail checks it, removes it, and adds the stored key where the credential's `auth` says, so the API never sees your AgentMail key.
+
+<CodeBlocks>
+```python title="Python"
+import os
+
+from openai import OpenAI
+
+credential_id = "cred_..."
+
+# the AgentMail key stands in for the OpenAI key
+client = OpenAI(
+    api_key=os.environ["AGENTMAIL_API_KEY"],
+    base_url=f"https://api.agentmail.to/v0/credentials/{credential_id}/proxy/stream/v1",
+)
+
+stream = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Write a haiku about email."}],
+    stream=True,
+)
+for chunk in stream:
+    if chunk.choices:
+        print(chunk.choices[0].delta.content or "", end="", flush=True)
+```
+
+```typescript title="TypeScript"
+import OpenAI from "openai";
+
+const credentialId = "cred_...";
+
+// the AgentMail key stands in for the OpenAI key
+const client = new OpenAI({
+  apiKey: process.env.AGENTMAIL_API_KEY,
+  baseURL: `https://api.agentmail.to/v0/credentials/${credentialId}/proxy/stream/v1`,
+});
+
+const stream = await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [{ role: "user", content: "Write a haiku about email." }],
+  stream: true,
+});
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
+}
+```
+</CodeBlocks>
+
+Any HTTP client works the same way. With curl, `-N` prints the answer as it arrives:
+
+```bash
+curl -N https://api.agentmail.to/v0/credentials/$CREDENTIAL_ID/proxy/stream/v1/chat/completions \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-4o-mini", "stream": true, "messages": [{"role": "user", "content": "Hi"}]}'
+```
+
+Credentials stored under a pod or an inbox have the same route under their paths: `/v0/pods/<pod_id>/credentials/<credential_id>/proxy/stream` and `/v0/inboxes/<inbox_id>/credentials/<credential_id>/proxy/stream`.
+
+## What's forwarded
+
+- **Methods:** `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. Other methods aren't forwarded.
+- **Headers and body:** sent on as you sent them, except your `Authorization` header, cookies, and headers starting with `x-agentmail-`. A header or query parameter with the same name as the stored key is replaced by the key.
+- **Path and query:** up to 8,192 characters together.
+- **Redirects:** not followed. A `Location` or `Link` that points elsewhere on the API's origin is rewritten to go through the stream route, so a client that follows it keeps using the stored key.
+
+## Telling the API's answers from AgentMail's
+
+The API's status, headers and body come back as the API sent them, plus `x-agentmail-proxied: true`. So a `401` or `429` with that header came from the API.
+
+An answer without that header is AgentMail's own, in AgentMail's JSON error format: for example, a `401` for a missing or invalid AgentMail key, a `403` for a key without `credential_use`, or a `404` for a credential that doesn't exist.
+
+Every answer also carries `Cache-Control: no-store`. The API's `Set-Cookie` and a few headers that would apply to AgentMail's own domain, such as `Strict-Transport-Security`, are dropped.
+
+## Limits
+
+| Limit | When it's reached |
+| --- | --- |
+| **14 minutes**, counted from when AgentMail receives the request | The stream ends. |
+| **100 MB** of the API's response body | The first 100 MB are sent, then the stream ends. |
+| **50 seconds** without sending anything | Before the API's status arrives, AgentMail answers with a `422`. After that, the stream ends. |
+
+The 50-second limit counts the wait for the API's first bytes too. For a slow model, ask the API to stream its answer (`stream: true` above), so its first bytes arrive within seconds instead of after the whole answer is written.
+
+Your AgentMail key is checked once, when the request arrives. Revoking the key or deleting the credential doesn't end a stream that's already open.
+
+### A cut-off stream just ends early
+
+Once the API's status and headers have reached you, AgentMail can't change them or add an error. So when a limit is reached, or the connection to the API fails, partway through the answer, the response ends early with the API's status, usually a `200`, and no error.
+
+Check that the answer is complete before you rely on it. For a streamed answer, look for the API's own final event, such as a `finish_reason` on the last chunk of an OpenAI stream. For a JSON answer, check that the body parses. Retry when it doesn't.
+
+## Browsers can't send a key
+
+Call the stream route from a server or an agent, not from JavaScript in a web page. A browser checks with the server before it sends an `Authorization` header to another site, and AgentMail's answer to that check doesn't allow it, so the browser never sends the request.
+
+A web app should make the call from its own backend. That also keeps your AgentMail key off users' devices: anyone holding it can use your stored keys.
+
+## The stream route or the buffered proxy
+
+[Proxy With Credential](https://docs.agentmail.to/api-reference/credentials/proxy) (`POST /v0/credentials/<credential_id>/proxy`) is the other way to call an API with a stored key. You describe the request in a JSON body, and the API's whole answer comes back in JSON.
+
+| | Stream route | Buffered proxy |
+| --- | --- | --- |
+| **Request** | Your request as the API takes it, sent to `.../proxy/stream/<path>` | A JSON envelope with `method`, `url`, `headers` and `body` |
+| **Answer** | The API's own, streamed as it arrives | A `200` holding the API's status, headers and body as JSON |
+| **Works with an SDK** | Yes, by changing its base URL | No |
+| **Time** | 14 minutes | 24 seconds |
+| **Answer size** | 100 MB | 5.9 MB, encoded as JSON |
+| **Failure partway** | The answer ends early | An AgentMail error |
+
+Use the stream route for SDKs, streamed answers, and slow or large calls. Use the buffered proxy when you want the API's answer as a single JSON value.
