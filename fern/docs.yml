@@ -443,9 +443,11 @@ navigation:
           - page: SCIM Provisioning
             icon: fa-solid fa-users-gear
             path: pages/guides/scim.mdx
-          - page: Audit Log
-            icon: fa-solid fa-clipboard-list
-            path: pages/guides/audit-log.mdx
+          # Audit Log isn't public yet: the guide stays out of the build, and its API Reference
+          # sections and webhook stay reachable by URL (noindex) but out of the sidebar.
+          # - page: Audit Log
+          #   icon: fa-solid fa-clipboard-list
+          #   path: pages/guides/audit-log.mdx
           # - page: Semantic Search
           #   path: pages/guides/semantic-search.mdx
           # - page: Automatic Labeling
@@ -582,18 +584,35 @@ navigation:
                     hidden: true
           - threads
           - drafts
-          - webhooks
+          # Listing webhooks/events would move it above the webhook endpoints, so they are listed first.
+          - webhooks:
+              contents:
+                - endpoint: list
+                - endpoint: get
+                - endpoint: getHeaders
+                - endpoint: create
+                - endpoint: update
+                - endpoint: updateHeaders
+                - endpoint: delete
+                - webhooks/events:
+                    contents:
+                      - endpoint: auditLogCreated
+                        hidden: true
           - websockets
           - domains
           - credentials
           - lists
           - forwarding
           - metrics
-          - audit-logs
+          - audit-logs:
+              hidden: true
           - api-keys
           - apps
           - accounts
-          - pods
+          - pods:
+              contents:
+                - pods/audit-logs:
+                    hidden: true
           - organizations
   - tab: kb
     layout:

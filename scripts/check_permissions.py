@@ -22,9 +22,10 @@ PERMISSION = re.compile(r"^[a-z]+(_[a-z]+)*$")
 # describe only that.
 UNDOCUMENTED = {"owner_profile", "owner_email"}
 
-# Agent Drive's permissions, which the docs don't describe until it is released. The API has them and the
-# SDKs are generated from ApiKeyPermissions, so it keeps them; the permissions page doesn't list them.
-UNRELEASED = {"file_read", "file_create", "file_update", "file_delete"}
+# Agent Drive's and the audit log's permissions, which the docs don't describe until they are released. The
+# API has them and the SDKs are generated from ApiKeyPermissions, so it keeps them; the permissions page
+# doesn't list them.
+UNRELEASED = {"file_read", "file_create", "file_update", "file_delete", "audit_log_read"}
 
 # Agent Vault's permissions: in ApiKeyPermissions, so the SDKs can set them, but not yet on the permissions page.
 REFERENCE_ONLY = {

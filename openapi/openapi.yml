@@ -15971,12 +15971,7 @@ components:
         audit_log_read:
           type: boolean
           nullable: true
-          description: >-
-            Read the audit log and subscribe webhooks to `audit_log.created`.
-            Inbox-scoped keys
-
-            never hold it. A sign-in key (`type: public_key`) can't list it in
-            `permissions` yet.
+          description: Reserved; not released yet.
         api_key_read:
           type: boolean
           nullable: true
@@ -22667,11 +22662,6 @@ components:
         event_types:
           $ref: '#/components/schemas/EventTypes'
           nullable: true
-          description: >-
-            Event types to receive. `audit_log.created` is sent by webhook only:
-            a subscribe that
-
-            names it is refused.
         inbox_ids:
           $ref: '#/components/schemas/InboxIds'
           nullable: true

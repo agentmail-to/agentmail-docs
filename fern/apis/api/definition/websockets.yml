@@ -8,11 +8,7 @@ types:
   Subscribe:
     properties:
       type: literal<"subscribe">
-      event_types:
-        type: optional<events.EventTypes>
-        docs: |
-          Event types to receive. `audit_log.created` is sent by webhook only: a subscribe that
-          names it is refused.
+      event_types: optional<events.EventTypes>
       inbox_ids: optional<events.InboxIds>
       pod_ids: optional<events.PodIds>
 
