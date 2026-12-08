@@ -198,9 +198,11 @@ paths:
         ```
 
 
-        To pause an inbox, set `status` to `paused`; set it back to `active` to
+        To deactivate an inbox, set `status` to `deactivated`; set it back to
 
-        resume. See [Pausing an inbox](/inboxes#pausing-an-inbox).
+        `active` to reactivate it. To deactivate it later, set `deactivate_at`.
+
+        See [Deactivating an inbox](/inboxes#deactivating-an-inbox).
       operationId: inboxes_update
       tags:
         - Inboxes
@@ -246,17 +248,27 @@ paths:
       requestBody:
         description: >-
           Expects an object; provide at least one of `display_name`, `status`,
-          or `metadata`.
+          `deactivate_at`, `signature`, or `metadata`.
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/inboxesUpdateInboxRequest'
     delete:
-      description: |-
+      description: >-
+        Deletion is asynchronous. A `202` means it has started. While it runs,
+        requests for this inbox return `409` `resource_deleting`. Poll `GET
+        /v0/inboxes/{inbox_id}` until it returns `404`, then the address is
+        free. If the inbox still has its own API keys, delete returns `409`
+        `cannot_delete`: revoke those keys first.
+
+
         **CLI:**
+
         ```bash
+
         agentmail inboxes delete --inbox-id <inbox_id>
+
         ```
       operationId: inboxes_delete
       tags:
@@ -267,11 +279,25 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/inboxesInboxId'
+          example: my-agent@agentmail.to
+          examples:
+            Example1:
+              value: my-agent@agentmail.to
       responses:
         '204':
           description: ''
         '404':
           description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            `resource_deleting`: the inbox is still being deleted.
+
+            `cannot_delete`: the inbox still has its own API keys. Revoke them
+            first.
           content:
             application/json:
               schema:
@@ -1644,6 +1670,99 @@ paths:
             schema:
               $ref: '#/components/schemas/ConnectAppBody'
               nullable: true
+  /v0/audit-logs:
+    get:
+      description: >-
+        Every create, update, and delete in the organization, with who made it,
+        when, and which
+
+        resources it applied to. Read it in ascending order with `page_token` to
+        feed a SIEM:
+
+        ascending reads return only events stored at least 60 seconds ago, so a
+        poller that
+
+        keeps its token never skips one. Descending order, the default, returns
+        the newest events
+
+        first, including the last 60 seconds. Events are kept for 90 days.
+
+
+        Requires the `audit_log_read` permission. An organization-scoped key
+        reads the whole
+
+        organization; a pod-scoped key reads its own pod. An inbox-scoped key
+        gets a `403`.
+
+        See [Audit Log](/audit-log).
+      operationId: auditLogs_list
+      tags:
+        - AuditLogs
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          description: >-
+            Read oldest first. Use `true` to poll: the page ends 60 seconds
+            before now, and
+
+            `next_page_token` is always returned.
+          required: false
+          schema:
+            $ref: '#/components/schemas/Ascending'
+            nullable: true
+        - name: after
+          in: query
+          description: >-
+            Return events stored at or after this time, in UTC. Without `after`
+            or a
+
+            `page_token`, an ascending read starts at the oldest event kept.
+          required: false
+          schema:
+            $ref: '#/components/schemas/After'
+            nullable: true
+        - name: before
+          in: query
+          description: >-
+            Return events stored before this time, in UTC. Must be later than
+            `after`.
+          required: false
+          schema:
+            $ref: '#/components/schemas/Before'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAuditLogsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+      summary: List Audit Logs
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/auth/me:
     get:
       description: >-
@@ -1678,6 +1797,597 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/credentials:
+    get:
+      operationId: credentials_list
+      tags:
+        - Credentials
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          required: false
+          schema:
+            type: boolean
+            nullable: true
+        - name: origin
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: rp_id
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: site
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCredentialsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List Credentials
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    post:
+      operationId: credentials_create
+      tags:
+        - Credentials
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCredentialRequest'
+  /v0/credentials/{credential_id}:
+    get:
+      operationId: credentials_get
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    patch:
+      operationId: credentials_update
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCredentialRequest'
+    delete:
+      operationId: credentials_delete
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '204':
+          description: ''
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/credentials/register:
+    post:
+      operationId: credentials_register
+      tags:
+        - Credentials
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterPasskeyResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Register Passkey
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPasskeyRequest'
+  /v0/credentials/{credential_id}/rotate:
+    post:
+      operationId: credentials_rotate
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateCredentialRequest'
+  /v0/credentials/{credential_id}/retrieve:
+    post:
+      operationId: credentials_retrieve
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrieveCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Retrieve Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrieveCredentialRequest'
+  /v0/credentials/{credential_id}/sign:
+    post:
+      operationId: credentials_sign
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Sign With Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignCredentialRequest'
+  /v0/credentials/assert:
+    post:
+      operationId: credentials_assert
+      tags:
+        - Credentials
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssertCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Sign In With Passkey
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssertCredentialRequest'
+  /v0/credentials/{credential_id}/proxy:
+    post:
+      description: >-
+        Sends one request to the credential's API with its stored key added, and
+        returns the API's whole answer as JSON.
+
+
+        To stream the answer, or to call the API with its own SDK, use the
+        stream route instead: see [Streaming API Calls With a Stored
+        Key](https://docs.agentmail.to/proxy-stream).
+      operationId: credentials_proxy
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProxyCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Proxy With Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/domains:
     get:
       description: |-
@@ -2157,6 +2867,293 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/forwarding:
+    get:
+      description: >-
+        Get the forwarding the organization sets. Pods and inboxes that set no
+        forwarding of their own
+
+        use this list. Needs an organization-scoped API key.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail forwarding get
+
+        ```
+      operationId: forwarding_get
+      tags:
+        - Forwarding
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forwarding'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    put:
+      description: >-
+        Set the addresses the organization forwards to. The list replaces the
+        current one. An address
+
+        that is not verified is saved but receives nothing until it is verified.
+        Needs an
+
+        organization-scoped API key in an organization that has completed agent
+        verification.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail forwarding update --destinations ops@example.com
+        --destinations archive@example.com
+
+        ```
+      operationId: forwarding_update
+      tags:
+        - Forwarding
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateForwardingResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateForwardingRequest'
+    delete:
+      description: >-
+        Remove the organization's forwarding, so its inboxes stop forwarding
+        unless their pod or the
+
+        inbox sets its own. Verified addresses stay verified, so adding one
+        again needs no new code.
+
+        Returns `not_found` when the organization sets no forwarding.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail forwarding delete
+
+        ```
+      operationId: forwarding_delete
+      tags:
+        - Forwarding
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forwarding'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/forwarding/verifications:
+    post:
+      description: >-
+        Email a confirmation code to an address, so it can receive forwarded
+        mail once confirmed.
+
+        Verification belongs to the organization: once verified, the address can
+        be used at the
+
+        organization, any pod and any inbox. Starting again replaces any code
+        already sent to the
+
+        address. Needs an organization- or pod-scoped API key in an organization
+        that has completed
+
+        agent verification.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail forwarding start-verification --destination ops@example.com
+
+        ```
+      operationId: forwarding_startVerification
+      tags:
+        - Forwarding
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForwardingVerificationStarted'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Start Verification
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartForwardingVerificationRequest'
+  /v0/forwarding/verifications/confirm:
+    post:
+      description: >-
+        Submit the code emailed by Start Verification to verify the address. A
+        code allows 10 wrong
+
+        attempts, then stops working even with the right code, and Start
+        Verification sends a new one.
+
+        Needs an organization- or pod-scoped API key in an organization that has
+        completed agent
+
+        verification.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail forwarding confirm-verification --destination ops@example.com
+        --code 7KQ2M-XW9PD
+
+        ```
+      operationId: forwarding_confirmVerification
+      tags:
+        - Forwarding
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForwardingVerificationConfirmed'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Confirm Verification
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmForwardingVerificationRequest'
   /v0/inboxes/{inbox_id}/accounts:
     get:
       description: >-
@@ -3421,7 +4418,7 @@ paths:
         - **Dated ID (`<uuid>_<slot>`):** changes one date (`mode=single`, the
         default) or that date
           and every later date (`mode=future`). `all_day`, `timezone` and `recurrence` cannot be sent
-          for a dated ID.
+          for a dated ID. Including any of these fields returns `400`, even if the value is unchanged.
 
         Once a date has started, its start can no longer change (409
         `event_already_started`), but
@@ -3485,6 +4482,11 @@ paths:
               value: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000
         - name: mode
           in: query
+          description: >-
+            For a dated ID, use `single` (default) for that occurrence or
+            `future` for that occurrence and all later ones. Omit `mode` for a
+            one-off or series UUID. Supplying it with a UUID returns `400`, even
+            for `mode=single`.
           required: false
           schema:
             $ref: '#/components/schemas/InstanceMutationMode'
@@ -3723,6 +4725,11 @@ paths:
               value: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000
         - name: mode
           in: query
+          description: >-
+            For a dated ID, use `single` (default) for that occurrence or
+            `future` for that occurrence and all later ones. Omit `mode` for a
+            one-off or series UUID. Supplying it with a UUID returns `400`, even
+            for `mode=single`.
           required: false
           schema:
             $ref: '#/components/schemas/InstanceMutationMode'
@@ -4275,6 +5282,658 @@ paths:
                 value:
                   status: accepted
                   comment: See you there.
+  /v0/inboxes/{inbox_id}/credentials:
+    get:
+      operationId: inboxes_credentials_list
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          required: false
+          schema:
+            type: boolean
+            nullable: true
+        - name: origin
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: rp_id
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: site
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCredentialsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List Inbox Credentials
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    post:
+      operationId: inboxes_credentials_create
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCredentialRequest'
+  /v0/inboxes/{inbox_id}/credentials/register:
+    post:
+      operationId: inboxes_credentials_register
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterPasskeyResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Register Inbox Passkey
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPasskeyRequest'
+  /v0/inboxes/{inbox_id}/credentials/assert:
+    post:
+      operationId: inboxes_credentials_assert
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssertCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Sign In With Inbox Passkey
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssertCredentialRequest'
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}:
+    get:
+      operationId: inboxes_credentials_get
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    patch:
+      operationId: inboxes_credentials_update
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCredentialRequest'
+    delete:
+      operationId: inboxes_credentials_delete
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '204':
+          description: ''
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/rotate:
+    post:
+      operationId: inboxes_credentials_rotate
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateCredentialRequest'
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/retrieve:
+    post:
+      operationId: inboxes_credentials_retrieve
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrieveCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Retrieve Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrieveCredentialRequest'
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/sign:
+    post:
+      operationId: inboxes_credentials_sign
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Sign With Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignCredentialRequest'
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/proxy:
+    post:
+      description: >-
+        Sends one request to the credential's API with its stored key added, and
+        returns the API's whole answer as JSON.
+
+
+        To stream the answer, or to call the API with its own SDK, use the
+        stream route instead: see [Streaming API Calls With a Stored
+        Key](https://docs.agentmail.to/proxy-stream).
+      operationId: inboxes_credentials_proxy
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProxyCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Proxy With Inbox Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/inboxes/{inbox_id}/drafts:
     get:
       description: |-
@@ -5260,6 +6919,181 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Delete File
       x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/inboxes/{inbox_id}/forwarding:
+    get:
+      description: >-
+        Get the forwarding this inbox sets. When the inbox sets nothing,
+        `destinations` is `null` and
+
+        the inbox uses its pod's forwarding, or the organization's when the pod
+        sets none.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes forwarding get --inbox-id <inbox_id>
+
+        ```
+      operationId: inboxes_forwarding_get
+      tags:
+        - InboxesForwarding
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forwarding'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    put:
+      description: >-
+        Set the addresses this inbox forwards to. The list replaces the inbox's
+        current one and any pod
+
+        or organization list for this inbox; lists are never combined. Send an
+        empty list to stop this
+
+        inbox forwarding even when its pod or the organization forwards. An
+        address that is not
+
+        verified is saved but receives nothing until it is verified.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes forwarding update --inbox-id <inbox_id> --destinations
+        ops@example.com
+
+        ```
+      operationId: inboxes_forwarding_update
+      tags:
+        - InboxesForwarding
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateForwardingResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateForwardingRequest'
+    delete:
+      description: >-
+        Remove this inbox's own forwarding, so the inbox uses its pod's or the
+        organization's forwarding
+
+        again. Verified addresses stay verified. Returns `not_found` when the
+        inbox sets no forwarding.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes forwarding delete --inbox-id <inbox_id>
+
+        ```
+      operationId: inboxes_forwarding_delete
+      tags:
+        - InboxesForwarding
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forwarding'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Forwarding
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7628,6 +9462,66 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+    patch:
+      description: >-
+        Pause or resume a polling webhook created through this inbox route.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes webhooks polling update --inbox-id <inbox_id>
+        --webhook-id <webhook_id> --enabled=false
+
+        ```
+      operationId: inboxes_webhooks_polling_update
+      tags:
+        - InboxesWebhooksPolling
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/webhooksWebhookId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/webhooksPollingWebhook'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Polling Webhook
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/webhooksUpdatePollingWebhookRequest'
     delete:
       description: >-
         **CLI:**
@@ -8524,6 +10418,749 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/pods/{pod_id}/audit-logs:
+    get:
+      description: >-
+        Every create, update, and delete in the pod, with who made it, when, and
+        which resources
+
+        it applied to. Paging, ordering, and the 60-second delay on ascending
+        reads work as in
+
+        [List Audit Logs](/api-reference/audit-logs/list).
+
+
+        Requires the `audit_log_read` permission. An organization-scoped key can
+        read any pod; a
+
+        pod-scoped key reads only its own. An inbox-scoped key gets a `403`.
+
+        See [Audit Log](/audit-log).
+      operationId: pods_auditLogs_list
+      tags:
+        - PodsAuditLogs
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          description: >-
+            Read oldest first. Use `true` to poll: the page ends 60 seconds
+            before now, and
+
+            `next_page_token` is always returned.
+          required: false
+          schema:
+            $ref: '#/components/schemas/Ascending'
+            nullable: true
+        - name: after
+          in: query
+          description: >-
+            Return events stored at or after this time, in UTC. Without `after`
+            or a
+
+            `page_token`, an ascending read starts at the oldest event kept.
+          required: false
+          schema:
+            $ref: '#/components/schemas/After'
+            nullable: true
+        - name: before
+          in: query
+          description: >-
+            Return events stored before this time, in UTC. Must be later than
+            `after`.
+          required: false
+          schema:
+            $ref: '#/components/schemas/Before'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAuditLogsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+      summary: List Pod Audit Logs
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/pods/{pod_id}/credentials:
+    get:
+      operationId: pods_credentials_list
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          required: false
+          schema:
+            type: boolean
+            nullable: true
+        - name: origin
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: rp_id
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: site
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCredentialsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List Pod Credentials
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    post:
+      operationId: pods_credentials_create
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCredentialRequest'
+  /v0/pods/{pod_id}/credentials/register:
+    post:
+      operationId: pods_credentials_register
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterPasskeyResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Register Pod Passkey
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPasskeyRequest'
+  /v0/pods/{pod_id}/credentials/assert:
+    post:
+      operationId: pods_credentials_assert
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssertCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Sign In With Pod Passkey
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssertCredentialRequest'
+  /v0/pods/{pod_id}/credentials/{credential_id}:
+    get:
+      operationId: pods_credentials_get
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    patch:
+      operationId: pods_credentials_update
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCredentialRequest'
+    delete:
+      operationId: pods_credentials_delete
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '204':
+          description: ''
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/pods/{pod_id}/credentials/{credential_id}/rotate:
+    post:
+      operationId: pods_credentials_rotate
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateCredentialRequest'
+  /v0/pods/{pod_id}/credentials/{credential_id}/retrieve:
+    post:
+      operationId: pods_credentials_retrieve
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrieveCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Retrieve Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrieveCredentialRequest'
+  /v0/pods/{pod_id}/credentials/{credential_id}/sign:
+    post:
+      operationId: pods_credentials_sign
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Sign With Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignCredentialRequest'
+  /v0/pods/{pod_id}/credentials/{credential_id}/proxy:
+    post:
+      description: >-
+        Sends one request to the credential's API with its stored key added, and
+        returns the API's whole answer as JSON.
+
+
+        To stream the answer, or to call the API with its own SDK, use the
+        stream route instead: see [Streaming API Calls With a Stored
+        Key](https://docs.agentmail.to/proxy-stream).
+      operationId: pods_credentials_proxy
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProxyCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Proxy With Pod Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/pods/{pod_id}/domains:
     get:
       description: |-
@@ -8999,6 +11636,183 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/pods/{pod_id}/forwarding:
+    get:
+      description: >-
+        Get the forwarding this pod sets. Its inboxes that set no forwarding of
+        their own use this
+
+        list. When the pod sets nothing, `destinations` is `null` and the pod
+        uses the organization's
+
+        forwarding.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods forwarding get --pod-id <pod_id>
+
+        ```
+      operationId: pods_forwarding_get
+      tags:
+        - PodsForwarding
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forwarding'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    put:
+      description: >-
+        Set the addresses this pod forwards to. The list replaces the pod's
+        current one and the
+
+        organization's list for this pod; lists are never combined. Send an
+        empty list to stop
+
+        forwarding in this pod even when the organization forwards. An address
+        that is not verified is
+
+        saved but receives nothing until it is verified.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods forwarding update --pod-id <pod_id> --destinations
+        ops@example.com
+
+        ```
+      operationId: pods_forwarding_update
+      tags:
+        - PodsForwarding
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateForwardingResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateForwardingRequest'
+    delete:
+      description: >-
+        Remove this pod's own forwarding, so the pod uses the organization's
+        forwarding again. Verified
+
+        addresses stay verified. Returns `not_found` when the pod sets no
+        forwarding.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods forwarding delete --pod-id <pod_id>
+
+        ```
+      operationId: pods_forwarding_delete
+      tags:
+        - PodsForwarding
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forwarding'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Forwarding
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}/inboxes:
     get:
       description: |-
@@ -9267,10 +12081,20 @@ paths:
             schema:
               $ref: '#/components/schemas/inboxesUpdateInboxRequest'
     delete:
-      description: |-
+      description: >-
+        Deletion is asynchronous. A `202` means it has started. While it runs,
+        requests for this inbox return `409` `resource_deleting`. Poll `GET
+        /v0/pods/{pod_id}/inboxes/{inbox_id}` until it returns `404`, then the
+        address is free. If the inbox still has its own API keys, delete returns
+        `409` `cannot_delete`: revoke those keys first.
+
+
         **CLI:**
+
         ```bash
+
         agentmail pods inboxes delete --pod-id <pod_id> --inbox-id <inbox_id>
+
         ```
       operationId: pods_inboxes_delete
       tags:
@@ -9281,16 +12105,34 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/podsPodId'
+          example: my-pod
+          examples:
+            Example1:
+              value: my-pod
         - name: inbox_id
           in: path
           required: true
           schema:
             $ref: '#/components/schemas/inboxesInboxId'
+          example: my-agent@agentmail.to
+          examples:
+            Example1:
+              value: my-agent@agentmail.to
       responses:
         '204':
           description: ''
         '404':
           description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            `resource_deleting`: the inbox is still being deleted.
+
+            `cannot_delete`: the inbox still has its own API keys. Revoke them
+            first.
           content:
             application/json:
               schema:
@@ -10671,6 +13513,66 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+    patch:
+      description: >-
+        Pause or resume a polling webhook created through this pod route.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods webhooks polling update --pod-id <pod_id> --webhook-id
+        <webhook_id> --enabled=false
+
+        ```
+      operationId: pods_webhooks_polling_update
+      tags:
+        - PodsWebhooksPolling
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/webhooksWebhookId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/webhooksPollingWebhook'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Polling Webhook
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/webhooksUpdatePollingWebhookRequest'
     delete:
       description: >-
         **CLI:**
@@ -11165,7 +14067,9 @@ paths:
         create with the same
 
         `client_id` re-issues the token of the existing one instead of counting
-        against that limit.
+        against that limit. While
+
+        that one is disabled, the repeat create returns `409`: enable it first.
 
 
         **CLI:**
@@ -11257,6 +14161,65 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+    patch:
+      description: >-
+        Pause or resume a polling webhook with `enabled`. Disabling stops
+        handing out events and revokes the
+
+        current token; the subscription, its event types and the events that
+        arrive meanwhile are kept.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail webhooks polling update --webhook-id <webhook_id>
+        --enabled=false
+
+        ```
+      operationId: webhooks_polling_update
+      tags:
+        - WebhooksPolling
+      parameters:
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/webhooksWebhookId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/webhooksPollingWebhook'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Polling Webhook
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/webhooksUpdatePollingWebhookRequest'
     delete:
       description: |-
         Stops delivery and invalidates the subscription's token.
@@ -11471,12 +14434,54 @@ components:
       type: string
       enum:
         - active
-        - paused
+        - inactive
+        - deactivated
       description: |-
-        Whether the inbox sends and receives mail. `paused` stops both: sends
-        return `403` with code `inbox_paused`, and incoming mail is not
-        delivered and not bounced, then or on resume. Mail already in the inbox,
-        its drafts, and its API keys are kept. Set `active` to resume.
+        Whether the inbox sends and receives mail. `deactivated` stops both:
+        sends return `403` with code `inbox_deactivated`, and incoming mail is
+        not delivered and not bounced, then or on reactivation. Mail already in
+        the inbox, its drafts, and its API keys are kept. Set `active` to
+        reactivate. `inactive` stops nothing: AgentMail sets it on an inbox that
+        has not sent or received mail in 30 days, and the inbox's next send or
+        receive makes it active again.
+    inboxesDeactivateAt:
+      title: inboxesDeactivateAt
+      type: string
+      format: date-time
+      description: >-
+        When the inbox deactivates itself. Within about five minutes after this
+
+        time, the inbox becomes deactivated exactly as if `status` had been set
+
+        to `deactivated`, and `deactivate_at` is cleared. Must be in the future;
+
+        returned in UTC. A manual deactivation or reactivation does not change
+        it.
+    inboxesInboxSignature:
+      title: inboxesInboxSignature
+      type: object
+      description: |-
+        A signature AgentMail adds to every message the inbox sends: send,
+        reply, reply-all, forward, and drafts, including scheduled ones. It goes
+        right after your content, above any quoted or forwarded message. It is
+        not added again when your body already contains it, and it is not added
+        to Visa TAP messages.
+      properties:
+        text:
+          type: string
+          description: Signature for the plain-text part. At most 1,000 characters.
+        html:
+          type: string
+          nullable: true
+          description: >-
+            Signature for the HTML part. At most 4,000 characters, so link
+            images
+
+            by URL rather than embedding them. When omitted, the HTML part gets
+
+            `text` with its line breaks.
+      required:
+        - text
     inboxesInbox:
       title: inboxesInbox
       type: object
@@ -11496,10 +14501,27 @@ components:
         status:
           $ref: '#/components/schemas/inboxesInboxStatus'
           nullable: true
+          description: >-
+            `deactivated` when the inbox is deactivated. `inactive` when the
+
+            inbox has not sent or received mail in 30 days; it still sends and
+
+            receives normally. Omitted when the inbox is active. Treat any value
+
+            other than `deactivated` as an inbox that sends and receives
+            normally.
+        deactivate_at:
+          $ref: '#/components/schemas/inboxesDeactivateAt'
+          nullable: true
           description: |-
-            `paused` when the inbox is paused. Omitted when the inbox is active.
-            Treat any value other than `paused` as an inbox that sends and
-            receives normally.
+            When the inbox is scheduled to deactivate. Omitted when no
+            deactivation is scheduled, and cleared once it happens.
+        signature:
+          $ref: '#/components/schemas/inboxesInboxSignature'
+          nullable: true
+          description: >-
+            The signature added to messages this inbox sends. Omitted when none
+            is set.
         metadata:
           $ref: '#/components/schemas/inboxesMetadata'
           nullable: true
@@ -11585,7 +14607,17 @@ components:
         status:
           $ref: '#/components/schemas/inboxesInboxStatus'
           nullable: true
-          description: Set `paused` to create the inbox paused.
+          description: Set `deactivated` to create the inbox deactivated.
+        deactivate_at:
+          $ref: '#/components/schemas/inboxesDeactivateAt'
+          nullable: true
+          description: >-
+            Schedule the inbox to deactivate at this time, for example when a
+            fixed term ends.
+        signature:
+          $ref: '#/components/schemas/inboxesInboxSignature'
+          nullable: true
+          description: Signature to add to every message the inbox sends.
         metadata:
           $ref: '#/components/schemas/inboxesMetadata'
           nullable: true
@@ -11600,13 +14632,24 @@ components:
         status:
           $ref: '#/components/schemas/inboxesInboxStatus'
           nullable: true
+          description: |-
+            `deactivated` stops the inbox sending and receiving mail; `active`
+            reactivates it. Mail that arrived while the inbox was deactivated is
+            not delivered on reactivation.
+        deactivate_at:
+          $ref: '#/components/schemas/inboxesDeactivateAt'
+          nullable: true
           description: >-
-            `paused` stops the inbox sending and receiving mail; `active`
-            resumes
+            Schedule a deactivation, or move one already scheduled. Send null to
 
-            it. Mail that arrived while the inbox was paused is not delivered on
+            cancel it. Only an organization- or pod-scoped API key can change
+            it;
 
-            resume.
+            an inbox-scoped key gets `403`.
+        signature:
+          $ref: '#/components/schemas/inboxesInboxSignature'
+          nullable: true
+          description: Set or replace the inbox's signature. Send null to remove it.
         metadata:
           $ref: '#/components/schemas/inboxesUpdateMetadata'
           nullable: true
@@ -11623,7 +14666,7 @@ components:
 
             clear. Each update must include at least one of `display_name`,
 
-            `status`, or `metadata`.
+            `status`, `deactivate_at`, `signature`, or `metadata`.
     inboxesAuthorizeInboxRequest:
       title: inboxesAuthorizeInboxRequest
       type: object
@@ -12925,6 +15968,15 @@ components:
           type: boolean
           nullable: true
           description: Read metrics.
+        audit_log_read:
+          type: boolean
+          nullable: true
+          description: >-
+            Read the audit log and subscribe webhooks to `audit_log.created`.
+            Inbox-scoped keys
+
+            never hold it. A sign-in key (`type: public_key`) can't list it in
+            `permissions` yet.
         api_key_read:
           type: boolean
           nullable: true
@@ -13024,6 +16076,24 @@ components:
           type: boolean
           nullable: true
           description: Reserved; not released yet.
+        credential_read:
+          type: boolean
+          nullable: true
+        credential_create:
+          type: boolean
+          nullable: true
+        credential_update:
+          type: boolean
+          nullable: true
+        credential_delete:
+          type: boolean
+          nullable: true
+        credential_retrieve:
+          type: boolean
+          nullable: true
+        credential_use:
+          type: boolean
+          nullable: true
     BearerApiKey:
       title: BearerApiKey
       type: object
@@ -13501,6 +16571,281 @@ components:
 
             successful 2xx response. Keep URL-backed attachments around 30 MB
             total per message.
+    AuditLogEventId:
+      title: AuditLogEventId
+      type: string
+      description: >-
+        ID of the audit log event: a ULID assigned when the event is stored. Use
+        it to deduplicate,
+
+        since a webhook can deliver the same event more than once. Event IDs
+        sort in the order events
+
+        were stored, which is the order the list endpoints page through. That is
+        not the order the
+
+        changes were made: sort by `occurred_at` for that.
+    AuditLogActor:
+      title: AuditLogActor
+      type: object
+      description: Who made the change.
+      properties:
+        type:
+          type: string
+          description: >-
+            Kind of actor. One of `api_key`, `user`, or `system`. `system` is
+            anyone who is not a
+
+            user or an API key of the organization: AgentMail's own services and
+            staff, or a
+
+            partner that manages the organization. More values may be added, so
+            handle one you
+
+            don't recognize.
+        id:
+          type: string
+          description: >-
+            Which actor. The `api_key_id` for `api_key`, the user's ID for
+            `user`. For `system`,
+
+            `agentmail` (an AgentMail service), `agentmail-support` (AgentMail
+            support staff),
+
+            `moderation` (AgentMail's automated moderation), or the partner that
+            manages the
+
+            organization, such as `vercel`.
+      required:
+        - type
+        - id
+    AuditLogTarget:
+      title: AuditLogTarget
+      type: object
+      description: A resource the change applied to.
+      properties:
+        type:
+          type: string
+          description: >-
+            Kind of resource, such as `inbox`, `pod`, `api_key`, `domain`,
+            `webhook`, or
+
+            `organization`. Usually the resource named in `action`.
+        id:
+          type: string
+          description: Public ID of the resource, such as the `inbox_id` or `api_key_id`.
+      required:
+        - type
+        - id
+    AuditLogChangeValue:
+      title: AuditLogChangeValue
+      oneOf:
+        - type: boolean
+        - type: string
+      description: New value of a changed field.
+    NullableAuditLogChangeValue:
+      title: NullableAuditLogChangeValue
+      $ref: '#/components/schemas/AuditLogChangeValue'
+      nullable: true
+      description: New value of a changed field, or `null` when the field was cleared.
+    AuditLogChangeValues:
+      title: AuditLogChangeValues
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/NullableAuditLogChangeValue'
+      description: >-
+        New value of each changed field that is a flag or one of a fixed set of
+        values, such as
+
+        `suspended`, `status`, or `enabled`, keyed by field name. `null` means
+        the field was
+
+        cleared. Other fields, including free text and secrets, appear in
+        `fields` only.
+    AuditLogChanges:
+      title: AuditLogChanges
+      type: object
+      description: What an update changed.
+      properties:
+        fields:
+          type: array
+          items:
+            type: string
+          description: Names of the fields the change set.
+        values:
+          $ref: '#/components/schemas/AuditLogChangeValues'
+          nullable: true
+      required:
+        - fields
+    AuditLogRequest:
+      title: AuditLogRequest
+      type: object
+      description: The API request that made the change.
+      properties:
+        request_id:
+          type: string
+          description: ID of the request.
+        ip:
+          type: string
+          nullable: true
+          description: >-
+            IP address the request came from. Absent for requests made through
+            the AgentMail
+
+            console or the hosted MCP server, and when the address is not known.
+        user_agent:
+          type: string
+          nullable: true
+          description: User agent of the request.
+        route:
+          type: string
+          description: >-
+            Method and route of the request, with path parameters as
+            placeholders and without the
+
+            `/v0` prefix, such as `PATCH /inboxes/{inbox_id}`.
+      required:
+        - request_id
+        - route
+    AuditLogError:
+      title: AuditLogError
+      type: object
+      description: >-
+        The error the request returned after the change took effect. Present
+        only when the change
+
+        was made and the request then failed.
+      properties:
+        name:
+          $ref: '#/components/schemas/ErrorName'
+        message:
+          $ref: '#/components/schemas/ErrorMessage'
+      required:
+        - name
+        - message
+    AuditLog:
+      title: AuditLog
+      type: object
+      description: >-
+        A change made in the organization: a resource was created, updated, or
+        deleted, or a
+
+        stored credential was used. Requests that were refused or changed
+        nothing are not recorded,
+
+        and neither are reads. Events are kept for 90 days.
+      properties:
+        event_id:
+          $ref: '#/components/schemas/AuditLogEventId'
+        occurred_at:
+          type: string
+          format: date-time
+          description: >-
+            When the request that made the change arrived, or when a `system`
+            action ran. Sort by
+
+            this to order changes to the same resource.
+        action:
+          type: string
+          description: >-
+            What happened, as `<resource>.<verb>`, such as `inbox.created`,
+            `api_key.updated`, or
+
+            `domain.deleted`. A resource is `created`, `updated`, or `deleted`;
+            a suspension, a
+
+            rotation, or turning something on or off is `updated`, and `changes`
+            says what changed.
+
+            Using a stored credential has a verb of its own:
+            `credential.retrieved`,
+
+            `credential.signed`, `credential.asserted`, or `credential.proxied`.
+            New actions are
+
+            added over time, so handle one you don't recognize. See
+
+            [Audit Log](/audit-log#actions) for the current list.
+        actor:
+          $ref: '#/components/schemas/AuditLogActor'
+        organization_id:
+          $ref: '#/components/schemas/OrganizationId'
+        pod_id:
+          type: string
+          nullable: true
+          description: >-
+            ID of the pod the change was made in. Absent for a change made
+            outside any pod, such as
+
+            one to the organization itself.
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogTarget'
+          description: Resources the change applied to. Always at least one.
+        changes:
+          $ref: '#/components/schemas/AuditLogChanges'
+          nullable: true
+          description: What the change set. Present on most updates.
+        request:
+          $ref: '#/components/schemas/AuditLogRequest'
+          nullable: true
+          description: >-
+            The API request that made the change. Absent when no request made
+            it, such as a
+
+            suspension by `moderation`, and for changes by AgentMail
+            (`agentmail` and
+
+            `agentmail-support`).
+        error:
+          $ref: '#/components/schemas/AuditLogError'
+          nullable: true
+      required:
+        - event_id
+        - occurred_at
+        - action
+        - actor
+        - organization_id
+        - targets
+    ListAuditLogsResponse:
+      title: ListAuditLogsResponse
+      type: object
+      properties:
+        count:
+          $ref: '#/components/schemas/Count'
+        limit:
+          $ref: '#/components/schemas/Limit'
+        has_more:
+          type: boolean
+          description: >-
+            Whether more events can be read now. When it is `false` in ascending
+            order, you have
+
+            caught up: store `next_page_token` and send it on your next poll.
+        next_page_token:
+          $ref: '#/components/schemas/PageToken'
+          nullable: true
+          description: >-
+            Token for the next page. In ascending order it is always present,
+            including on an empty
+
+            page, and resumes after the last event you have read. In descending
+            order it is present
+
+            only when more events exist.
+        audit_logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+          description: >-
+            Ordered by `event_id`, oldest first when `ascending` is `true` and
+            newest first otherwise.
+      required:
+        - count
+        - limit
+        - has_more
+        - audit_logs
     ScopeType:
       title: ScopeType
       type: string
@@ -14471,6 +17816,977 @@ components:
       required:
         - name
         - message
+    CredentialId:
+      title: CredentialId
+      type: string
+    CredentialType:
+      title: CredentialType
+      type: string
+      enum:
+        - password
+        - totp
+        - secret
+        - signing_key
+        - passkey
+        - api_key
+    CredentialName:
+      title: CredentialName
+      type: string
+    CredentialClientId:
+      title: CredentialClientId
+      type: string
+    CredentialOrigin:
+      title: CredentialOrigin
+      type: string
+    CredentialExpiresAt:
+      title: CredentialExpiresAt
+      type: string
+      format: date-time
+    CredentialUser:
+      title: CredentialUser
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+          nullable: true
+    CredentialRp:
+      title: CredentialRp
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          nullable: true
+      required:
+        - id
+    TotpAlgorithm:
+      title: TotpAlgorithm
+      type: string
+      enum:
+        - SHA1
+        - SHA256
+        - SHA512
+    TotpSettings:
+      title: TotpSettings
+      type: object
+      properties:
+        algorithm:
+          $ref: '#/components/schemas/TotpAlgorithm'
+          nullable: true
+        digits:
+          type: integer
+          nullable: true
+        period:
+          type: integer
+          nullable: true
+        issuer:
+          type: string
+          nullable: true
+    ApiKeyHeaderAuth:
+      title: ApiKeyHeaderAuth
+      type: object
+      properties:
+        name:
+          type: string
+        prefix:
+          type: string
+          nullable: true
+      required:
+        - name
+    ApiKeyQueryAuth:
+      title: ApiKeyQueryAuth
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+    ApiKeyAuth:
+      title: ApiKeyAuth
+      oneOf:
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                in:
+                  type: string
+                  enum:
+                    - header
+            - $ref: '#/components/schemas/ApiKeyHeaderAuth'
+          required:
+            - in
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                in:
+                  type: string
+                  enum:
+                    - query
+            - $ref: '#/components/schemas/ApiKeyQueryAuth'
+          required:
+            - in
+    SigningAlgorithm:
+      title: SigningAlgorithm
+      type: string
+      enum:
+        - ECDSA_SHA_256
+        - ED25519
+    CredentialPublicKey:
+      title: CredentialPublicKey
+      type: object
+      properties:
+        algorithm:
+          type: string
+        jwk:
+          type: object
+          additionalProperties: true
+        webauthn_id:
+          type: string
+          nullable: true
+      required:
+        - algorithm
+        - jwk
+    CredentialItem:
+      title: CredentialItem
+      type: object
+      properties:
+        credential_id:
+          $ref: '#/components/schemas/CredentialId'
+        organization_id:
+          $ref: '#/components/schemas/OrganizationId'
+        pod_id:
+          type: string
+          nullable: true
+        inbox_id:
+          type: string
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        type:
+          $ref: '#/components/schemas/CredentialType'
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        origin:
+          $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+        user:
+          $ref: '#/components/schemas/CredentialUser'
+          nullable: true
+        rp:
+          $ref: '#/components/schemas/CredentialRp'
+          nullable: true
+        totp:
+          $ref: '#/components/schemas/TotpSettings'
+          nullable: true
+        auth:
+          $ref: '#/components/schemas/ApiKeyAuth'
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - credential_id
+        - organization_id
+        - type
+        - created_at
+        - updated_at
+    Credential:
+      title: Credential
+      type: object
+      properties:
+        public_key:
+          $ref: '#/components/schemas/CredentialPublicKey'
+          nullable: true
+        version:
+          type: integer
+        use_count:
+          type: integer
+          nullable: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - version
+      allOf:
+        - $ref: '#/components/schemas/CredentialItem'
+    ListCredentialsResponse:
+      title: ListCredentialsResponse
+      type: object
+      properties:
+        count:
+          $ref: '#/components/schemas/Count'
+        limit:
+          $ref: '#/components/schemas/Limit'
+          nullable: true
+        next_page_token:
+          $ref: '#/components/schemas/PageToken'
+          nullable: true
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialItem'
+      required:
+        - count
+        - credentials
+    CreatePasswordCredential:
+      title: CreatePasswordCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        origin:
+          $ref: '#/components/schemas/CredentialOrigin'
+        user:
+          $ref: '#/components/schemas/PasswordUser'
+        password:
+          type: string
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - origin
+        - user
+    PasswordUser:
+      title: PasswordUser
+      type: object
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+          nullable: true
+      required:
+        - name
+    TotpUser:
+      title: TotpUser
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+          nullable: true
+    CreateTotpCredential:
+      title: CreateTotpCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        origin:
+          $ref: '#/components/schemas/CredentialOrigin'
+        seed:
+          type: string
+          nullable: true
+        otpauth_uri:
+          type: string
+          nullable: true
+        totp:
+          $ref: '#/components/schemas/TotpSettings'
+          nullable: true
+        user:
+          $ref: '#/components/schemas/TotpUser'
+          nullable: true
+      required:
+        - origin
+    CreateSecretCredential:
+      title: CreateSecretCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        origin:
+          $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+        value:
+          type: string
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - value
+    CreateSigningKeyCredential:
+      title: CreateSigningKeyCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        algorithm:
+          $ref: '#/components/schemas/SigningAlgorithm'
+        private_key:
+          type: string
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - algorithm
+    CreateApiKeyCredential:
+      title: CreateApiKeyCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        origin:
+          $ref: '#/components/schemas/CredentialOrigin'
+        value:
+          type: string
+        auth:
+          $ref: '#/components/schemas/ApiKeyAuth'
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - origin
+        - value
+        - auth
+    CreateCredentialRequest:
+      title: CreateCredentialRequest
+      oneOf:
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - password
+            - $ref: '#/components/schemas/CreatePasswordCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - totp
+            - $ref: '#/components/schemas/CreateTotpCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - secret
+            - $ref: '#/components/schemas/CreateSecretCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - signing_key
+            - $ref: '#/components/schemas/CreateSigningKeyCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - api_key
+            - $ref: '#/components/schemas/CreateApiKeyCredential'
+          required:
+            - type
+    UpdateCredentialUser:
+      title: UpdateCredentialUser
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+          nullable: true
+    UpdateCredentialRp:
+      title: UpdateCredentialRp
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+    UpdateCredentialTotp:
+      title: UpdateCredentialTotp
+      type: object
+      properties:
+        issuer:
+          type: string
+          nullable: true
+    UpdateCredentialRequest:
+      title: UpdateCredentialRequest
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        user:
+          $ref: '#/components/schemas/UpdateCredentialUser'
+          nullable: true
+        rp:
+          $ref: '#/components/schemas/UpdateCredentialRp'
+          nullable: true
+        totp:
+          $ref: '#/components/schemas/UpdateCredentialTotp'
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+    RotatePasswordCredential:
+      title: RotatePasswordCredential
+      type: object
+      properties:
+        password:
+          type: string
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+    RotateTotpCredential:
+      title: RotateTotpCredential
+      type: object
+      properties:
+        seed:
+          type: string
+          nullable: true
+        otpauth_uri:
+          type: string
+          nullable: true
+        totp:
+          $ref: '#/components/schemas/TotpSettings'
+          nullable: true
+    RotateSecretCredential:
+      title: RotateSecretCredential
+      type: object
+      properties:
+        value:
+          type: string
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - value
+    RotateSigningKeyCredential:
+      title: RotateSigningKeyCredential
+      type: object
+      properties:
+        private_key:
+          type: string
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+    RotateApiKeyCredential:
+      title: RotateApiKeyCredential
+      type: object
+      properties:
+        value:
+          type: string
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - value
+    RotateCredentialRequest:
+      title: RotateCredentialRequest
+      oneOf:
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - password
+            - $ref: '#/components/schemas/RotatePasswordCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - totp
+            - $ref: '#/components/schemas/RotateTotpCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - secret
+            - $ref: '#/components/schemas/RotateSecretCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - signing_key
+            - $ref: '#/components/schemas/RotateSigningKeyCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - api_key
+            - $ref: '#/components/schemas/RotateApiKeyCredential'
+          required:
+            - type
+    RetrieveCredentialRequest:
+      title: RetrieveCredentialRequest
+      type: object
+      properties:
+        origin:
+          type: string
+          nullable: true
+    RetrievedPassword:
+      title: RetrievedPassword
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/CredentialUser'
+        password:
+          type: string
+      required:
+        - user
+        - password
+    RetrievedTotp:
+      title: RetrievedTotp
+      type: object
+      properties:
+        code:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+        - code
+        - expires_at
+    RetrievedSecret:
+      title: RetrievedSecret
+      type: object
+      properties:
+        value:
+          type: string
+      required:
+        - value
+    RetrieveCredentialResponse:
+      title: RetrieveCredentialResponse
+      oneOf:
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - password
+            - $ref: '#/components/schemas/RetrievedPassword'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - totp
+            - $ref: '#/components/schemas/RetrievedTotp'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - secret
+            - $ref: '#/components/schemas/RetrievedSecret'
+          required:
+            - type
+    SignCredentialRequest:
+      title: SignCredentialRequest
+      type: object
+      properties:
+        data:
+          type: string
+      required:
+        - data
+    SignCredentialResponse:
+      title: SignCredentialResponse
+      type: object
+      properties:
+        type:
+          type: string
+          const: signing_key
+        signature:
+          type: string
+        algorithm:
+          $ref: '#/components/schemas/SigningAlgorithm'
+        version:
+          type: integer
+      required:
+        - type
+        - signature
+        - algorithm
+        - version
+    ProxyMethod:
+      title: ProxyMethod
+      type: string
+      enum:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+    ProxyCredentialRequest:
+      title: ProxyCredentialRequest
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/ProxyMethod'
+          nullable: true
+        url:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+        body:
+          type: string
+          nullable: true
+      required:
+        - url
+    ProxyBodyEncoding:
+      title: ProxyBodyEncoding
+      type: string
+      enum:
+        - utf8
+        - base64
+    ProxyCredentialResponse:
+      title: ProxyCredentialResponse
+      type: object
+      properties:
+        status:
+          type: integer
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        body:
+          type: string
+        body_encoding:
+          $ref: '#/components/schemas/ProxyBodyEncoding'
+      required:
+        - status
+        - headers
+        - body
+        - body_encoding
+    PublicKeyCredentialDescriptor:
+      title: PublicKeyCredentialDescriptor
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          nullable: true
+        transports:
+          type: array
+          items:
+            type: string
+          nullable: true
+      required:
+        - id
+    PublicKeyCredentialRpEntity:
+      title: PublicKeyCredentialRpEntity
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+    PublicKeyCredentialUserEntity:
+      title: PublicKeyCredentialUserEntity
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          nullable: true
+        displayName:
+          type: string
+          nullable: true
+      required:
+        - id
+    PublicKeyCredentialParameters:
+      title: PublicKeyCredentialParameters
+      type: object
+      properties:
+        type:
+          type: string
+        alg:
+          type: integer
+      required:
+        - type
+        - alg
+    PublicKeyCredentialCreationOptions:
+      title: PublicKeyCredentialCreationOptions
+      type: object
+      properties:
+        rp:
+          $ref: '#/components/schemas/PublicKeyCredentialRpEntity'
+        user:
+          $ref: '#/components/schemas/PublicKeyCredentialUserEntity'
+        challenge:
+          type: string
+        pubKeyCredParams:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicKeyCredentialParameters'
+          nullable: true
+        excludeCredentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicKeyCredentialDescriptor'
+          nullable: true
+        extensions:
+          type: object
+          additionalProperties: true
+          nullable: true
+      required:
+        - rp
+        - user
+        - challenge
+    PublicKeyCredentialRequestOptions:
+      title: PublicKeyCredentialRequestOptions
+      type: object
+      properties:
+        challenge:
+          type: string
+        rpId:
+          type: string
+          nullable: true
+        allowCredentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicKeyCredentialDescriptor'
+          nullable: true
+      required:
+        - challenge
+    RegisterPasskeyRequest:
+      title: RegisterPasskeyRequest
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        client_id:
+          $ref: '#/components/schemas/CredentialClientId'
+          nullable: true
+        origin:
+          type: string
+        options:
+          $ref: '#/components/schemas/PublicKeyCredentialCreationOptions'
+      required:
+        - origin
+        - options
+    AuthenticatorAttestationResponse:
+      title: AuthenticatorAttestationResponse
+      type: object
+      properties:
+        clientDataJSON:
+          type: string
+        attestationObject:
+          type: string
+        authenticatorData:
+          type: string
+        publicKey:
+          type: string
+        publicKeyAlgorithm:
+          type: integer
+        transports:
+          type: array
+          items:
+            type: string
+      required:
+        - clientDataJSON
+        - attestationObject
+        - authenticatorData
+        - publicKey
+        - publicKeyAlgorithm
+        - transports
+    RegistrationResponse:
+      title: RegistrationResponse
+      type: object
+      properties:
+        id:
+          type: string
+        rawId:
+          type: string
+        type:
+          type: string
+          const: public-key
+        response:
+          $ref: '#/components/schemas/AuthenticatorAttestationResponse'
+        authenticatorAttachment:
+          type: string
+          const: platform
+        clientExtensionResults:
+          type: object
+          additionalProperties: true
+      required:
+        - id
+        - rawId
+        - type
+        - response
+        - authenticatorAttachment
+        - clientExtensionResults
+    RegisterPasskeyResponse:
+      title: RegisterPasskeyResponse
+      type: object
+      properties:
+        credential:
+          $ref: '#/components/schemas/Credential'
+        registration:
+          $ref: '#/components/schemas/RegistrationResponse'
+      required:
+        - credential
+        - registration
+    AssertCredentialRequest:
+      title: AssertCredentialRequest
+      type: object
+      properties:
+        origin:
+          type: string
+        options:
+          $ref: '#/components/schemas/PublicKeyCredentialRequestOptions'
+        credential_id:
+          $ref: '#/components/schemas/CredentialId'
+          nullable: true
+      required:
+        - origin
+        - options
+    AuthenticatorAssertionResponse:
+      title: AuthenticatorAssertionResponse
+      type: object
+      properties:
+        clientDataJSON:
+          type: string
+        authenticatorData:
+          type: string
+        signature:
+          type: string
+        userHandle:
+          type: string
+          nullable: true
+      required:
+        - clientDataJSON
+        - authenticatorData
+        - signature
+    AuthenticationResponse:
+      title: AuthenticationResponse
+      type: object
+      properties:
+        id:
+          type: string
+        rawId:
+          type: string
+        type:
+          type: string
+          const: public-key
+        response:
+          $ref: '#/components/schemas/AuthenticatorAssertionResponse'
+        authenticatorAttachment:
+          type: string
+          const: platform
+        clientExtensionResults:
+          type: object
+          additionalProperties: true
+      required:
+        - id
+        - rawId
+        - type
+        - response
+        - authenticatorAttachment
+        - clientExtensionResults
+    AssertCredentialResponse:
+      title: AssertCredentialResponse
+      type: object
+      properties:
+        credential_id:
+          $ref: '#/components/schemas/CredentialId'
+        assertion:
+          $ref: '#/components/schemas/AuthenticationResponse'
+      required:
+        - credential_id
+        - assertion
     DomainId:
       title: DomainId
       type: string
@@ -14486,6 +18802,7 @@ components:
         - TXT
         - CNAME
         - MX
+        - CAA
     VerificationStatus:
       title: VerificationStatus
       type: string
@@ -14509,7 +18826,11 @@ components:
       properties:
         type:
           $ref: '#/components/schemas/RecordType'
-          description: The type of the DNS record.
+          description: >-
+            The type of the DNS record. A `CAA` record is listed only when open
+            tracking is on and the domain's CAA records restrict which
+            certificate authorities may issue for it: add it next to the
+            existing CAA records, not in place of them.
         name:
           type: string
           description: The name or host of the record.
@@ -14570,12 +18891,33 @@ components:
       title: TrackingEnabled
       type: boolean
       description: >-
-        Serve open tracking pixels from this domain. Adds a required
-        `link.<domain>`
+        Serve open tracking pixels from this domain. Adds a `link.<domain>`
+        CNAME
 
-        CNAME record to `records`, which must be published and verified before
+        record to `records`. Open tracking reports its readiness in
+        `tracking_status`
 
-        `track_opens` can be used on a send.
+        and never changes the domain's `status`. Sends with `track_opens` are
+        accepted
+
+        once `tracking_status` is `VERIFIED`.
+    TrackingStatus:
+      title: TrackingStatus
+      $ref: '#/components/schemas/VerificationStatus'
+      description: >-
+        Whether open tracking is ready on this domain, independent of the
+        domain's
+
+        `status`. `PENDING`: the `link.<domain>` CNAME is not published yet.
+
+        `INVALID`: the CNAME is wrong, or the domain's CAA records do not allow
+
+        Amazon to issue its certificate. `VERIFYING`: the certificate is being
+
+        issued. `VERIFIED`: `track_opens` can be used. `FAILED`: the certificate
+        was
+
+        refused; turn tracking off and back on to request a new one.
     ClientId:
       title: ClientId
       type: string
@@ -14624,18 +18966,41 @@ components:
           $ref: '#/components/schemas/SubdomainsEnabled'
         tracking_enabled:
           $ref: '#/components/schemas/TrackingEnabled'
+        tracking_status:
+          $ref: '#/components/schemas/TrackingStatus'
+          nullable: true
+          description: Present when `tracking_enabled` is true.
+        tracking_reason:
+          type: string
+          nullable: true
+          description: >-
+            Why open tracking is not (yet) VERIFIED, when known.
+            `dns_records_missing` / `dns_records_invalid` point at the
+            `link.<domain>` CNAME. `caa_blocked` means the domain's CAA records
+            leave Amazon out: add the `CAA` record listed in `records`, and
+            AgentMail retries the certificate on its own within a few minutes.
+            `certificate_failed` means the certificate was refused; fix the DNS,
+            then turn tracking off and back on. Absent when `tracking_status` is
+            VERIFIED.
         records:
           type: array
           items:
             $ref: '#/components/schemas/VerificationRecord'
           description: >-
-            A list of DNS records required to verify the domain. Includes the
-            apex
+            A list of DNS records for the domain. Includes the apex MX record
+            unless
 
-            MX record unless `inbound_enabled` is false, and a wildcard MX
-            record
+            `inbound_enabled` is false, and a wildcard MX record (`*.<domain>`)
+            when
 
-            (`*.<domain>`) when `subdomains_enabled` is true.
+            `subdomains_enabled` is true. When `tracking_enabled` is true it
+            also lists
+
+            the `link.<domain>` CNAME and, if the domain's CAA records restrict
+
+            issuance, a `CAA` record. Those two are for open tracking only: they
+
+            feed `tracking_status` and do not affect `status`.
         client_id:
           $ref: '#/components/schemas/ClientId'
           nullable: true
@@ -14822,7 +19187,10 @@ components:
 
         newly required MX record (the apex MX, or the wildcard `*.<domain>`) is
 
-        published and verified.
+        published and verified. Enabling `tracking_enabled` leaves `status` as
+        it is
+
+        and starts `tracking_status` at `PENDING`.
       properties:
         feedback_enabled:
           $ref: '#/components/schemas/FeedbackEnabled'
@@ -15217,6 +19585,7 @@ components:
         - message.rejected
         - message.opened
         - domain.verified
+        - audit_log.created
         - calendar.event.created
         - calendar.event.updated
         - calendar.event.deleted
@@ -15755,6 +20124,37 @@ components:
         - event_type
         - event_id
         - domain
+    AuditLogCreatedEvent:
+      title: AuditLogCreatedEvent
+      type: object
+      description: >-
+        An audit log event was stored. Sent to organization and pod webhooks,
+        never to inbox
+
+        webhooks or WebSockets, and only to a webhook whose `event_types` names
+        it. Subscribing
+
+        requires the `audit_log_read` permission. Delivery is at least once and
+        in no set order:
+
+        deduplicate on `event_id` and order changes by `audit_log.occurred_at`.
+      properties:
+        type:
+          type: string
+          const: event
+        event_type:
+          type: string
+          const: audit_log.created
+        event_id:
+          $ref: '#/components/schemas/EventId'
+          description: Equals `audit_log.event_id`.
+        audit_log:
+          $ref: '#/components/schemas/AuditLog'
+      required:
+        - type
+        - event_type
+        - event_id
+        - audit_log
     CalendarEventPrevious:
       title: CalendarEventPrevious
       type: object
@@ -16238,6 +20638,127 @@ components:
         - count
         - limit
         - files
+    ForwardingDestination:
+      title: ForwardingDestination
+      type: string
+      description: >-
+        Email address that receives a copy of each email. Stored trimmed and
+        lowercased, at most 320
+
+        characters.
+    Forwarding:
+      title: Forwarding
+      type: object
+      properties:
+        destinations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForwardingDestination'
+          nullable: true
+          description: >-
+            Addresses this level forwards to. `null` when the level sets nothing
+            and uses the forwarding
+
+            of the level above. An empty list means forwarding is turned off at
+            this level, even when a
+
+            level above forwards.
+        unverified:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForwardingDestination'
+          description: >-
+            Addresses in `destinations` that receive nothing yet because they
+            are not verified, or because
+
+            the address now reaches a different AgentMail inbox than the one it
+            was verified for. Verify
+
+            them with Start Verification and Confirm Verification. Empty when
+            `destinations` is `null`.
+      required:
+        - unverified
+    UpdateForwardingRequest:
+      title: UpdateForwardingRequest
+      type: object
+      properties:
+        destinations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForwardingDestination'
+          description: >-
+            The full list of addresses this level forwards to. It replaces the
+            level's current list. At
+
+            most 5, with no repeats. Send an empty list to turn forwarding off
+            at this level, even when a
+
+            level above forwards.
+      required:
+        - destinations
+    UpdateForwardingResponse:
+      title: UpdateForwardingResponse
+      type: object
+      properties:
+        destinations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForwardingDestination'
+          description: >-
+            The list now set on this level. It does not say which addresses are
+            verified; Get Forwarding
+
+            does.
+      required:
+        - destinations
+    StartForwardingVerificationRequest:
+      title: StartForwardingVerificationRequest
+      type: object
+      properties:
+        destination:
+          $ref: '#/components/schemas/ForwardingDestination'
+          description: Address to verify. AgentMail emails it a confirmation code.
+      required:
+        - destination
+    ForwardingVerificationStarted:
+      title: ForwardingVerificationStarted
+      type: object
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+          description: >-
+            Time at which the emailed code stops working, 24 hours after it was
+            sent.
+      required:
+        - expires_at
+    ConfirmForwardingVerificationRequest:
+      title: ConfirmForwardingVerificationRequest
+      type: object
+      properties:
+        destination:
+          $ref: '#/components/schemas/ForwardingDestination'
+          description: Address the code was sent to.
+        code:
+          type: string
+          description: >-
+            The 10-character code from the email, shown as `XXXXX-XXXXX`. Case,
+            spaces and the dash are
+
+            ignored.
+      required:
+        - destination
+        - code
+    ForwardingVerificationConfirmed:
+      title: ForwardingVerificationConfirmed
+      type: object
+      properties:
+        verified_at:
+          type: string
+          format: date-time
+          description: Time at which the address was verified.
+      required:
+        - verified_at
     InboxEventId:
       title: InboxEventId
       type: string
@@ -16711,9 +21232,33 @@ components:
         event, it is that date's
 
         event ID. Absent on other emails, and on invitations that were not
-        imported. Calendar is in
+        imported. The
 
-        AgentMail Labs.
+        `message.received` event for an email with a calendar attachment waits
+        until this is set, at
+
+        most 20 seconds, so it usually arrives with it. Calendar is available in
+        US production.
+    MessageTrackOpens:
+      title: MessageTrackOpens
+      type: boolean
+      description: >-
+        `true` on a sent message that carried the open tracking pixel: it was
+        sent with `track_opens`
+
+        and an HTML body. Absent on every other message; it is never `false`.
+    MessageOpenedAt:
+      title: MessageOpenedAt
+      type: string
+      format: date-time
+      description: >-
+        Time at which this message was first opened, the same time the
+        `message.opened` event reports
+
+        as `open.timestamp`. Set together with the `opened` label, and absent
+        until the first open.
+
+        Present only on messages with `track_opens`.
     MessageItem:
       title: MessageItem
       type: object
@@ -16752,6 +21297,12 @@ components:
           nullable: true
         calendar_event_id:
           $ref: '#/components/schemas/MessageCalendarEventId'
+          nullable: true
+        track_opens:
+          $ref: '#/components/schemas/MessageTrackOpens'
+          nullable: true
+        opened_at:
+          $ref: '#/components/schemas/MessageOpenedAt'
           nullable: true
         references:
           $ref: '#/components/schemas/MessageReferences'
@@ -16843,6 +21394,12 @@ components:
           nullable: true
         calendar_event_id:
           $ref: '#/components/schemas/MessageCalendarEventId'
+          nullable: true
+        track_opens:
+          $ref: '#/components/schemas/MessageTrackOpens'
+          nullable: true
+        opened_at:
+          $ref: '#/components/schemas/MessageOpenedAt'
           nullable: true
         references:
           $ref: '#/components/schemas/MessageReferences'
@@ -17115,14 +21672,16 @@ components:
         Track when this message is first opened. Requires a custom domain with
         tracking enabled and
 
-        an HTML body. Opens surface as the `opened` label on the message and as
-        a `message.opened`
+        an HTML body. Opens surface as the `opened` label and `opened_at` on the
+        message and as a
 
-        event. One pixel is injected per message, not per recipient, so a
-        message with several
+        `message.opened` event. One pixel is injected per message, not per
+        recipient, so a message
 
-        recipients fires once when any of them opens it, and the event does not
-        identify which one.
+        with several recipients fires once when any of them opens it, and the
+        event does not identify
+
+        which one.
     SendMessageRequest:
       title: SendMessageRequest
       type: object
@@ -17903,7 +22462,8 @@ components:
         readable afterward. Create again with the same `client_id` to get a new
         token; the previous one stops
 
-        working immediately.
+        working immediately. Disabling the polling webhook also stops the
+        current token.
     webhooksPollingClientId:
       title: webhooksPollingClientId
       $ref: '#/components/schemas/webhooksClientId'
@@ -17915,7 +22475,9 @@ components:
         of a second subscription, so a
 
         restarted agent resumes where it left off. Also accepted in place of
-        `webhook_id` on get and delete.
+        `webhook_id` on get, update and
+
+        delete.
     webhooksPollingWebhook:
       title: webhooksPollingWebhook
       type: object
@@ -17957,6 +22519,13 @@ components:
             an inbox. This is not the
 
             list of inboxes it receives events for; see `inbox_ids`.
+        enabled:
+          type: boolean
+          description: >-
+            Whether the subscription hands out events. A disabled one keeps the
+            events that arrive and has no
+
+            working token until it is enabled again; see Update Polling Webhook.
         updated_at:
           type: string
           format: date-time
@@ -17969,6 +22538,7 @@ components:
         - webhook_id
         - client_id
         - event_types
+        - enabled
         - updated_at
         - created_at
     webhooksCreatePollingWebhookResponse:
@@ -18009,6 +22579,34 @@ components:
       required:
         - count
         - polling_webhooks
+    webhooksUpdatePollingWebhookRequest:
+      title: webhooksUpdatePollingWebhookRequest
+      type: object
+      description: Pause or resume a polling webhook. Fields left out are left as they are.
+      properties:
+        enabled:
+          type: boolean
+          nullable: true
+          description: >-
+            Set to false to pause the subscription: its token stops working at
+            once, and the events that arrive
+
+            while it is disabled are kept. While it is disabled, a create with
+            its `client_id` returns `409`.
+
+            Set to true to resume it, then create again with the same
+            `client_id` to get a new token, which reads
+
+            the kept events from where your consumer left off. Re-enabling
+            requires the read permission for every
+
+            restricted event type the subscription receives: `label_spam_read`,
+            `label_blocked_read`, or
+
+            `label_unauthenticated_read` for the received variants,
+            `message_read` for `message.security.*`, and
+
+            `calendar_event_read` for `calendar.event.*`.
     webhooksCreateInboxPollingWebhookRequest:
       title: webhooksCreateInboxPollingWebhookRequest
       type: object
@@ -18069,6 +22667,11 @@ components:
         event_types:
           $ref: '#/components/schemas/EventTypes'
           nullable: true
+          description: >-
+            Event types to receive. `audit_log.created` is sent by webhook only:
+            a subscribe that
+
+            names it is refused.
         inbox_ids:
           $ref: '#/components/schemas/InboxIds'
           nullable: true
