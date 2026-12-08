@@ -760,36 +760,6 @@ Copy one of the blocks below into Cursor or Claude for webhook event parsing in 
 ```
 </CodeGroup>
 
-## Audit Log Events
-
-### `audit_log.created`
-
-- **Description:** Triggered when an event is stored in your organization's [audit log](/audit-log): one for each create, update, or delete of a resource, and each use of a stored credential.
-- **Use Case:** Send every change in your organization to a SIEM, or alert when an API key is created or a domain is deleted.
-- **Requires:** the `audit_log_read` permission. Sent to organization and pod webhooks only, never to inbox webhooks or WebSockets.
-
-```json
-{
-  "type": "event",
-  "event_type": "audit_log.created",
-  "event_id": "01M9BBZAPA7RX3N2K8Q5D4VHGW",
-  "audit_log": {
-    "event_id": "01M9BBZAPA7RX3N2K8Q5D4VHGW",
-    "occurred_at": "2026-12-08T17:42:11.318Z",
-    "action": "api_key.created",
-    "actor": { "type": "user", "id": "user_2pQx7Lm9TfK3vR8nW1yZ4bC6dE" },
-    "organization_id": "7f0c2a52-6a8e-4d0e-9a5e-2f3b1c4d5e6f",
-    "targets": [{ "type": "api_key", "id": "3c9d8e7f-6a5b-4c3d-9e2f-1a0b9c8d7e6f" }],
-    "request": {
-      "request_id": "c1f7a9e2-5b3d-4e8f-a6c0-2d4b6e8f0a1c",
-      "route": "POST /api-keys"
-    }
-  }
-}
-```
-
-The envelope's `event_id` equals `audit_log.event_id`. See [Audit Log](/audit-log) for every field and the list of actions.
-
 ## Calendar Events
 
 Calendar events report changes to an inbox's [calendar](/calendar) and fire when its events start and end. They require the `calendar_event_read` permission. See [Calendar Webhooks](/calendar-webhooks) for full payloads, timing and delivery guarantees.
