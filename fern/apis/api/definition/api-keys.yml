@@ -232,6 +232,11 @@ types:
       metrics_read:
         type: optional<boolean>
         docs: Read metrics.
+      audit_log_read:
+        type: optional<boolean>
+        docs: |
+          Read the audit log and subscribe webhooks to `audit_log.created`. Inbox-scoped keys
+          never hold it. A sign-in key (`type: public_key`) can't list it in `permissions` yet.
       api_key_read:
         type: optional<boolean>
         docs: Read API keys.

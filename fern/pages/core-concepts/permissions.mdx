@@ -40,6 +40,7 @@ An organization created through [agent sign-up](/agent-onboarding) is unverified
 - `list_entry_create` and `list_entry_delete`
 - `pod_create`, `pod_update`, and `pod_delete`
 - `app_connect`
+- `label_blocked_read`
 
 A denied request returns a `403` with `code: "missing_permission"`, and its `fix` says the organization must verify first. Creating another key won't help. An organization that signed up without a human email must attach one with `POST /v0/agent/human` before it can verify. After verifying, a key's cached permissions can take up to 5 minutes to update.
 
@@ -147,6 +148,14 @@ Threads are groupings of messages and have no permissions of their own. Every th
 | --- | --- |
 | `metrics_read` | Read metrics |
 
+### Audit Log
+
+| Permission | Description |
+| --- | --- |
+| `audit_log_read` | Read the [audit log](/audit-log) and subscribe webhooks to `audit_log.created` |
+
+Inbox-scoped keys never hold `audit_log_read`. A sign-in key (`type: public_key`) can't list it in `permissions` yet.
+
 ### API Keys
 
 | Permission | Description |
@@ -212,6 +221,7 @@ key = client.api_keys.create(
         "domain_read": True,
         "list_entry_read": True,
         "metrics_read": True,
+        "audit_log_read": True,
         "api_key_read": True,
         "pod_read": True,
         "label_spam_read": True,
@@ -241,6 +251,7 @@ const key = await client.apiKeys.create({
     domainRead: true,
     listEntryRead: true,
     metricsRead: true,
+    auditLogRead: true,
     apiKeyRead: true,
     podRead: true,
     labelSpamRead: true,
@@ -267,6 +278,7 @@ agentmail api-keys create \
     "domain_read": true,
     "list_entry_read": true,
     "metrics_read": true,
+    "audit_log_read": true,
     "api_key_read": true,
     "pod_read": true,
     "label_spam_read": true,
@@ -318,6 +330,7 @@ key = client.api_keys.create(
         "list_entry_create": True,
         "list_entry_delete": True,
         "metrics_read": True,
+        "audit_log_read": True,
         "api_key_read": True,
         "api_key_create": True,
         "api_key_update": True,
@@ -373,6 +386,7 @@ const key = await client.apiKeys.create({
     listEntryCreate: true,
     listEntryDelete: true,
     metricsRead: true,
+    auditLogRead: true,
     apiKeyRead: true,
     apiKeyCreate: true,
     apiKeyUpdate: true,
@@ -429,6 +443,7 @@ agentmail api-keys create \
     "list_entry_create": true,
     "list_entry_delete": true,
     "metrics_read": true,
+    "audit_log_read": true,
     "api_key_read": true,
     "api_key_create": true,
     "api_key_update": true,
@@ -473,6 +488,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
     Domains: domain_read, domain_create, domain_update, domain_delete
     Lists: list_entry_read, list_entry_create, list_entry_delete
     Metrics: metrics_read
+    Audit Log: audit_log_read
     API Keys: api_key_read, api_key_create, api_key_update, api_key_delete
     Apps: app_connect, app_share_owner, account_update
     Pods: pod_read, pod_create, pod_update, pod_delete
@@ -513,6 +529,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
    *   Domains: domainRead, domainCreate, domainUpdate, domainDelete
    *   Lists: listEntryRead, listEntryCreate, listEntryDelete
    *   Metrics: metricsRead
+   *   Audit Log: auditLogRead
    *   API Keys: apiKeyRead, apiKeyCreate, apiKeyUpdate, apiKeyDelete
    *   Apps: appConnect, appShareOwner, accountUpdate
    *   Pods: podRead, podCreate, podUpdate, podDelete

@@ -1,0 +1,196 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: __package__.yml
+
+types:
+  AuditLogEventId:
+    type: string
+    docs: |
+      ID of the audit log event: a ULID assigned when the event is stored. Use it to deduplicate,
+      since a webhook can deliver the same event more than once. Event IDs sort in the order events
+      were stored, which is the order the list endpoints page through. That is not the order the
+      changes were made: sort by `occurred_at` for that.
+
+  AuditLogActor:
+    docs: Who made the change.
+    properties:
+      type:
+        type: string
+        docs: |
+          Kind of actor. One of `api_key`, `user`, or `system`. `system` is anyone who is not a
+          user or an API key of the organization: AgentMail's own services and staff, or a
+          partner that manages the organization. More values may be added, so handle one you
+          don't recognize.
+      id:
+        type: string
+        docs: |
+          Which actor. The `api_key_id` for `api_key`, the user's ID for `user`. For `system`,
+          `agentmail` (an AgentMail service), `agentmail-support` (AgentMail support staff),
+          `moderation` (AgentMail's automated moderation), or the partner that manages the
+          organization, such as `vercel`.
+
+  AuditLogTarget:
+    docs: A resource the change applied to.
+    properties:
+      type:
+        type: string
+        docs: |
+          Kind of resource, such as `inbox`, `pod`, `api_key`, `domain`, `webhook`, or
+          `organization`. Usually the resource named in `action`.
+      id:
+        type: string
+        docs: Public ID of the resource, such as the `inbox_id` or `api_key_id`.
+
+  AuditLogChangeValue:
+    discriminated: false
+    union:
+      - boolean
+      - string
+    docs: New value of a changed field.
+
+  AuditLogChanges:
+    docs: What an update changed.
+    properties:
+      fields:
+        type: list<string>
+        docs: Names of the fields the change set.
+      values:
+        type: optional<map<string, nullable<AuditLogChangeValue>>>
+        docs: |
+          New value of each changed field that is a flag or one of a fixed set of values, such as
+          `suspended`, `status`, or `enabled`, keyed by field name. `null` means the field was
+          cleared. Other fields, including free text and secrets, appear in `fields` only.
+
+  AuditLogRequest:
+    docs: The API request that made the change.
+    properties:
+      request_id:
+        type: string
+        docs: ID of the request.
+      ip:
+        type: optional<string>
+        docs: |
+          IP address the request came from. Absent for requests made through the AgentMail
+          console or the hosted MCP server, and when the address is not known.
+      user_agent:
+        type: optional<string>
+        docs: User agent of the request.
+      route:
+        type: string
+        docs: |
+          Method and route of the request, with path parameters as placeholders and without the
+          `/v0` prefix, such as `PATCH /inboxes/{inbox_id}`.
+
+  AuditLogError:
+    docs: |
+      The error the request returned after the change took effect. Present only when the change
+      was made and the request then failed.
+    properties:
+      name: global.ErrorName
+      message: global.ErrorMessage
+
+  AuditLog:
+    docs: |
+      A change made in the organization: a resource was created, updated, or deleted, or a
+      stored credential was used. Requests that were refused or changed nothing are not recorded,
+      and neither are reads. Events are kept for 90 days.
+    properties:
+      event_id: AuditLogEventId
+      occurred_at:
+        type: datetime
+        docs: |
+          When the request that made the change arrived, or when a `system` action ran. Sort by
+          this to order changes to the same resource.
+      action:
+        type: string
+        docs: |
+          What happened, as `<resource>.<verb>`, such as `inbox.created`, `api_key.updated`, or
+          `domain.deleted`. A resource is `created`, `updated`, or `deleted`; a suspension, a
+          rotation, or turning something on or off is `updated`, and `changes` says what changed.
+          Using a stored credential has a verb of its own: `credential.retrieved`,
+          `credential.signed`, `credential.asserted`, or `credential.proxied`. New actions are
+          added over time, so handle one you don't recognize. See
+          [Audit Log](/audit-log#actions) for the current list.
+      actor: AuditLogActor
+      organization_id: global.OrganizationId
+      pod_id:
+        type: optional<string>
+        docs: |
+          ID of the pod the change was made in. Absent for a change made outside any pod, such as
+          one to the organization itself.
+      targets:
+        type: list<AuditLogTarget>
+        docs: Resources the change applied to. Always at least one.
+      changes:
+        type: optional<AuditLogChanges>
+        docs: What the change set. Present on most updates.
+      request:
+        type: optional<AuditLogRequest>
+        docs: |
+          The API request that made the change. Absent when no request made it, such as a
+          suspension by `moderation`, and for changes by AgentMail (`agentmail` and
+          `agentmail-support`).
+      error:
+        type: optional<AuditLogError>
+
+  ListAuditLogsResponse:
+    properties:
+      count: global.Count
+      limit: global.Limit
+      has_more:
+        type: boolean
+        docs: |
+          Whether more events can be read now. When it is `false` in ascending order, you have
+          caught up: store `next_page_token` and send it on your next poll.
+      next_page_token:
+        type: optional<global.PageToken>
+        docs: |
+          Token for the next page. In ascending order it is always present, including on an empty
+          page, and resumes after the last event you have read. In descending order it is present
+          only when more events exist.
+      audit_logs:
+        type: list<AuditLog>
+        docs: Ordered by `event_id`, oldest first when `ascending` is `true` and newest first otherwise.
+
+service:
+  url: Http
+  base-path: /audit-logs
+  auth: true
+
+  endpoints:
+    list:
+      method: GET
+      path: ""
+      display-name: List Audit Logs
+      docs: |
+        Every create, update, and delete in the organization, with who made it, when, and which
+        resources it applied to. Read it in ascending order with `page_token` to feed a SIEM:
+        ascending reads return only events stored at least 60 seconds ago, so a poller that
+        keeps its token never skips one. Descending order, the default, returns the newest events
+        first, including the last 60 seconds. Events are kept for 90 days.
+
+        Requires the `audit_log_read` permission. An organization-scoped key reads the whole
+        organization; a pod-scoped key reads its own pod. An inbox-scoped key gets a `403`.
+        See [Audit Log](/audit-log).
+      request:
+        name: ListAuditLogsRequest
+        query-parameters:
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          ascending:
+            type: optional<global.Ascending>
+            docs: |
+              Read oldest first. Use `true` to poll: the page ends 60 seconds before now, and
+              `next_page_token` is always returned.
+          after:
+            type: optional<global.After>
+            docs: |
+              Return events stored at or after this time, in UTC. Without `after` or a
+              `page_token`, an ascending read starts at the oldest event kept.
+          before:
+            type: optional<global.Before>
+            docs: Return events stored before this time, in UTC. Must be later than `after`.
+      response: ListAuditLogsResponse
+      errors:
+        - global.ValidationError

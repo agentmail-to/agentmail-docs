@@ -7,6 +7,7 @@ imports:
   domains: domains.yml
   calendar: calendar.yml
   agentArmor: agent-armor.yml
+  auditLogs: audit-logs.yml
   global: __package__.yml
 
 types:
@@ -40,6 +41,8 @@ types:
         value: message.opened
       - name: DOMAIN_VERIFIED
         value: domain.verified
+      - name: AUDIT_LOG_CREATED
+        value: audit_log.created
       - name: CALENDAR_EVENT_CREATED
         value: calendar.event.created
       - name: CALENDAR_EVENT_UPDATED
@@ -299,6 +302,20 @@ types:
       event_type: literal<"domain.verified">
       event_id: EventId
       domain: domains.Domain
+
+  AuditLogCreatedEvent:
+    docs: |
+      An audit log event was stored. Sent to organization and pod webhooks, never to inbox
+      webhooks or WebSockets, and only to a webhook whose `event_types` names it. Subscribing
+      requires the `audit_log_read` permission. Delivery is at least once and in no set order:
+      deduplicate on `event_id` and order changes by `audit_log.occurred_at`.
+    properties:
+      type: literal<"event">
+      event_type: literal<"audit_log.created">
+      event_id:
+        type: EventId
+        docs: Equals `audit_log.event_id`.
+      audit_log: auditLogs.AuditLog
 
   CalendarEventPrevious:
     docs: |

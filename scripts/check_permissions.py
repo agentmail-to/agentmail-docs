@@ -36,6 +36,10 @@ REFERENCE_ONLY = {
     "credential_use",
 }
 
+# Browsers' permissions. Browsers has no reference or guide yet, so neither ApiKeyPermissions nor the
+# permissions page lists them.
+NOT_YET_PUBLIC = {"browser_read", "browser_create", "browser_update"}
+
 
 def gh(*args):
     result = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
@@ -99,7 +103,7 @@ def validate(manifest):
         names = manifest.get(key)
         if not isinstance(names, list) or not names or not set(names) <= set(permissions):
             raise ValueError(f"manifest {key} must be a non-empty subset of permissions")
-    for name, names in (("UNDOCUMENTED", UNDOCUMENTED), ("UNRELEASED", UNRELEASED)):
+    for name, names in (("UNDOCUMENTED", UNDOCUMENTED), ("UNRELEASED", UNRELEASED), ("NOT_YET_PUBLIC", NOT_YET_PUBLIC)):
         stale = names - set(permissions)
         if stale:
             raise ValueError(f"{name} names permissions the API no longer has: {', '.join(sorted(stale))}")
@@ -130,7 +134,7 @@ def opt_in_notes(block):
 def doc_lists(manifest):
     definition = DEFINITION.read_text(encoding="utf-8")
     page = PAGE.read_text(encoding="utf-8")
-    documented = set(manifest["permissions"]) - UNDOCUMENTED - UNRELEASED - REFERENCE_ONLY
+    documented = set(manifest["permissions"]) - UNDOCUMENTED - UNRELEASED - REFERENCE_ONLY - NOT_YET_PUBLIC
     opt_in = set(manifest["opt_in"])
     full_access = documented - opt_in
     reads = {p for p in full_access if p.endswith("_read")}
@@ -175,7 +179,7 @@ def doc_lists(manifest):
             f"{page_name} Agent verification list",
             "verification-gated permissions",
             set(re.findall(r"`([a-z_]+)`", "\n".join(re.findall(r"^- .*$", verification, re.M)))),
-            set(manifest["verification_gated"]) - UNRELEASED - REFERENCE_ONLY,
+            set(manifest["verification_gated"]) - UNRELEASED - REFERENCE_ONLY - NOT_YET_PUBLIC,
         ),
     ]
     for key, example, rule, expected in (
