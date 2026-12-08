@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  pods: __package__.yml
+  smartLabels: ../smart-labels.yml
+
+service:
+  url: Http
+  base-path: /pods/{pod_id}/smart-labels
+  path-parameters:
+    pod_id: pods.PodId
+  auth: true
+
+  endpoints:
+    get:
+      method: GET
+      path: ""
+      display-name: Get Smart Labels
+      docs: |
+        Get the smart labels this pod defines, and in `inherited` the organization's. Every inbox in
+        the pod uses both, unless the inbox defines a smart label with the same name. A pod's smart
+        label replaces the organization's of the same name.
+
+        **CLI:**
+        ```bash
+        agentmail pods smart-labels get --pod-id <pod_id>
+        ```
+      response: smartLabels.SmartLabels
+      errors:
+        - global.NotFoundError
+        - smartLabels.SmartLabelsForbiddenError
+
+    update:
+      method: PUT
+      path: ""
+      display-name: Update Smart Labels
+      docs: |
+        Set this pod's smart labels. The list replaces the pod's current one. Needs an organization-
+        or pod-scoped API key in an organization that has completed agent verification.
+
+        **CLI:**
+        ```bash
+        agentmail pods smart-labels update --pod-id <pod_id> --json '{"smart_labels": [{"name": "urgent", "description": "Is a customer blocked right now?", "threshold": 0.9}]}'
+        ```
+      request: smartLabels.UpdateSmartLabelsRequest
+      response: smartLabels.SmartLabels
+      errors:
+        - global.ValidationError
+        - global.NotFoundError
+        - smartLabels.SmartLabelsForbiddenError
+
+    delete:
+      method: DELETE
+      path: ""
+      display-name: Delete Smart Labels
+      docs: |
+        Remove all of this pod's smart labels, so its inboxes use only the organization's and their
+        own. Labels they already added stay on their messages. Succeeds when the pod defines none.
+
+        **CLI:**
+        ```bash
+        agentmail pods smart-labels delete --pod-id <pod_id>
+        ```
+      response: smartLabels.SmartLabels
+      errors:
+        - global.NotFoundError
+        - smartLabels.SmartLabelsForbiddenError

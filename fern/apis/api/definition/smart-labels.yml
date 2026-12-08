@@ -1,0 +1,180 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: __package__.yml
+
+types:
+  SmartLabelName:
+    type: string
+    docs: |
+      The label a match adds to the message, which is also the smart label's name. Follows the label
+      rules: stored trimmed and lowercased, at most 256 characters. It can't be a system label such as
+      `received` or `sent`, a label that hides mail (`spam`, `blocked`, `unauthenticated`, `trash`), or
+      `unread`.
+
+  SmartLabel:
+    properties:
+      name: SmartLabelName
+      description:
+        type: string
+        docs: |
+          The yes/no question asked about each email this level receives, in plain language, for
+          example "Is this an invoice or a receipt?". 1 to 1000 characters.
+      threshold:
+        type: double
+        docs: |
+          How sure the answer must be to add the label: a match is a score at or over this value.
+          Between 0 and 1, exclusive. Defaults to 0.7 when left out.
+
+  SmartLabelInput:
+    properties:
+      name: SmartLabelName
+      description:
+        type: string
+        docs: |
+          The yes/no question asked about each email this level receives, in plain language, for
+          example "Is this an invoice or a receipt?". 1 to 1000 characters.
+      threshold:
+        type: optional<double>
+        docs: |
+          How sure the answer must be to add the label: a match is a score at or over this value.
+          Between 0 and 1, exclusive. Defaults to 0.7.
+
+  SmartLabelScopeType:
+    enum:
+      - organization
+      - pod
+      - inbox
+    docs: The level a set of smart labels belongs to.
+
+  SmartLabelScope:
+    properties:
+      type: SmartLabelScopeType
+      id:
+        type: string
+        docs: ID of the organization or pod, or the inbox's address.
+
+  InheritedSmartLabel:
+    extends: SmartLabel
+    properties:
+      scope:
+        type: SmartLabelScope
+        docs: The level that defines this smart label.
+      overridden:
+        type: boolean
+        docs: |
+          `true` when a narrower level (this one, or the pod between it and the organization) defines
+          the same name, so that definition is used instead of this one.
+
+  SmartLabels:
+    properties:
+      scope:
+        type: SmartLabelScope
+        docs: The level these smart labels belong to.
+      smart_labels:
+        type: list<SmartLabel>
+        docs: The smart labels this level defines. Empty when it defines none.
+      inherited:
+        type: optional<list<InheritedSmartLabel>>
+        docs: |
+          On Get Smart Labels for a pod or an inbox only: the smart labels it inherits from the levels
+          above, narrowest level first.
+      created_at:
+        type: optional<datetime>
+        docs: Time at which this level's smart labels were first saved. Absent when it has never saved any.
+      updated_at:
+        type: optional<datetime>
+        docs: Time at which this level's smart labels were last saved. Absent when it has never saved any.
+
+  UpdateSmartLabelsRequest:
+    properties:
+      smart_labels:
+        type: list<SmartLabelInput>
+        docs: |
+          The full set of smart labels for this level. It replaces the level's current set. At most 12,
+          with no repeated names. Send an empty list to define none.
+
+  SmartLabelScore:
+    properties:
+      smart_label:
+        type: string
+        docs: Name of the smart label.
+      scope:
+        type: SmartLabelScopeType
+        docs: |
+          The level whose definition was asked, the narrowest level that defines the name.
+      score:
+        type: double
+        docs: How likely the answer to the question is yes, from 0 to 1.
+      threshold:
+        type: double
+        docs: The smart label's threshold when it was asked. The label was added when `score` is at or over it.
+
+service:
+  url: Http
+  base-path: /smart-labels
+  auth: true
+
+  endpoints:
+    get:
+      method: GET
+      path: ""
+      display-name: Get Smart Labels
+      docs: |
+        Get the smart labels the organization defines. Every inbox in the organization uses them,
+        unless its pod or the inbox defines a smart label with the same name. Needs an
+        organization-scoped API key.
+
+        **CLI:**
+        ```bash
+        agentmail smart-labels get
+        ```
+      response: SmartLabels
+      errors:
+        - SmartLabelsForbiddenError
+
+    update:
+      method: PUT
+      path: ""
+      display-name: Update Smart Labels
+      docs: |
+        Set the organization's smart labels. The list replaces the current one. Needs an
+        organization-scoped API key in an organization that has completed agent verification.
+
+        **CLI:**
+        ```bash
+        agentmail smart-labels update --json '{"smart_labels": [{"name": "invoice", "description": "Is this an invoice or a receipt?"}]}'
+        ```
+      request: UpdateSmartLabelsRequest
+      response: SmartLabels
+      errors:
+        - global.ValidationError
+        - SmartLabelsForbiddenError
+
+    delete:
+      method: DELETE
+      path: ""
+      display-name: Delete Smart Labels
+      docs: |
+        Remove all of the organization's smart labels. Labels they already added stay on their
+        messages. Succeeds when the organization defines none.
+
+        **CLI:**
+        ```bash
+        agentmail smart-labels delete
+        ```
+      response: SmartLabels
+      errors:
+        - SmartLabelsForbiddenError
+
+errors:
+  SmartLabelsForbiddenError:
+    status-code: 403
+    type: global.ErrorResponse
+    docs: |
+      `code` says why. `missing_permission` when the API key lacks the permission the endpoint needs:
+      `pod_read` or `pod_update` for the organization's and a pod's smart labels, `inbox_read` or
+      `inbox_update` for an inbox's. `forbidden` when a pod- or inbox-scoped key asks for a level above
+      its own (`fix` names the path for its own level), when the organization hasn't completed agent
+      verification (Update and Delete), or when the request is made in the EU region, where smart
+      labels aren't available yet.

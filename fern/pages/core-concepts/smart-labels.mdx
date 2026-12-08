@@ -1,0 +1,148 @@
+---
+title: Smart labels
+subtitle: Label incoming email automatically by asking a yes/no question about each one.
+slug: smart-labels
+description: Learn how smart labels add labels to the email your inboxes receive, for a whole organization, a pod, or a single inbox.
+---
+
+## What are smart labels?
+
+A smart label is a [label](/labels) name plus a yes/no question in plain language, such as `invoice` and "Is this an invoice or a receipt?". AgentMail asks the question about each email an inbox receives. When the answer is yes with enough confidence, the label is added to the message and its thread.
+
+The result is an ordinary label, so everything that reads labels sees it: `?labels=` filters on lists, search, `message.received` [webhooks](/webhooks-overview) and [WebSockets](/websockets). Your agent can route mail by label without reading every email first.
+
+<Note>
+  Smart labels run in the US region (`api.agentmail.to`) only for now. Requests in the EU region (`api.agentmail.eu`) return `forbidden`.
+</Note>
+
+## Levels
+
+You can define smart labels at three levels, up to 12 at each:
+
+- **Organization**: every inbox uses them. Manage with `client.smart_labels`.
+- **Pod**: the inboxes in the pod use them. Manage with `client.pods.smart_labels`.
+- **Inbox**: one inbox uses them. Manage with `client.inboxes.smart_labels`.
+
+An inbox uses the smart labels of all three levels together. When two levels define the same name, the narrowest one wins: an inbox's definition replaces its pod's, and a pod's replaces the organization's. Use this to tune one smart label for one inbox, for example a stricter `urgent` for a support inbox.
+
+Get Smart Labels on a pod or an inbox returns what it inherits in `inherited`, narrowest level first, with `overridden: true` on each one a narrower level replaces.
+
+Update Smart Labels replaces the level's whole set. Delete Smart Labels removes it, so the level's inboxes use only the levels above.
+
+## Defining a smart label
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The label to add. Follows the label rules: trimmed, lowercased, at most 256 characters. It can't be a system label such as `received`, a label that hides mail (`spam`, `blocked`, `unauthenticated`, `trash`), or `unread`. |
+| `description` | The question, 1 to 1000 characters. |
+| `threshold` | How sure the answer must be, between 0 and 1. Defaults to 0.7. A higher threshold adds the label less often. |
+
+Write the question about the email itself, so it can be answered from the sender, subject and body alone:
+
+- "Is this an invoice, receipt or billing notice?" rather than "Billing".
+- "Is a customer reporting that something is broken?" rather than "Is this important?".
+- One condition per smart label. Split "Is this a bug report or a feature request?" into two.
+
+## What happens when an email arrives
+
+1. AgentMail asks each smart label that applies to the inbox its question, and scores the answer from 0 to 1.
+2. Every smart label whose score is at or over its threshold adds its label, together with the email's other labels, before `message.received` fires.
+3. The scores are stored on the message in `smart_label_scores`, matched or not, with the threshold each was held to. Use them to tune thresholds against your real mail.
+4. The thread lists the labels a smart label added in `smart_labels`, so a thread list can tell them from labels set by hand.
+
+If the answer takes too long, the email is delivered without those labels and AgentMail asks again about a minute later. Labels that match then are added to the message and thread.
+
+Smart labels apply to received mail only:
+
+- Sent mail is never asked about.
+- A new or changed smart label applies to mail that arrives after the change, not mail already in the inbox.
+- Changing or deleting a smart label leaves the labels it already added.
+- A label you remove from a message by hand stays removed.
+
+## Permissions
+
+| Action | Permission | Keys that can do it |
+| --- | --- | --- |
+| Get the organization's smart labels | `pod_read` | Organization-scoped |
+| Update or delete the organization's smart labels | `pod_update` | Organization-scoped |
+| Get a pod's smart labels | `pod_read` | Organization- or pod-scoped |
+| Update or delete a pod's smart labels | `pod_update` | Organization- or pod-scoped |
+| Get an inbox's smart labels | `inbox_read` | Any key that can reach the inbox |
+| Update or delete an inbox's smart labels | `inbox_update` | Any key that can reach the inbox |
+
+Every smart label is asked about each email its inboxes receive, so updating or deleting smart labels at any level needs an organization that has completed [agent verification](/permissions#agent-verification).
+
+## SDK examples
+
+### Define smart labels for the organization
+
+<CodeBlocks>
+```python title="Python"
+client.smart_labels.update(
+    smart_labels=[
+        {"name": "invoice", "description": "Is this an invoice, receipt or billing notice?"},
+        {"name": "urgent", "description": "Is a customer blocked right now?", "threshold": 0.9},
+    ]
+)
+```
+
+```typescript title="TypeScript"
+await client.smartLabels.update({
+  smartLabels: [
+    { name: "invoice", description: "Is this an invoice, receipt or billing notice?" },
+    { name: "urgent", description: "Is a customer blocked right now?", threshold: 0.9 },
+  ],
+});
+```
+
+```bash title="CLI"
+agentmail smart-labels update --json '{"smart_labels": [
+  {"name": "invoice", "description": "Is this an invoice, receipt or billing notice?"},
+  {"name": "urgent", "description": "Is a customer blocked right now?", "threshold": 0.9}
+]}'
+```
+</CodeBlocks>
+
+### See what an inbox uses
+
+<CodeBlocks>
+```python title="Python"
+result = client.inboxes.smart_labels.get("support@example.com")
+for smart_label in result.smart_labels:
+    print("own", smart_label.name)
+for smart_label in result.inherited or []:
+    if not smart_label.overridden:
+        print(smart_label.scope.type, smart_label.name)
+```
+
+```typescript title="TypeScript"
+const result = await client.inboxes.smartLabels.get("support@example.com");
+for (const smartLabel of result.smartLabels) console.log("own", smartLabel.name);
+for (const smartLabel of result.inherited ?? []) {
+  if (!smartLabel.overridden) console.log(smartLabel.scope.type, smartLabel.name);
+}
+```
+
+```bash title="CLI"
+agentmail inboxes smart-labels get --inbox-id support@example.com
+```
+</CodeBlocks>
+
+### Act on the label
+
+<CodeBlocks>
+```python title="Python"
+threads = client.inboxes.threads.list("support@example.com", labels=["urgent"])
+for thread in threads.threads:
+    print(thread.subject)
+```
+
+```typescript title="TypeScript"
+const threads = await client.inboxes.threads.list("support@example.com", { labels: ["urgent"] });
+for (const thread of threads.threads) console.log(thread.subject);
+```
+
+```bash title="CLI"
+agentmail inboxes threads list --inbox-id support@example.com --labels urgent
+```
+</CodeBlocks>

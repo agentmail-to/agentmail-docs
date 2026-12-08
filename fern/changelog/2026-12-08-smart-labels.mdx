@@ -1,0 +1,65 @@
+---
+tags: ["inboxes-api", "pods-api", "new-feature", "docs"]
+---
+
+## Summary
+
+Smart labels label incoming email for your agents. Define a label and a yes/no question, such as `invoice` and "Is this an invoice or a receipt?", and AgentMail adds the label to each received email the answer fits. Agents can then route mail with the label filters, webhooks and search they already use.
+
+### What's new?
+
+**New endpoints:**
+
+- `GET`, `PUT` and `DELETE` on `/v0/smart-labels`, `/v0/pods/{pod_id}/smart-labels` and `/v0/inboxes/{inbox_id}/smart-labels` read, replace and remove the smart labels an organization, a pod or an inbox defines. Get on a pod or inbox also returns what it inherits.
+
+**New fields:**
+
+- `smart_label_scores` on messages: each smart label's score for a received email, and the threshold it was held to.
+- `smart_labels` on threads: which of the thread's labels a smart label added.
+
+**New features:**
+
+- **Three levels, narrowest wins:** an inbox uses its own, its pod's and the organization's smart labels. A narrower definition of the same name replaces the broader one.
+- **Up to 12 per level**, each with its own `threshold` (default 0.7).
+- **Labelled on arrival:** labels are added before `message.received` fires.
+- **US region only for now:** smart labels run on `api.agentmail.to`.
+
+### Use cases
+
+- Build support agents that pick up `urgent` threads first.
+- Send `invoice` mail to an accounts agent and leave newsletters for a digest.
+- Tune one smart label for one inbox, such as a stricter `urgent` for a VIP inbox.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# label invoices in every inbox in the organization
+client.smart_labels.update(
+    smart_labels=[{"name": "invoice", "description": "Is this an invoice or a receipt?"}]
+)
+
+# later: the invoices that arrived
+threads = client.inboxes.threads.list("billing@example.com", labels=["invoice"])
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// label invoices in every inbox in the organization
+await client.smartLabels.update({
+  smartLabels: [{ name: "invoice", description: "Is this an invoice or a receipt?" }],
+});
+
+// later: the invoices that arrived
+const threads = await client.inboxes.threads.list("billing@example.com", { labels: ["invoice"] });
+```
+</CodeBlocks>
+
+<Note>
+  See [Smart labels](https://docs.agentmail.to/smart-labels) for levels, writing a good question, and what happens when an email arrives.
+</Note>
