@@ -20,7 +20,7 @@ If you don't want to expose a public URL or set up ngrok, [WebSockets](/websocke
 
 ## Available Events
 
-AgentMail supports twenty webhook event types. When creating a webhook, you list the event types it should receive in `event_types`. The field is required and must name at least one type: there is no "all events" default, and a create request without it returns a `400`. See [Webhook Events](/events) for full payload details.
+AgentMail supports twenty-one webhook event types. When creating a webhook, you list the event types it should receive in `event_types`. The field is required and must name at least one type: there is no "all events" default, and a create request without it returns a `400`. See [Webhook Events](/events) for full payload details.
 
 **Message events:**
 - **`message.received`** — New email received and processed in one of your inboxes
@@ -39,6 +39,9 @@ AgentMail supports twenty webhook event types. When creating a webhook, you list
 
 **Domain events:**
 - **`domain.verified`** — Custom domain successfully verified
+
+**Audit log events** (require `audit_log_read`; organization and pod webhooks only; see [Audit Log](/audit-log)):
+- **`audit_log.created`**: A change in your organization was recorded in the audit log
 
 **Calendar events** (require `calendar_event_read`; see [Calendar Webhooks](/calendar-webhooks)):
 - **`calendar.event.created`** — A calendar event was created, or a date of a recurring event was edited for the first time
@@ -62,7 +65,7 @@ When you [update a webhook](/api-reference/webhooks/update), you can change whic
 
 Subscribing to `message.received.spam`, `message.received.blocked`, or `message.received.unauthenticated` on update still requires the same [label permissions](/permissions) as on create.
 
-Sending `"enabled": true` re-enables a disabled webhook, including one disabled after repeated failed deliveries (see [Retries and disabled endpoints](#retries-and-disabled-endpoints)). Re-enabling needs the read permission for every restricted event type the webhook subscribes to: `label_spam_read`, `label_blocked_read`, or `label_unauthenticated_read` for the received variants, `message_read` for `message.security.*`, and `calendar_event_read` for `calendar.event.*`.
+Sending `"enabled": true` re-enables a disabled webhook, including one disabled after repeated failed deliveries (see [Retries and disabled endpoints](#retries-and-disabled-endpoints)). Re-enabling needs the read permission for every restricted event type the webhook subscribes to: `label_spam_read`, `label_blocked_read`, or `label_unauthenticated_read` for the received variants, `message_read` for `message.security.*`, `calendar_event_read` for `calendar.event.*`, and `audit_log_read` for `audit_log.created`.
 
 ## Custom delivery headers
 

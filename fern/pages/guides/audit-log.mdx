@@ -1,0 +1,286 @@
+---
+title: Audit Log
+subtitle: See who changed what in your organization, and send it to your SIEM.
+slug: audit-log
+description: Read the AgentMail audit log through the API or receive it by webhook. Every create, update, and delete in your organization, with the actor, the time, and the resources it changed.
+---
+
+The audit log records every change made in your organization: each create, update, and delete of an inbox, pod, API key, domain, webhook, or other resource, and each use of a stored credential. Each event says who made the change, when, which resources it applied to, and which organization and pod it happened in.
+
+You can read the log in two ways, and both return the same events:
+
+- **Pull:** `GET /v0/audit-logs` for the organization, or `GET /v0/pods/{pod_id}/audit-logs` for one pod. A SIEM polls it with a page token and never skips an event.
+- **Push:** the `audit_log.created` webhook event, one delivery per event.
+
+Events are kept for 90 days. To keep them longer, copy them into your SIEM or your own storage.
+
+## Before you start
+
+You need an API key with the `audit_log_read` [permission](/permissions#audit-log):
+
+- An **organization-scoped** key reads the whole organization, or any one pod.
+- A **pod-scoped** key reads only its own pod.
+- An **inbox-scoped** key never holds `audit_log_read`, and gets a `403`.
+
+A key created without a `permissions` object already has `audit_log_read` at organization and pod scope. A restricted key needs `"audit_log_read": true` in its `permissions`.
+
+## What is recorded
+
+An event is recorded when a change takes effect: creating, updating, or deleting a resource, through the API, the console, SCIM, or AgentMail itself. These are not recorded:
+
+- Requests that were refused or changed nothing, whatever their status code.
+- Reads, such as listing inboxes or getting a message.
+- Sending mail and changes to messages, threads, drafts, and files.
+
+A suspension, a rotation, or turning a webhook on or off is an update: the event's `changes` says which fields changed.
+
+## The event
+
+```json
+{
+  "event_id": "01M9BBZAPA7RX3N2K8Q5D4VHGW",
+  "occurred_at": "2026-12-08T17:42:11.318Z",
+  "action": "inbox.updated",
+  "actor": { "type": "api_key", "id": "3c9d8e7f-6a5b-4c3d-9e2f-1a0b9c8d7e6f" },
+  "organization_id": "7f0c2a52-6a8e-4d0e-9a5e-2f3b1c4d5e6f",
+  "pod_id": "9b2e4f61-3c7d-4a8e-b5f0-6d1c2e3a4b5c",
+  "targets": [{ "type": "inbox", "id": "support@acme.com" }],
+  "changes": {
+    "fields": ["status"],
+    "values": { "status": "deactivated" }
+  },
+  "request": {
+    "request_id": "c1f7a9e2-5b3d-4e8f-a6c0-2d4b6e8f0a1c",
+    "ip": "203.0.113.24",
+    "user_agent": "curl/8.7.1",
+    "route": "PATCH /inboxes/{inbox_id}"
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `event_id` | A ULID assigned when the event is stored. Use it to deduplicate. |
+| `occurred_at` | When the request that made the change arrived, or when a `system` action ran. |
+| `action` | What happened, as `<resource>.<verb>`. See [Actions](#actions). |
+| `actor.type` | `api_key`, `user`, or `system`. |
+| `actor.id` | The `api_key_id` for `api_key`, the user's ID for `user`, or which system for `system` (see below). |
+| `organization_id` | The organization the change was made in. |
+| `pod_id` | The pod the change was made in. Absent for a change made outside any pod. |
+| `targets` | The resources the change applied to, each as `type` and public `id`. Always at least one. |
+| `changes.fields` | Names of the fields the change set. |
+| `changes.values` | The new value of each changed field that is a flag or one of a fixed set of values, such as `suspended`, `status`, or `enabled`. `null` means the field was cleared. Free text and secrets are never included: those fields appear in `fields` only. |
+| `request` | The API request that made the change. Absent when no request made it, and for changes by AgentMail. |
+| `request.ip` | The caller's IP address. Absent for requests made through the AgentMail console or the hosted MCP server. |
+| `request.route` | Method and route, with path parameters as placeholders and without the `/v0` prefix. |
+| `error` | Present only when the change took effect and the request then failed: the `name` and `message` the caller received. |
+
+An event never contains key material, webhook signing secrets, custom header values, or message content.
+
+### Actors
+
+`system` is anyone who is not a user or an API key of your organization. Its `id` says which:
+
+| `actor.id` | Who |
+| --- | --- |
+| `agentmail` | An AgentMail service. |
+| `agentmail-support` | AgentMail support staff, for example lifting a suspension. |
+| `moderation` | AgentMail's automated moderation, for example suspending an inbox. |
+| A partner name, such as `vercel` | A partner that manages your organization, through its integration. |
+
+Changes by `agentmail` and `agentmail-support`, and system actions that no request made, have no `request`.
+
+New actor types and system IDs may be added. Treat a value you don't recognize as valid rather than rejecting the event.
+
+### Actions
+
+A resource is `created`, `updated`, or `deleted`. Using a stored credential is not a change, and keeps a verb of its own.
+
+| Resource | Actions |
+| --- | --- |
+| Organization | `organization.created`, `organization.updated`, `organization.deleted` |
+| Pod | `pod.created`, `pod.updated`, `pod.deleted` |
+| Inbox | `inbox.created`, `inbox.updated`, `inbox.deleted` |
+| API key | `api_key.created`, `api_key.updated`, `api_key.deleted` |
+| Domain | `domain.created`, `domain.updated`, `domain.deleted` |
+| Webhook | `webhook.created`, `webhook.updated`, `webhook.deleted` |
+| Polling webhook | `polling_webhook.created`, `polling_webhook.updated`, `polling_webhook.deleted` |
+| MCP event subscription | `mcp_subscription.created`, `mcp_subscription.updated`, `mcp_subscription.deleted` |
+| List entry | `list_entry.created`, `list_entry.updated`, `list_entry.deleted` |
+| Smart labels | `smart_label.updated`, `smart_label.deleted` |
+| Auto-forwarding | `forwarding.updated`, `forwarding.deleted` |
+| Policy | `policy.updated`, `policy.deleted` |
+| Credential | `credential.created`, `credential.updated`, `credential.deleted`, `credential.retrieved`, `credential.signed`, `credential.asserted`, `credential.proxied` |
+| App account | `account.updated` |
+| App | `app.created` |
+| Agent Armor | `agent_armor.updated` |
+| Suppression | `suppression.deleted` |
+| Subscription | `subscription.created`, `subscription.updated` |
+
+New actions are added as AgentMail adds resources. Treat an action you don't recognize as valid, and filter on the ones you care about.
+
+## Read the log
+
+`GET /v0/audit-logs` returns the newest events first. Pass `ascending=true` to read oldest first, and `after` and `before` to bound the time the events were stored.
+
+<CodeBlocks>
+```python title="Python"
+from datetime import datetime, timezone
+
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# the newest events of one day
+page = client.audit_logs.list(
+    after=datetime(2026, 12, 8, tzinfo=timezone.utc),
+    before=datetime(2026, 12, 9, tzinfo=timezone.utc),
+)
+for event in page.audit_logs:
+    print(event.occurred_at, event.action, event.actor.type, event.actor.id)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// the newest events of one day
+const page = await client.auditLogs.list({
+  after: new Date("2026-12-08T00:00:00Z"),
+  before: new Date("2026-12-09T00:00:00Z"),
+});
+for (const event of page.auditLogs) {
+  console.log(event.occurredAt, event.action, event.actor.type, event.actor.id);
+}
+```
+
+```bash title="cURL"
+curl -G https://api.agentmail.to/v0/audit-logs \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -d after=2026-12-08T00:00:00Z \
+  -d before=2026-12-09T00:00:00Z
+```
+</CodeBlocks>
+
+For one pod, call `client.pods.audit_logs.list(pod_id=...)` in Python, `client.pods.auditLogs.list(podId, {...})` in TypeScript, or `GET /v0/pods/{pod_id}/audit-logs`. It takes the same parameters and returns the same page.
+
+| Parameter | Description |
+| --- | --- |
+| `limit` | Events per page. At most 500; a larger value returns 500. Defaults to 100. |
+| `page_token` | The `next_page_token` of the previous page. |
+| `ascending` | `true` to read oldest first. Defaults to `false`. |
+| `after` | Events stored at or after this time, in UTC. |
+| `before` | Events stored before this time, in UTC. Must be later than `after`. |
+
+The page holds `count`, `limit`, `has_more`, `next_page_token`, and `audit_logs`.
+
+## Poll from a SIEM
+
+To collect every event exactly once, read in ascending order and keep the token:
+
+1. Call the list endpoint with `ascending=true`. With no `page_token` and no `after`, it starts at the oldest event kept.
+2. Process `audit_logs`, then store `next_page_token`. In ascending order it is always present, even on an empty page.
+3. While `has_more` is `true`, call again right away with the stored token.
+4. When `has_more` is `false`, you have caught up. Wait, then poll again with the stored token.
+
+<CodeBlocks>
+```python title="Python"
+import time
+
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+token = None  # keep this in durable storage between runs
+
+while True:
+    page = client.audit_logs.list(ascending=True, limit=500, page_token=token)
+    for event in page.audit_logs:
+        print(event.event_id, event.action)
+    token = page.next_page_token
+    if not page.has_more:
+        time.sleep(60)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+let token: string | undefined; // keep this in durable storage between runs
+
+while (true) {
+  const page = await client.auditLogs.list({ ascending: true, limit: 500, pageToken: token });
+  for (const event of page.auditLogs) console.log(event.eventId, event.action);
+  token = page.nextPageToken;
+  if (!page.hasMore) await new Promise((resolve) => setTimeout(resolve, 60_000));
+}
+```
+</CodeBlocks>
+
+An ascending read returns only events stored at least 60 seconds ago. An event's `event_id` is assigned as it is written, and the write can take a few seconds to become readable, so the delay lets every event land before a token moves past it: a poller that keeps its token never skips one. Descending reads have no delay and show the newest events, but make no completeness promise for the last 60 seconds.
+
+A poller that pages by time with `after` and `before` instead of a token should keep its window at least 60 seconds behind the current time, or it can miss an event stored late.
+
+A token stays valid across AgentMail releases. A token older than 90 days resumes at the oldest event kept. A malformed token, or one from another organization, pod, or endpoint, returns a `400`.
+
+## Receive events by webhook
+
+Subscribe a webhook to `audit_log.created` to receive each event as it is stored. The payload carries the event as `audit_log`, and the envelope's `event_id` equals the event's own:
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# send every audit event to your collector
+webhook = client.webhooks.create(
+    url="https://collector.example.com/agentmail",
+    event_types=["audit_log.created"],
+)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// send every audit event to your collector
+const webhook = await client.webhooks.create({
+  url: "https://collector.example.com/agentmail",
+  eventTypes: ["audit_log.created"],
+});
+```
+</CodeBlocks>
+
+```json
+{
+  "type": "event",
+  "event_type": "audit_log.created",
+  "event_id": "01M9BBZAPA7RX3N2K8Q5D4VHGW",
+  "audit_log": {
+    "event_id": "01M9BBZAPA7RX3N2K8Q5D4VHGW",
+    "occurred_at": "2026-12-08T17:42:11.318Z",
+    "action": "inbox.updated"
+    // ... the rest of the event
+  }
+}
+```
+
+- Subscribing needs `audit_log_read`. A webhook receives `audit_log.created` only when its `event_types` names it.
+- Organization and pod webhooks receive it. An organization webhook narrowed with `pod_ids` receives the events of those pods only. Inbox webhooks, webhooks narrowed to inboxes with `inbox_ids`, and WebSockets never receive it.
+- If your collector authenticates with a static header, set it with [custom delivery headers](/webhooks-overview#custom-delivery-headers).
+- Delivery is at least once and in no set order: deduplicate on `event_id`.
+
+A webhook that keeps failing is [disabled after 5 days](/webhooks-overview#retries-and-disabled-endpoints), and events from while it was disabled are not redelivered. Re-enable it, then read what you missed from the pull API with `after` set to when deliveries started failing, and skip the `event_id`s you already have.
+
+## Ordering
+
+`event_id` sorts in the order events were stored, which is the order the list endpoints page through. `occurred_at` is when the request arrived. Neither one is the order in which concurrent changes took effect: two changes to the same resource a few seconds apart can be stored in either order. To rebuild a resource's history, sort its events by `occurred_at`.
+
+## Errors
+
+| Status | Cause |
+| --- | --- |
+| `400` | An invalid parameter: `before` not later than `after`, a time that isn't ISO 8601 in UTC, or a malformed or foreign `page_token`. |
+| `403` | The key lacks `audit_log_read`, or is inbox-scoped. |

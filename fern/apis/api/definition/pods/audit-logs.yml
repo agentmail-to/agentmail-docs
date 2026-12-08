@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  pods: __package__.yml
+  auditLogs: ../audit-logs.yml
+
+service:
+  url: Http
+  base-path: /pods/{pod_id}/audit-logs
+  path-parameters:
+    pod_id: pods.PodId
+  auth: true
+
+  endpoints:
+    list:
+      method: GET
+      path: ""
+      display-name: List Pod Audit Logs
+      docs: |
+        Every create, update, and delete in the pod, with who made it, when, and which resources
+        it applied to. Paging, ordering, and the 60-second delay on ascending reads work as in
+        [List Audit Logs](/api-reference/audit-logs/list).
+
+        Requires the `audit_log_read` permission. An organization-scoped key can read any pod; a
+        pod-scoped key reads only its own. An inbox-scoped key gets a `403`.
+        See [Audit Log](/audit-log).
+      request:
+        name: ListPodAuditLogsRequest
+        query-parameters:
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          ascending:
+            type: optional<global.Ascending>
+            docs: |
+              Read oldest first. Use `true` to poll: the page ends 60 seconds before now, and
+              `next_page_token` is always returned.
+          after:
+            type: optional<global.After>
+            docs: |
+              Return events stored at or after this time, in UTC. Without `after` or a
+              `page_token`, an ascending read starts at the oldest event kept.
+          before:
+            type: optional<global.Before>
+            docs: Return events stored before this time, in UTC. Must be later than `after`.
+      response: auditLogs.ListAuditLogsResponse
+      errors:
+        - global.ValidationError
