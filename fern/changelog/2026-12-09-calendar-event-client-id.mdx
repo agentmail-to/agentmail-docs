@@ -16,7 +16,6 @@ A calendar event's `client_id` is now an ID you can use to address the event, no
 ⚠️ A `client_id` is now unique across your organization, the same as `client_id` on inboxes, pods and drafts. Before, it was unique within one inbox's calendar.
 
 - **What fails now:** creating an event in one inbox with a `client_id` already used for an event in another inbox returns `404`. Before, it created a second event. Give each inbox's event its own `client_id`, for example by adding the inbox to it.
-- **New restriction:** a `client_id` can't start with a UUID followed by `_`, because dated event IDs start that way. Such a create returns `400`.
 - **Existing events:** where your organization had already used one `client_id` in two inboxes, the older event keeps it and the newer event no longer has one. Address that event by its `event_id`.
 
 ### Use cases

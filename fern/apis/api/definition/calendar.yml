@@ -424,8 +424,7 @@ types:
           the same body returns the original event with `200` instead of creating a second one, for as
           long as the event exists (`404` once it has been deleted). Reusing it with a different body
           is a `409` `idempotency_conflict`. A `client_id` already used for an event in another inbox
-          returns `404`. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`, and it can't start with a UUID
-          followed by `_`, which is how dated IDs start.
+          returns `404`. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`.
       title:
         type: string
         docs: Title of the event. 1 to 1,000 characters.
