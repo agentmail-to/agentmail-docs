@@ -8,7 +8,7 @@ description: "Set up SCIM 2.0 provisioning so your identity provider manages Age
 AgentMail exposes a SCIM 2.0 `/Users` endpoint. One SCIM user is one inbox: when your identity provider (IdP) assigns a user to the AgentMail app, the inbox is created; when it deactivates the user, the inbox is suspended; when it deletes the user, the inbox is deleted.
 
 <Note>
-SCIM provisioning is enabled per organization and is available to organizations on usage billing (no inbox limit). Contact [support@agentmail.to](mailto:support@agentmail.to) to enable it.
+SCIM provisioning is available to every organization on usage billing (no inbox limit). An organization with an inbox limit can read and update inboxes over SCIM, but its IdP can't create them.
 </Note>
 
 ## What you need
@@ -144,6 +144,6 @@ Every error uses the SCIM error body:
 | `400` | `invalidValue` | An address on a domain your organization cannot use, a missing or over-long `externalId`, or an organization with an inbox limit. `detail` says which. |
 | `400` | `mutability` | A change to `userName` or `externalId`. |
 | `400` | `invalidFilter` | A filter other than `userName eq` or `externalId eq`. |
-| `403` | | An inbox-scoped key, a key without the needed permission, or an organization without SCIM enabled. |
+| `403` | | An inbox-scoped key, or a key without the needed permission. |
 | `409` | `uniqueness` | The address is held by another inbox, or the `externalId` is already provisioned at another address. |
 | `429` | | Rate limited; retry after `Retry-After`. |
