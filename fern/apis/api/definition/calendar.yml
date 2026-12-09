@@ -289,8 +289,9 @@ types:
       client_id:
         type: optional<string>
         docs: |
-          The `client_id` the event was created with, on `single` and `series` events. Use it anywhere
-          `event_id` is accepted. `instance` events don't have one: address a date by its dated ID.
+          The `client_id` the event was created with, on `single` and `series` events in API responses
+          (not yet in webhooks). Use it anywhere `event_id` is accepted. `instance` events don't have
+          one: address a date by its dated ID.
       kind: CalendarEventKind
       series_id:
         type: optional<string>
