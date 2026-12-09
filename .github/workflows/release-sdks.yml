@@ -79,7 +79,7 @@ jobs:
   release:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -106,9 +106,10 @@ jobs:
           VERSION: ${{ matrix.version }}
         run: fern generate --api api --group "$GROUP" --version "$VERSION" --log-level debug
 
-      # The SDK repo's CI builds, tests and publishes the tag (about 90s), so a
-      # green run means the package is really on PyPI/npm, not just pushed.
+      # Downstream CI scheduling and registry processing can exceed 10 minutes.
+      # Keep checking the exact version: a green tag CI can precede availability.
       - name: Wait for the package to be published
+        timeout-minutes: 35
         env:
           SDK: ${{ matrix.sdk }}
           VERSION: ${{ matrix.version }}
@@ -116,18 +117,26 @@ jobs:
           if [ "$SDK" = python ]; then
             repo=agentmail-python
             page="https://pypi.org/project/agentmail/$VERSION/"
-            published() { curl -fs -o /dev/null "https://pypi.org/pypi/agentmail/$VERSION/json"; }
+            published() { curl -fs --connect-timeout 10 --max-time 20 -o /dev/null "https://pypi.org/pypi/agentmail/$VERSION/json"; }
           else
             repo=agentmail-node
             page="https://www.npmjs.com/package/agentmail/v/$VERSION"
-            published() { [ "$(npm view "agentmail@$VERSION" version 2>/dev/null)" = "$VERSION" ]; }
+            published() { [ "$(npm view "agentmail@$VERSION" version --fetch-retries=0 --fetch-timeout=20000 2>/dev/null)" = "$VERSION" ]; }
           fi
-          for _ in $(seq 20); do
+          # Check immediately, then every 30s, including at the deadline.
+          deadline=$((SECONDS + 1800))
+          while true; do
             if published; then
               echo "### agentmail $VERSION is live: $page" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            sleep 30
+            remaining=$((deadline - SECONDS))
+            if [ "$remaining" -le 0 ]; then
+              break
+            fi
+            sleep "$((remaining < 30 ? remaining : 30))"
           done
-          echo "::error::agentmail $VERSION is not published after 10 minutes. Check the Actions tab of agentmail-to/$repo."
+          message="agentmail $VERSION is not visible after 30 minutes. Check https://github.com/agentmail-to/$repo/actions and $page before retrying. Do not dispatch another release just to retry this check: it creates a new version, and this one may still publish."
+          echo "::error::$message"
+          echo "### $message" >> "$GITHUB_STEP_SUMMARY"
           exit 1
