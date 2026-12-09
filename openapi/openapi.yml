@@ -17827,9 +17827,13 @@ components:
     CredentialName:
       title: CredentialName
       type: string
-    CredentialClientId:
-      title: CredentialClientId
+    CredentialKey:
+      title: CredentialKey
       type: string
+      description: >-
+        Your name for the credential, such as `STRIPE_API_KEY`. Unique within the
+        organization, pod or inbox that holds the credential, so each inbox can
+        have its own. Use it in place of `credential_id` at that holder's path.
     CredentialOrigin:
       title: CredentialOrigin
       type: string
@@ -17963,8 +17967,8 @@ components:
         inbox_id:
           type: string
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         type:
           $ref: '#/components/schemas/CredentialType'
@@ -18047,8 +18051,8 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         origin:
           $ref: '#/components/schemas/CredentialOrigin'
@@ -18091,8 +18095,8 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         origin:
           $ref: '#/components/schemas/CredentialOrigin'
@@ -18117,8 +18121,8 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         origin:
           $ref: '#/components/schemas/CredentialOrigin'
@@ -18137,8 +18141,8 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         algorithm:
           $ref: '#/components/schemas/SigningAlgorithm'
@@ -18157,8 +18161,8 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         origin:
           $ref: '#/components/schemas/CredentialOrigin'
@@ -18642,8 +18646,8 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        client_id:
-          $ref: '#/components/schemas/CredentialClientId'
+        key:
+          $ref: '#/components/schemas/CredentialKey'
           nullable: true
         origin:
           type: string
