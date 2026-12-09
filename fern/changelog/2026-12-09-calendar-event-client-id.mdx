@@ -1,0 +1,62 @@
+---
+tags: ["calendar-api", "enhancement", "breaking-change"]
+---
+
+## Summary
+
+A calendar event's `client_id` is now an ID you can use to address the event, not only a key for safe retries. Agents can read, update and delete events by the ID their own system already uses, without storing the event's UUID.
+
+### What's new?
+
+- **Address events by `client_id`:** every endpoint that takes an `event_id` (Get, Update, Delete, Respond and List Event Instances) also accepts the `client_id` the event was created with.
+- **`client_id` on the event:** one-off and series events now return their `client_id`, in responses and in calendar webhooks.
+
+### Breaking changes
+
+⚠️ A `client_id` is now unique across your organization, the same as `client_id` on inboxes, pods and drafts. Before, it was unique within one inbox's calendar.
+
+- **What fails now:** creating an event in one inbox with a `client_id` already used for an event in another inbox returns `404`. Before, it created a second event. Give each inbox's event its own `client_id`, for example by adding the inbox to it.
+- **New restriction:** a `client_id` can't start with a UUID followed by `_`, because dated event IDs start that way. Such a create returns `400`.
+- **Existing events:** where your organization had already used one `client_id` in two inboxes, the older event keeps it and the newer event no longer has one. Address that event by its `event_id`.
+
+### Use cases
+
+- Build agents that sync meetings from your own scheduling system and update or cancel them by that system's IDs.
+- Build agents that retry a create safely and then read the event back by the same `client_id`.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail()
+
+# create with your own id, then read it back by that id
+client.inboxes.calendar.create_event(
+    "scheduler@agentmail.to",
+    title="Intro call with Acme",
+    start="2026-12-15T14:00:00",
+    end="2026-12-15T14:30:00",
+    client_id="meeting-request-1042",
+)
+event = client.inboxes.calendar.get_event("scheduler@agentmail.to", "meeting-request-1042")
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient();
+
+// create with your own id, then read it back by that id
+await client.inboxes.calendar.createEvent("scheduler@agentmail.to", {
+    title: "Intro call with Acme",
+    start: "2026-12-15T14:00:00",
+    end: "2026-12-15T14:30:00",
+    clientId: "meeting-request-1042",
+});
+const event = await client.inboxes.calendar.getEvent("scheduler@agentmail.to", "meeting-request-1042");
+```
+</CodeBlocks>
+
+<Note>
+  See [Your own IDs with `client_id`](https://docs.agentmail.to/calendar-events#your-own-ids-with-client_id) for the details.
+</Note>
