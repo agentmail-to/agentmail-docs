@@ -21,6 +21,8 @@ This starts a **new run** for every email. It does not wake a session you alread
 | [Claude Code routines](https://code.claude.com/docs/en/routines#add-an-api-trigger) | `https://api.anthropic.com/v1/claude_code/routines/<trig_id>/fire` | `Authorization: Bearer <routine-token>`, plus `anthropic-version: 2023-06-01` | Only the saved prompt, not the email (see below) |
 | [Grok Bot routines](https://docs.grok.com/grok-bot/routine-triggers#webhooks) | The URL in the routine's **Webhook** section | `Authorization: Bearer <key>` | The full webhook payload |
 
+**LangSmith Managed Agents (beta, also untested):** declare an [HTTP channel](https://docs.langchain.com/langsmith/python/managed-agents-channels-http) and point the webhook at `https://<deployment-url>/channels/<name>/events`. That endpoint has no platform auth, so your channel's `verify` callback has to check a secret you set in the webhook headers. Its `parse` callback turns the `message.received` JSON into a message, and a `thread_id` derived as a UUID from the email's `thread_id` keeps replies on the same agent thread.
+
 ## How it works
 
 1. You create the trigger in the harness and copy its URL and key.
