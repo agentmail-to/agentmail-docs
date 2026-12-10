@@ -79,8 +79,8 @@ jobs:
   release:
     needs: plan
     runs-on: ubuntu-latest
-    # Generating takes a few minutes, then the wait below takes up to 25.
-    timeout-minutes: 35
+    # Generating takes a few minutes, then the wait below takes up to 15.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -111,7 +111,7 @@ jobs:
       # green run means the package is really on PyPI/npm, not just pushed.
       # npm then takes a while to list it: 0.5.56 and 0.5.57 showed up about 12
       # and 9 minutes after their publish succeeded, past the old 10-minute wait,
-      # so both runs went red though both releases worked. Wait up to 25 minutes.
+      # so both runs went red though both releases worked. Wait up to 15 minutes.
       - name: Wait for the package to be published
         env:
           SDK: ${{ matrix.sdk }}
@@ -126,12 +126,12 @@ jobs:
             page="https://www.npmjs.com/package/agentmail/v/$VERSION"
             published() { [ "$(npm view "agentmail@$VERSION" version 2>/dev/null)" = "$VERSION" ]; }
           fi
-          for _ in $(seq 50); do
+          for _ in $(seq 30); do
             if published; then
               echo "### agentmail $VERSION is live: $page" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 30
           done
-          echo "::error::agentmail $VERSION is not published after 25 minutes. Check the Actions tab of agentmail-to/$repo."
+          echo "::error::agentmail $VERSION is not published after 15 minutes. Check the Actions tab of agentmail-to/$repo."
           exit 1
