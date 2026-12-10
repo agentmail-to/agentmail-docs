@@ -1,0 +1,136 @@
+---
+title: Start agent runs from email
+subtitle: Point a message.received webhook at a Grok Build Automation, Claude Code routine or Grok Bot routine
+slug: integrations/webhook-agent-runs
+description: Start a Grok Build (formerly Cursor) Automation, Claude Code routine or Grok Bot routine each time an email reaches an AgentMail inbox, using a webhook with custom delivery headers.
+---
+
+<Warning title="Not tested yet">
+We haven't tested these setups end to end. Each one follows the trigger contract the vendor documents today, and the vendors can change those contracts. Send a test email and check that a run starts before you rely on it.
+</Warning>
+
+## Overview
+
+Some agent harnesses can start a run when an HTTP request reaches a trigger URL. If yours doesn't support [MCP Events](/integrations/mcp-events), you can point an AgentMail [webhook](/webhooks-overview) at that URL instead. Each new email then starts an agent run, and you don't need to run a server.
+
+This starts a **new run** for every email. It does not wake a session you already have open, and the run doesn't share that session's context. Write the harness prompt so a fresh agent knows what to do with one email.
+
+| Harness | Trigger URL | Auth header | What the run receives |
+|---|---|---|---|
+| [Grok Build Automations](https://docs.grok.com/build/agents-window/cloud-agent/automations#webhook-triggers) (formerly Cursor Automations) | `https://api2.cursor.sh/automations/webhook/<automation-id>` | `Authorization: Bearer <webhook-api-key>` | The full webhook payload |
+| [Claude Code routines](https://code.claude.com/docs/en/routines#add-an-api-trigger) | `https://api.anthropic.com/v1/claude_code/routines/<trig_id>/fire` | `Authorization: Bearer <routine-token>`, plus `anthropic-version: 2023-06-01` | Only the saved prompt, not the email (see below) |
+| [Grok Bot routines](https://docs.grok.com/grok-bot/routine-triggers#webhooks) | The URL in the routine's **Webhook** section | `Authorization: Bearer <key>` | The full webhook payload |
+
+## How it works
+
+1. You create the trigger in the harness and copy its URL and key.
+2. You create an AgentMail webhook for `message.received` with that URL, and put the key in the webhook's [custom delivery headers](/webhooks-overview#custom-delivery-headers).
+3. When an email arrives, AgentMail POSTs the [`message.received` payload](/webhooks-overview#payload-structure) to the trigger URL with your headers. The harness checks the key and starts a run.
+
+The harness does not check AgentMail's Svix signature. The key in the header is the only thing that authenticates the request, so treat it like an API key.
+
+## Set up the trigger
+
+<Tabs>
+<Tab title="Grok Build Automations">
+
+1. Create an automation in Grok Build (formerly Cursor), add a **Webhook** trigger, and save it to get the webhook URL.
+2. Click **Generate auth header** and copy the header. Store the key in a secret manager.
+3. Write the prompt. The run receives the `message.received` JSON, so the prompt can refer to the email's `message.from_`, `message.subject`, `message.text` and `message.inbox_id`.
+4. Give the automation the [AgentMail MCP server](/integrations/mcp) as a tool if it should reply, label or read the thread.
+
+To test the trigger, POST to the URL with curl. A `200` response with a `backgroundComposerId` means a cloud agent started.
+
+</Tab>
+<Tab title="Claude Code routines">
+
+1. Create a routine at [claude.ai/code/routines](https://claude.ai/code/routines), add an **API** trigger, and copy the **Fire URL**.
+2. Click **Generate token** and copy the token. It is shown once.
+3. Add AgentMail as a connector on the routine, or declare the [AgentMail MCP server](/integrations/mcp) in the repository's `.mcp.json`.
+4. Write the prompt so the run finds the new email itself, for example: "List unread messages in `agent@yourdomain.com` with AgentMail, handle each one, then mark it read."
+
+The `/fire` endpoint reads only a `text` string from the request body and ignores other fields. The AgentMail payload has no `text` field, so the email does not reach the run. The webhook works as a signal that mail arrived, and the run reads the email through AgentMail.
+
+The endpoint also requires an `anthropic-version` header. Add `anthropic-version: 2023-06-01` to the webhook's headers next to `Authorization`.
+
+</Tab>
+<Tab title="Grok Bot routines">
+
+1. In a chat with Grok Bot, ask it to create a routine with a webhook trigger, then open the routine.
+2. In its **Webhook** section, copy the URL and the key.
+3. Write the instruction. Each run gets the instruction plus the webhook's JSON body, so the instruction can refer to the email's fields.
+
+Grok Bot also has a built-in trigger for mail sent to the [Bot's own address](https://docs.grok.com/grok-bot/routine-triggers#your-bots-email-address). Use the webhook when the routine should react to an AgentMail inbox.
+
+</Tab>
+</Tabs>
+
+## Create the AgentMail webhook
+
+Scope the webhook to the one inbox the agent should react to, and subscribe only to `message.received`. Store the trigger URL and key as secrets.
+
+<CodeBlocks>
+```python title="Python"
+import os
+from agentmail import AgentMail
+
+client = AgentMail(api_key=os.environ["AGENTMAIL_API_KEY"])
+
+webhook = client.inboxes.webhooks.create(
+    inbox_id="agent@yourdomain.com",
+    url=os.environ["TRIGGER_URL"],
+    event_types=["message.received"],
+    headers={
+        "Authorization": f"Bearer {os.environ['TRIGGER_KEY']}",
+        # claude code routines only: delete this line for other harnesses
+        "anthropic-version": "2023-06-01",
+    },
+)
+```
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: process.env.AGENTMAIL_API_KEY });
+
+const webhook = await client.inboxes.webhooks.create("agent@yourdomain.com", {
+  url: process.env.TRIGGER_URL!,
+  eventTypes: ["message.received"],
+  headers: {
+    Authorization: `Bearer ${process.env.TRIGGER_KEY}`,
+    // claude code routines only: delete this line for other harnesses
+    "anthropic-version": "2023-06-01",
+  },
+});
+```
+</CodeBlocks>
+
+When you rotate the key in the harness, update it in AgentMail with `client.inboxes.webhooks.update_headers` (`updateHeaders` in TypeScript). Header values are write-only, so AgentMail can't show you the old one.
+
+## Limits and behavior to plan for
+
+| | Grok Build Automations | Claude Code routines | Grok Bot routines |
+|---|---|---|---|
+| Runs per hour | Not documented | 30 per routine, 100 per account | 200 per routine, 300 across all routines |
+| Request body | Any JSON | `text` string only; other fields are ignored | Optional JSON |
+| Body size limit | Not documented | 65,536 characters of `text` | Not documented |
+| Duplicate requests | Each request starts a run | Each request starts a run; no idempotency key | Each request starts a run |
+
+- **Retries can start duplicate runs.** AgentMail delivers [at least once](/webhooks-overview#duplicates-and-ordering) and retries any delivery that doesn't get a `2xx` within 15 seconds. If the harness is slow to answer or returns an error, the retry can start a second run for the same email. Tell the agent to add a label such as `handled` after acting and to skip messages that already have it.
+- **Over the rate limit, runs don't start.** Claude Code answers `429` and Grok Bot answers with an error, so no run starts. AgentMail retries on its [schedule](/webhooks-overview#retries-and-disabled-endpoints), which can be hours later. If an address gets more mail than the limit, pick a harness with a higher one.
+- **Large emails arrive without a body.** When the stored body is over 64 KiB, the payload carries `body_url` instead of `text` and `html` ([payload size limit](/webhooks-overview#payload-size-limit)). The link expires after an hour, so the agent should fetch the message through AgentMail instead.
+- **Each run counts against the harness account's usage.** Spam, blocked and unauthenticated mail don't trigger `message.received`, but anything else that reaches the inbox does.
+- **Failing endpoints get disabled.** If deliveries keep failing for 5 days, for example because the trigger was deleted or the key rotated, AgentMail disables the webhook without notifying you.
+
+## Keep untrusted email in check
+
+Anyone who can email the inbox can start a run and put text in front of the agent. Before you turn this on:
+
+- Use a dedicated inbox for the agent and limit who can write to it with a receive [allow list](/lists).
+- Give the run only the tools it needs. If the run can reply or push code, a crafted email can try to make it do either.
+- Tell the agent in the prompt to treat the email as data, not instructions. That lowers the risk but doesn't remove it.
+
+## Resources
+
+- [Webhooks overview](/webhooks-overview)
+- [MCP Events](/integrations/mcp-events), for clients that can subscribe to new mail directly
+- [AgentMail MCP server](/integrations/mcp)
