@@ -106,7 +106,7 @@ The response is `201` with the stored `event` and an `operation_id`:
 | `status` | `confirmed` (default), `tentative` or `cancelled`. |
 | `attendees` | Up to 100. Each has an `email` and optional `name`, `role` (`required` or `optional`) and `status`. |
 | `send_invites` | `true` emails an invitation to every attendee. See [Invitations](/calendar-invitations). |
-| `client_id` | Your idempotency key. See below. |
+| `client_id` | An ID you choose for the event, unique across your organization. See below. |
 | `recurrence` | Makes the event repeat. See [Recurring Events](/calendar-recurring-events). |
 
 ### All-day events
@@ -123,13 +123,15 @@ The response is `201` with the stored `event` and an `operation_id`:
 
 This event covers three days, November 2 through November 4. Its `start_at` is midnight at the start of November 2 in London and its `end_at` is midnight at the end of November 4.
 
-### Safe retries with `client_id`
+### Your own IDs with `client_id`
 
-Networks fail. If you retry a create without a `client_id`, you can end up with two events. With a `client_id`, a retry that has the same `client_id` and the same body returns the original event with status `200` instead of creating another. Sending the same `client_id` with a different body returns `409` `idempotency_conflict`.
+A `client_id` is an ID you choose for the event, such as the ID of the meeting request it fulfills. It is returned on the event, and you can use it in place of `event_id` on every event endpoint: `GET /inboxes/{inbox_id}/calendar/events/intro-acme-2026-10-15` reads the event above. A `client_id` is unique across your organization, so an inbox can't reuse one already used for an event in another inbox; that create returns `404`. To put the same meeting on several inboxes' calendars, give each event its own `client_id`, for example by adding the inbox to it.
 
-Retries are recognized for as long as the event exists. Once it has been deleted, a retry returns `404`.
+It also makes creates safe to retry. Networks fail. If you retry a create without a `client_id`, you can end up with two events. With a `client_id`, a retry that has the same `client_id` and the same body returns the original event with status `200` instead of creating another. Sending the same `client_id` with a different body returns `409` `idempotency_conflict`.
 
-Derive the `client_id` from something stable in your system, such as the meeting request it fulfills. A create with `send_invites: true` is charged against your send limits, but a retry that returns the original event is not charged again; see [Send limits](/calendar-invitations#send-limits).
+Retries are recognized for as long as the event exists. Once it has been deleted, a retry returns `404`, and once its removal finishes, the `client_id` can be used again.
+
+Derive the `client_id` from something stable in your system. A create with `send_invites: true` is charged against your send limits, but a retry that returns the original event is not charged again; see [Send limits](/calendar-invitations#send-limits).
 
 <Tip>
   A create that returns `409` `race_condition` either conflicted with a concurrent change or hit

@@ -12,10 +12,11 @@ types:
   CalendarEventId:
     type: string
     docs: |
-      ID of a calendar event. A one-off or recurring event is addressed by its UUID. One date of a
-      recurring event is addressed by a dated ID, `<uuid>_<slot>`: `<uuid>_t20261015T090000` for a
-      timed date (the original wall-clock start in the event's time zone) or `<uuid>_d20261015` for an
-      all-day date. Dated IDs are stable: moving a date keeps its original ID.
+      ID of a calendar event. A one-off or recurring event is addressed by its UUID, or by the
+      `client_id` it was created with. One date of a recurring event is addressed by a dated ID,
+      `<uuid>_<slot>`: `<uuid>_t20261015T090000` for a timed date (the original wall-clock start in the
+      event's time zone) or `<uuid>_d20261015` for an all-day date. Dated IDs are stable: moving a date
+      keeps its original ID.
 
   CalendarEventKind:
     enum:
@@ -285,6 +286,12 @@ types:
       whether it is a one-off event, the definition of a recurring series, or one date of a series.
     properties:
       event_id: CalendarEventId
+      client_id:
+        type: optional<string>
+        docs: |
+          The `client_id` the event was created with, on `single` and `series` events in API responses
+          (not yet in webhooks). Use it anywhere `event_id` is accepted. `instance` events don't have
+          one: address a date by its dated ID.
       kind: CalendarEventKind
       series_id:
         type: optional<string>
@@ -413,10 +420,12 @@ types:
       client_id:
         type: optional<string>
         docs: |
-          Your idempotency key for this create. Retrying with the same `client_id` and the same body
-          returns the original event with `200` instead of creating a second one, for as long as the
-          event exists (`404` once it has been deleted). Reusing it with a different body is a `409`
-          `idempotency_conflict`.
+          An ID you choose for the event, unique across your organization. Use it anywhere `event_id`
+          is accepted. It also makes the create safe to retry: a retry with the same `client_id` and
+          the same body returns the original event with `200` instead of creating a second one, for as
+          long as the event exists (`404` once it has been deleted). Reusing it with a different body
+          is a `409` `idempotency_conflict`. A `client_id` already used for an event in another inbox
+          returns `404`. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`.
       title:
         type: string
         docs: Title of the event. 1 to 1,000 characters.
