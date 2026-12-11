@@ -107,11 +107,14 @@ types:
       stealth: optional<BrowserStealth>
       proxy: optional<BrowserProxy>
 
+  UpdateBrowserStatus:
+    docs: '`stopped` stops the browser. Stopping is the only change a browser takes.'
+    enum:
+      - stopped
+
   UpdateBrowserRequest:
     properties:
-      status:
-        type: literal<"stopped">
-        docs: Stops the browser. Stopping is the only change a browser takes.
+      status: UpdateBrowserStatus
 
 errors:
   BrowserForbiddenError:

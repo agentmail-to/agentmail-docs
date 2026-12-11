@@ -17764,14 +17764,20 @@ components:
         proxy:
           $ref: '#/components/schemas/BrowserProxy'
           nullable: true
+    UpdateBrowserStatus:
+      title: UpdateBrowserStatus
+      type: string
+      enum:
+        - stopped
+      description: >-
+        `stopped` stops the browser. Stopping is the only change a browser
+        takes.
     UpdateBrowserRequest:
       title: UpdateBrowserRequest
       type: object
       properties:
         status:
-          type: string
-          const: stopped
-          description: Stops the browser. Stopping is the only change a browser takes.
+          $ref: '#/components/schemas/UpdateBrowserStatus'
       required:
         - status
     CalendarEventId:
