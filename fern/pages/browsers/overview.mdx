@@ -1,0 +1,137 @@
+---
+title: Cloud Browsers
+subtitle: Start a Chrome browser in the cloud and drive it with Playwright or Puppeteer.
+slug: browsers
+description: Create a cloud browser for your agent, drive it over the Chrome DevTools Protocol, choose stealth and a residential proxy, and stop it when you're done.
+---
+
+<Note>
+  Browsers are in AgentMail Labs. An organization admin joins Labs in the
+  console under [Settings, then
+  Labs](https://console.agentmail.to/dashboard/settings/labs?utm_source=docs&utm_medium=docs&utm_campaign=browsers),
+  and existing API keys see browsers within five minutes. Labs is available in
+  US production (`api.agentmail.to`), not yet in EU production
+  (`api.agentmail.eu`). Upgrade to the latest Python or TypeScript SDK to use
+  browsers.
+</Note>
+
+A browser is a Chrome browser AgentMail runs in the cloud for your agent. Create one, and the response has a `cdp_url`: connect Playwright, Puppeteer or any other Chrome DevTools Protocol client to it and drive the browser as you would a local one. The browser runs until you stop it or it reaches `expires_at`.
+
+## Before you start
+
+- An AgentMail API key with `browser_create` to create browsers and `browser_update` to stop them. An organization that signed up as an agent completes [agent verification](https://docs.agentmail.to/permissions#agent-verification) before its keys can create browsers.
+- Playwright, Puppeteer, or another CDP client.
+
+## Create a browser and drive it
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+from playwright.sync_api import sync_playwright
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# start a browser that runs for up to 30 minutes
+browser = client.browsers.create(duration_minutes=30)
+try:
+    with sync_playwright() as p:
+        chrome = p.chromium.connect_over_cdp(browser.cdp_url)
+        page = chrome.contexts[0].new_page()
+        page.goto("https://example.com")
+        print(page.title())
+finally:
+    # closing Playwright doesn't stop the browser: stop it here
+    client.browsers.update(browser.browser_id, status="stopped")
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+import { chromium } from "playwright";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// start a browser that runs for up to 30 minutes
+const browser = await client.browsers.create({ durationMinutes: 30 });
+try {
+  const chrome = await chromium.connectOverCDP(browser.cdpUrl!);
+  const page = await chrome.contexts()[0].newPage();
+  await page.goto("https://example.com");
+  console.log(await page.title());
+} finally {
+  // closing Playwright doesn't stop the browser: stop it here
+  await client.browsers.update(browser.browserId, { status: "stopped" });
+}
+```
+</CodeBlocks>
+
+Treat `cdp_url` as a secret: anyone who has it can drive the browser until it ends.
+
+## Stop a browser when you're done
+
+Closing your CDP connection, or calling Playwright's `browser.close()`, doesn't stop a cloud browser. It keeps running, and counting against your plan, until you stop it or it reaches `expires_at`. Stop it with Stop Browser, `PATCH /browsers/{browser_id}` with `{"status": "stopped"}`. Stopping a browser that has already stopped or expired changes nothing, so it's safe to retry.
+
+A browser runs for `duration_minutes`, from 1 to 60 and 15 by default. It can't be extended or restarted: create another browser to keep going.
+
+## Choose stealth and proxy
+
+Two optional settings change how the browser looks to the sites it visits. They're independent, so you can turn on either, both or neither:
+
+| | Off (default) | On |
+| --- | --- | --- |
+| `stealth` | The same 1920×1080 device every time, resizable over CDP | A random realistic device each time, whose screen size varies and can't be resized |
+| `proxy` | Traffic goes out from AWS addresses | Traffic goes out through a US residential IP |
+
+- **Leave both off** for sites that don't mind automation, and when you want the same screen size every run, such as for screenshots.
+- **Turn both on** for sites that block automated browsers. Many check both the device and where the traffic comes from.
+- **`proxy` counts toward your plan's proxy traffic** as well as its browser traffic, and the Free plan doesn't include it. `stealth` costs nothing extra.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# a random device behind a US residential IP
+browser = client.browsers.create(stealth=True, proxy=True)
+print(browser.stealth, browser.proxy)  # True True
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// a random device behind a US residential IP
+const browser = await client.browsers.create({ stealth: true, proxy: true });
+console.log(browser.stealth, browser.proxy); // true true
+```
+</CodeBlocks>
+
+A browser's response has `stealth` and `proxy` only when they're on.
+
+## Plan limits
+
+Each plan limits how many browsers run at once, and how much browser time and traffic its organizations use every 30 days:
+
+| Plan | Browsers at once | Browser time | Traffic | Proxy traffic |
+| --- | --- | --- | --- | --- |
+| Free | 1 | 1 hour | 1 GB | Not included |
+| Developer | 10 | 10 hours | 10 GB | 1 GB |
+| Startup | 150 | 150 hours | 150 GB | 15 GB |
+
+- **Browser time** is counted from create until the browser is stopped or expires. To create a browser, its whole `duration_minutes` must fit in the time left, so ask for what you need.
+- **Traffic** is all of a browser's traffic, in both directions. A `proxy` browser's traffic counts toward both traffic and proxy traffic. 1 GB is 10<sup>9</sup> bytes.
+- **Past a limit**, Create Browser returns `403` with `code` `limit_exceeded`. The error's `message` says which limit was reached and what you can do now, and its `fix` how to raise it. Once an organization reaches its traffic limit, AgentMail stops its running browsers within about a minute. At its proxy traffic limit, it stops only its `proxy` browsers.
+
+## Find a browser again
+
+Get Browser, `GET /browsers/{browser_id}`, returns a browser with its `cdp_url` while it's `active`, so another process can connect to a browser you created. The key that reads it needs `browser_create` and every permission the browser's own key holds. List Browsers, `GET /browsers`, returns your browsers without URLs, newest first. Filter it with `status`: `starting`, `active`, `stopped` or `expired`.
+
+## Pods and inboxes
+
+Every browser endpoint also works under a pod or an inbox: `/pods/{pod_id}/browsers` and `/inboxes/{inbox_id}/browsers`. A browser created there belongs to that pod or inbox, and keys scoped to it can find and stop it. In the SDKs, these are `client.pods.browsers` and `client.inboxes.browsers`.
+
+<Note>
+  For every field and error, see the [Browsers API
+  reference](https://docs.agentmail.to/api-reference/browsers/create).
+</Note>

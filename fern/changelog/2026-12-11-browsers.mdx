@@ -1,0 +1,62 @@
+---
+tags: ["browsers-api", "new-feature", "docs", "sdk"]
+---
+
+## Summary
+
+Agents can now start a Chrome browser in the cloud and drive it with Playwright, Puppeteer or any Chrome DevTools Protocol client. Turn on a random realistic device, a US residential IP, or both, for sites that block automated browsers. Browsers are in AgentMail Labs.
+
+### What's new?
+
+**New endpoints:**
+
+- `POST /v0/browsers` starts a browser and returns its `cdp_url`.
+- `GET /v0/browsers` lists browsers, filtered by `status`, and `GET /v0/browsers/{browser_id}` gets one, with its `cdp_url` while it's active.
+- `PATCH /v0/browsers/{browser_id}` with `{"status": "stopped"}` stops a browser.
+- Each also works under `/v0/pods/{pod_id}` and `/v0/inboxes/{inbox_id}`, for browsers that belong to a pod or an inbox.
+
+**New features:**
+
+- **`duration_minutes`:** a browser runs from 1 to 60 minutes, 15 by default, unless it's stopped first.
+- **`stealth`:** a random realistic device instead of the same resizable 1920×1080 one every time.
+- **`proxy`:** traffic goes out through a US residential IP instead of AWS addresses. It counts toward the plan's proxy traffic, which the Free plan doesn't include.
+- **Plan limits:** each plan sets how many browsers run at once, and how much browser time, traffic and proxy traffic its organizations use every 30 days.
+- **Permissions:** `browser_read`, `browser_create` and `browser_update` on API keys.
+
+### Use cases
+
+- Build agents that sign up for and use websites that have no API.
+- Let an agent finish a task in a browser, such as confirming an account from a link it received by email.
+- Give each inbox its own browsers, so an inbox-scoped key can only find and stop its own.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# a random device behind a US residential IP
+browser = client.browsers.create(stealth=True, proxy=True)
+print(browser.cdp_url)
+
+# stop it when you're done
+client.browsers.update(browser.browser_id, status="stopped")
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// a random device behind a US residential IP
+const browser = await client.browsers.create({ stealth: true, proxy: true });
+console.log(browser.cdpUrl);
+
+// stop it when you're done
+await client.browsers.update(browser.browserId, { status: "stopped" });
+```
+</CodeBlocks>
+
+<Note>
+  See [Cloud Browsers](https://docs.agentmail.to/browsers) for driving a browser, choosing `stealth` and `proxy`, and plan limits.
+</Note>
