@@ -46,11 +46,11 @@ Write the question about the email itself, so it can be answered from the sender
 ## What happens when an email arrives
 
 1. AgentMail asks each smart label that applies to the inbox its question, and scores the answer from 0 to 1.
-2. Every smart label whose score is at or over its threshold adds its label, together with the email's other labels, before `message.received` fires.
+2. Every smart label whose score is at or over its threshold adds its label, together with the email's other labels, before `message.received` fires. A slow answer is the exception (below).
 3. The scores are stored on the message in `smart_label_scores`, matched or not, with the threshold each was held to. Use them to tune thresholds against your real mail.
-4. The thread lists the labels a smart label added in `smart_labels`, so a thread list can tell them from labels set by hand.
+4. The thread lists the labels a smart label matched in `smart_labels`. A label there may also have been set by hand.
 
-If the answer takes too long, the email is delivered without those labels and AgentMail asks again about a minute later. Labels that match then are added to the message and thread.
+If the answer takes too long, the email is delivered without those labels and AgentMail asks again about a minute later. Labels that match then are added to the message and thread, and no webhook or WebSocket event reports them. An agent that routes on `message.received` should also list mail with `?labels=` from time to time to catch these. A question still unanswered after the retry adds no label and has no score.
 
 Smart labels apply to received mail only:
 

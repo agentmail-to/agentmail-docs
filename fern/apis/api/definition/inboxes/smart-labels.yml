@@ -14,6 +14,7 @@ service:
 
   endpoints:
     get:
+      availability: beta
       method: GET
       path: ""
       display-name: Get Smart Labels
@@ -32,6 +33,7 @@ service:
         - smartLabels.SmartLabelsForbiddenError
 
     update:
+      availability: beta
       method: PUT
       path: ""
       display-name: Update Smart Labels
@@ -52,12 +54,15 @@ service:
         - smartLabels.SmartLabelsForbiddenError
 
     delete:
+      availability: beta
       method: DELETE
       path: ""
       display-name: Delete Smart Labels
       docs: |
         Remove all of this inbox's smart labels, so it uses only its pod's and the organization's.
-        Labels they already added stay on their messages. Succeeds when the inbox defines none.
+        Labels they already added stay on their messages. Succeeds when the inbox defines none. Needs an
+        API key with `inbox_update`, in an organization that has completed agent verification. It
+        doesn't need AgentMail Labs.
 
         **CLI:**
         ```bash

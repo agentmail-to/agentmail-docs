@@ -14,6 +14,7 @@ service:
 
   endpoints:
     get:
+      availability: beta
       method: GET
       path: ""
       display-name: Get Smart Labels
@@ -32,12 +33,13 @@ service:
         - smartLabels.SmartLabelsForbiddenError
 
     update:
+      availability: beta
       method: PUT
       path: ""
       display-name: Update Smart Labels
       docs: |
         Set this pod's smart labels. The list replaces the pod's current one. Needs an organization-
-        or pod-scoped API key, in an organization that has completed agent verification and is in
+        or pod-scoped API key with `pod_update`, in an organization that has completed agent verification and is in
         AgentMail Labs.
 
         **CLI:**
@@ -52,12 +54,15 @@ service:
         - smartLabels.SmartLabelsForbiddenError
 
     delete:
+      availability: beta
       method: DELETE
       path: ""
       display-name: Delete Smart Labels
       docs: |
         Remove all of this pod's smart labels, so its inboxes use only the organization's and their
-        own. Labels they already added stay on their messages. Succeeds when the pod defines none.
+        own. Labels they already added stay on their messages. Succeeds when the pod defines none. Needs
+        an organization- or pod-scoped API key with `pod_update`, in an organization that has completed
+        agent verification. It doesn't need AgentMail Labs.
 
         **CLI:**
         ```bash

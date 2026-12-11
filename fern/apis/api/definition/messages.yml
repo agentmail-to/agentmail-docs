@@ -195,8 +195,9 @@ types:
     docs: |
       On a received message whose inbox has smart labels: each smart label's score, matched or not,
       with the threshold it was held to. A smart label whose score is at or over its threshold added
-      its label to `labels`. Absent on sent mail and where no smart labels apply. See
-      [Smart labels](/smart-labels).
+      its label to `labels`. A smart label whose question went unanswered, even after the retry, is
+      left out, and the field is absent if the email couldn't be scored at all. Absent on sent mail and
+      where no smart labels apply. See [Smart labels](/smart-labels).
 
   MessageItem:
     properties:
@@ -219,7 +220,9 @@ types:
       references: optional<MessageReferences>
       headers: optional<MessageHeaders>
       authentication_results: optional<MessageAuthenticationResults>
-      smart_label_scores: optional<MessageSmartLabelScores>
+      smart_label_scores:
+        type: optional<MessageSmartLabelScores>
+        availability: beta
       agent_armor:
         type: optional<agentArmor.AgentArmorResult>
         availability: beta
@@ -259,7 +262,9 @@ types:
       references: optional<MessageReferences>
       headers: optional<MessageHeaders>
       authentication_results: optional<MessageAuthenticationResults>
-      smart_label_scores: optional<MessageSmartLabelScores>
+      smart_label_scores:
+        type: optional<MessageSmartLabelScores>
+        availability: beta
       agent_armor:
         type: optional<agentArmor.AgentArmorResult>
         availability: beta

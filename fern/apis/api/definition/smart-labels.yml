@@ -81,10 +81,14 @@ types:
           above, narrowest level first.
       created_at:
         type: optional<datetime>
-        docs: Time at which this level's smart labels were first saved. Absent when it has never saved any.
+        docs: |
+          On Get only: time at which this level's smart labels were first saved. Absent when it has never
+          saved any.
       updated_at:
         type: optional<datetime>
-        docs: Time at which this level's smart labels were last saved. Absent when it has never saved any.
+        docs: |
+          On Get and Update: time at which this level's smart labels were last saved. Absent on Get when
+          it has never saved any.
 
   UpdateSmartLabelsRequest:
     properties:
@@ -117,6 +121,7 @@ service:
 
   endpoints:
     get:
+      availability: beta
       method: GET
       path: ""
       display-name: Get Smart Labels
@@ -134,12 +139,13 @@ service:
         - SmartLabelsForbiddenError
 
     update:
+      availability: beta
       method: PUT
       path: ""
       display-name: Update Smart Labels
       docs: |
         Set the organization's smart labels. The list replaces the current one. Needs an
-        organization-scoped API key, in an organization that has completed agent verification and is in
+        organization-scoped API key with `pod_update`, in an organization that has completed agent verification and is in
         AgentMail Labs.
 
         **CLI:**
@@ -153,12 +159,15 @@ service:
         - SmartLabelsForbiddenError
 
     delete:
+      availability: beta
       method: DELETE
       path: ""
       display-name: Delete Smart Labels
       docs: |
         Remove all of the organization's smart labels. Labels they already added stay on their
-        messages. Succeeds when the organization defines none.
+        messages. Succeeds when the organization defines none. Needs an organization-scoped API key with
+        `pod_update`, in an organization that has completed agent verification. It doesn't need AgentMail Labs, so an
+        organization that left Labs can still remove them.
 
         **CLI:**
         ```bash

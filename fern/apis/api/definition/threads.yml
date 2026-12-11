@@ -18,7 +18,8 @@ types:
   ThreadSmartLabels:
     type: list<string>
     docs: |
-      Which of `labels` a smart label added to one of the thread's messages. Always a subset of
+      Which of `labels` a smart label matched on one of the thread's messages. A label here may also
+      have been set by hand. Always a subset of
       `labels`: a label removed from the thread leaves this list too. Empty when no smart label
       matched. Absent on threads last written before smart labels recorded this, where it is unknown.
       See [Smart labels](/smart-labels).
@@ -80,7 +81,9 @@ types:
       inbox_id: inboxes.InboxId
       thread_id: ThreadId
       labels: ThreadLabels
-      smart_labels: optional<ThreadSmartLabels>
+      smart_labels:
+        type: optional<ThreadSmartLabels>
+        availability: beta
       timestamp: ThreadTimestamp
       received_timestamp: optional<ThreadReceivedTimestamp>
       sent_timestamp: optional<ThreadSentTimestamp>
@@ -100,7 +103,9 @@ types:
       inbox_id: inboxes.InboxId
       thread_id: ThreadId
       labels: ThreadLabels
-      smart_labels: optional<ThreadSmartLabels>
+      smart_labels:
+        type: optional<ThreadSmartLabels>
+        availability: beta
       timestamp: ThreadTimestamp
       received_timestamp: optional<ThreadReceivedTimestamp>
       sent_timestamp: optional<ThreadSentTimestamp>
