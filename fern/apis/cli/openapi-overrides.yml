@@ -1443,3 +1443,14 @@ paths:
       - pods
       - auditLogs
       x-fern-sdk-method-name: list
+  /v0/calendar/agenda:
+    get:
+      x-fern-sdk-group-name:
+      - calendar
+      x-fern-sdk-method-name: get-agenda
+  /v0/pods/{pod_id}/calendar/agenda:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - calendar
+      x-fern-sdk-method-name: get-agenda

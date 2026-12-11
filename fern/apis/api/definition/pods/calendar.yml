@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  pods: __package__.yml
+  calendar: ../calendar.yml
+
+service:
+  url: Http
+  base-path: /pods/{pod_id}/calendar
+  path-parameters:
+    pod_id: pods.PodId
+  auth: true
+
+  endpoints:
+    getAgenda:
+      availability: beta
+      method: GET
+      path: /agenda
+      display-name: Get Agenda
+      docs: |
+        Lists every date on the calendars of the pod's inboxes in a time window, ordered by start
+        time: one-off events, and recurring events expanded into their individual dates, with
+        cancelled dates left out. Each item carries `inbox_id`, the inbox whose calendar it is on.
+        Read the full event or change it through that inbox's event endpoints.
+
+        The window, the fields items leave out, how far ahead recurring events' dates go, and
+        `consistency` all work as on an inbox's
+        [Get Agenda](https://docs.agentmail.to/api-reference/inboxes/calendar/get-agenda). Requires
+        the `calendar_event_read` permission.
+
+        Calendar is available in US production (`api.agentmail.to`) but not yet in EU production
+        (`api.agentmail.eu`), which returns `403`.
+      request:
+        name: GetCalendarAgendaRequest
+        query-parameters:
+          consistency: optional<calendar.CalendarConsistency>
+          after: optional<calendar.WindowAfter>
+          before: optional<calendar.WindowBefore>
+          include_overlapping: optional<calendar.IncludeOverlapping>
+          limit: optional<calendar.CalendarLimit>
+          page_token: optional<global.PageToken>
+      response: calendar.ListCalendarEventsResponse
+      errors:
+        - global.ValidationError
+        - calendar.ForbiddenError
+        - global.NotFoundError
+      examples:
+        - path-parameters:
+            {
+              "pod_id": "9b2e4f61-3c7d-4a8e-b5f0-6d1c2e3a4b5c"
+            }
+          query-parameters:
+            {
+              "after": "2026-10-07T00:00:00Z",
+              "before": "2026-10-08T00:00:00Z"
+            }
+          response:
+            {
+              "body": {
+                "count": 2,
+                "limit": 50,
+                "events": [
+                  {
+                    "event_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000",
+                    "kind": "instance",
+                    "inbox_id": "scheduler@agentmail.to",
+                    "series_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47",
+                    "original_start": "2026-10-07T09:00:00",
+                    "original_start_at": "2026-10-07T13:00:00Z",
+                    "is_exception": false,
+                    "title": "Team standup",
+                    "location": "https://meet.example.com/standup",
+                    "status": "confirmed",
+                    "all_day": false,
+                    "start": "2026-10-07T09:00:00",
+                    "end": "2026-10-07T09:15:00",
+                    "timezone": "America/New_York",
+                    "duration_mode": "nominal",
+                    "duration_value": 900000,
+                    "start_at": "2026-10-07T13:00:00Z",
+                    "end_at": "2026-10-07T13:15:00Z",
+                    "attendee_count": 0,
+                    "uid": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47@agentmail.to",
+                    "sequence": 0,
+                    "source": "api",
+                    "organizer_email": "scheduler@agentmail.to",
+                    "created_at": "2026-10-01T16:25:00Z",
+                    "updated_at": "2026-10-01T16:25:00Z"
+                  },
+                  {
+                    "event_id": "b3f0c1d2-5a6e-4f70-8192-a3b4c5d6e7f8",
+                    "kind": "single",
+                    "inbox_id": "sales@agentmail.to",
+                    "title": "Demo with Acme",
+                    "status": "confirmed",
+                    "all_day": false,
+                    "start": "2026-10-07T14:00:00",
+                    "end": "2026-10-07T14:30:00",
+                    "timezone": "UTC",
+                    "duration_mode": "exact",
+                    "duration_value": 1800000,
+                    "start_at": "2026-10-07T14:00:00Z",
+                    "end_at": "2026-10-07T14:30:00Z",
+                    "attendee_count": 2,
+                    "uid": "b3f0c1d2-5a6e-4f70-8192-a3b4c5d6e7f8@agentmail.to",
+                    "sequence": 0,
+                    "source": "api",
+                    "organizer_email": "sales@agentmail.to",
+                    "created_at": "2026-10-02T10:00:00Z",
+                    "updated_at": "2026-10-02T10:00:00Z"
+                  }
+                ]
+              }
+            }

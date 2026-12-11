@@ -1797,6 +1797,176 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/calendar/agenda:
+    get:
+      description: >-
+        Lists every date on the calendars of all the inboxes the API key can
+        reach, in a time
+
+        window, ordered by start time: one-off events, and recurring events
+        expanded into their
+
+        individual dates, with cancelled dates left out. Use it to answer "what
+        is on across my
+
+        inboxes" in one request.
+
+
+        An organization-scoped key gets every inbox in the organization, a
+        pod-scoped key the
+
+        inboxes of its pod, and an inbox-scoped key its own inbox. Each item
+        carries `inbox_id`,
+
+        the inbox whose calendar it is on. Read the full event or change it
+        through that inbox's
+
+        event endpoints.
+
+
+        The window, the fields items leave out, how far ahead recurring events'
+        dates go, and
+
+        `consistency` all work as on an inbox's
+
+        [Get
+        Agenda](https://docs.agentmail.to/api-reference/inboxes/calendar/get-agenda).
+        Requires
+
+        the `calendar_event_read` permission.
+
+
+        Calendar is available in US production (`api.agentmail.to`) but not yet
+        in EU production
+
+        (`api.agentmail.eu`), which returns `403`.
+      operationId: calendar_getAgenda
+      tags:
+        - Calendar
+      parameters:
+        - name: consistency
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CalendarConsistency'
+            nullable: true
+        - name: after
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/WindowAfter'
+            nullable: true
+          example: '2026-10-07T00:00:00Z'
+          examples:
+            Example1:
+              value: '2026-10-07T00:00:00Z'
+        - name: before
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/WindowBefore'
+            nullable: true
+          example: '2026-10-08T00:00:00Z'
+          examples:
+            Example1:
+              value: '2026-10-08T00:00:00Z'
+        - name: include_overlapping
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IncludeOverlapping'
+            nullable: true
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CalendarLimit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCalendarEventsResponse'
+              examples:
+                Example1:
+                  value:
+                    count: 2
+                    limit: 50
+                    events:
+                      - event_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000
+                        kind: instance
+                        inbox_id: scheduler@agentmail.to
+                        series_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47
+                        original_start: '2026-10-07T09:00:00'
+                        original_start_at: '2026-10-07T13:00:00Z'
+                        is_exception: false
+                        title: Team standup
+                        location: https://meet.example.com/standup
+                        status: confirmed
+                        all_day: false
+                        start: '2026-10-07T09:00:00'
+                        end: '2026-10-07T09:15:00'
+                        timezone: America/New_York
+                        duration_mode: nominal
+                        duration_value: 900000
+                        start_at: '2026-10-07T13:00:00Z'
+                        end_at: '2026-10-07T13:15:00Z'
+                        attendee_count: 0
+                        uid: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47@agentmail.to
+                        sequence: 0
+                        source: api
+                        organizer_email: scheduler@agentmail.to
+                        created_at: '2026-10-01T16:25:00Z'
+                        updated_at: '2026-10-01T16:25:00Z'
+                      - event_id: b3f0c1d2-5a6e-4f70-8192-a3b4c5d6e7f8
+                        kind: single
+                        inbox_id: sales@agentmail.to
+                        title: Demo with Acme
+                        status: confirmed
+                        all_day: false
+                        start: '2026-10-07T14:00:00'
+                        end: '2026-10-07T14:30:00'
+                        timezone: UTC
+                        duration_mode: exact
+                        duration_value: 1800000
+                        start_at: '2026-10-07T14:00:00Z'
+                        end_at: '2026-10-07T14:30:00Z'
+                        attendee_count: 2
+                        uid: b3f0c1d2-5a6e-4f70-8192-a3b4c5d6e7f8@agentmail.to
+                        sequence: 0
+                        source: api
+                        organizer_email: sales@agentmail.to
+                        created_at: '2026-10-02T10:00:00Z'
+                        updated_at: '2026-10-02T10:00:00Z'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Agenda
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/credentials:
     get:
       operationId: credentials_list
@@ -4021,7 +4191,9 @@ paths:
         366 days. Items omit
 
         `description`, `metadata` and `attendees`; get an event by ID for the
-        full object. An item
+        full object. Each item
+
+        carries `inbox_id`. An item
 
         the inbox is invited to still carries `response_status`, so
         `needs_action` marks an
@@ -4129,6 +4301,7 @@ paths:
                     events:
                       - event_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000
                         kind: instance
+                        inbox_id: scheduler@agentmail.to
                         series_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47
                         original_start: '2026-10-07T09:00:00'
                         original_start_at: '2026-10-07T13:00:00Z'
@@ -4153,6 +4326,7 @@ paths:
                         updated_at: '2026-10-01T16:25:00Z'
                       - event_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261009T090000
                         kind: instance
+                        inbox_id: scheduler@agentmail.to
                         series_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47
                         original_start: '2026-10-09T09:00:00'
                         original_start_at: '2026-10-09T13:00:00Z'
@@ -4177,6 +4351,7 @@ paths:
                         updated_at: '2026-10-01T16:25:00Z'
                       - event_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261012T090000
                         kind: instance
+                        inbox_id: scheduler@agentmail.to
                         series_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47
                         original_start: '2026-10-12T09:00:00'
                         original_start_at: '2026-10-12T13:00:00Z'
@@ -10686,6 +10861,179 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
       summary: List Pod Audit Logs
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/pods/{pod_id}/calendar/agenda:
+    get:
+      description: >-
+        Lists every date on the calendars of the pod's inboxes in a time window,
+        ordered by start
+
+        time: one-off events, and recurring events expanded into their
+        individual dates, with
+
+        cancelled dates left out. Each item carries `inbox_id`, the inbox whose
+        calendar it is on.
+
+        Read the full event or change it through that inbox's event endpoints.
+
+
+        The window, the fields items leave out, how far ahead recurring events'
+        dates go, and
+
+        `consistency` all work as on an inbox's
+
+        [Get
+        Agenda](https://docs.agentmail.to/api-reference/inboxes/calendar/get-agenda).
+        Requires
+
+        the `calendar_event_read` permission.
+
+
+        Calendar is available in US production (`api.agentmail.to`) but not yet
+        in EU production
+
+        (`api.agentmail.eu`), which returns `403`.
+      operationId: pods_calendar_getAgenda
+      tags:
+        - PodsCalendar
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+          example: 9b2e4f61-3c7d-4a8e-b5f0-6d1c2e3a4b5c
+          examples:
+            Example1:
+              value: 9b2e4f61-3c7d-4a8e-b5f0-6d1c2e3a4b5c
+        - name: consistency
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CalendarConsistency'
+            nullable: true
+        - name: after
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/WindowAfter'
+            nullable: true
+          example: '2026-10-07T00:00:00Z'
+          examples:
+            Example1:
+              value: '2026-10-07T00:00:00Z'
+        - name: before
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/WindowBefore'
+            nullable: true
+          example: '2026-10-08T00:00:00Z'
+          examples:
+            Example1:
+              value: '2026-10-08T00:00:00Z'
+        - name: include_overlapping
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IncludeOverlapping'
+            nullable: true
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CalendarLimit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCalendarEventsResponse'
+              examples:
+                Example1:
+                  value:
+                    count: 2
+                    limit: 50
+                    events:
+                      - event_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000
+                        kind: instance
+                        inbox_id: scheduler@agentmail.to
+                        series_id: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47
+                        original_start: '2026-10-07T09:00:00'
+                        original_start_at: '2026-10-07T13:00:00Z'
+                        is_exception: false
+                        title: Team standup
+                        location: https://meet.example.com/standup
+                        status: confirmed
+                        all_day: false
+                        start: '2026-10-07T09:00:00'
+                        end: '2026-10-07T09:15:00'
+                        timezone: America/New_York
+                        duration_mode: nominal
+                        duration_value: 900000
+                        start_at: '2026-10-07T13:00:00Z'
+                        end_at: '2026-10-07T13:15:00Z'
+                        attendee_count: 0
+                        uid: 7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47@agentmail.to
+                        sequence: 0
+                        source: api
+                        organizer_email: scheduler@agentmail.to
+                        created_at: '2026-10-01T16:25:00Z'
+                        updated_at: '2026-10-01T16:25:00Z'
+                      - event_id: b3f0c1d2-5a6e-4f70-8192-a3b4c5d6e7f8
+                        kind: single
+                        inbox_id: sales@agentmail.to
+                        title: Demo with Acme
+                        status: confirmed
+                        all_day: false
+                        start: '2026-10-07T14:00:00'
+                        end: '2026-10-07T14:30:00'
+                        timezone: UTC
+                        duration_mode: exact
+                        duration_value: 1800000
+                        start_at: '2026-10-07T14:00:00Z'
+                        end_at: '2026-10-07T14:30:00Z'
+                        attendee_count: 2
+                        uid: b3f0c1d2-5a6e-4f70-8192-a3b4c5d6e7f8@agentmail.to
+                        sequence: 0
+                        source: api
+                        organizer_email: sales@agentmail.to
+                        created_at: '2026-10-02T10:00:00Z'
+                        updated_at: '2026-10-02T10:00:00Z'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Agenda
+      x-fern-availability: pre-release
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -17842,6 +18190,14 @@ components:
           $ref: '#/components/schemas/CalendarEventId'
         kind:
           $ref: '#/components/schemas/CalendarEventKind'
+        inbox_id:
+          $ref: '#/components/schemas/inboxesInboxId'
+          nullable: true
+          description: >-
+            The inbox whose calendar the event is on. Present on agenda items
+            only. On an agenda
+
+            across inboxes, it is the inbox to read or change the event through.
         series_id:
           type: string
           nullable: true
