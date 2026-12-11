@@ -12,7 +12,7 @@ A smart label is a [label](/labels) name plus a yes/no question in plain languag
 The result is an ordinary label, so everything that reads labels sees it: `?labels=` filters on lists, search, `message.received` [webhooks](/webhooks-overview) and [WebSockets](/websockets). Your agent can route mail by label without reading every email first.
 
 <Note>
-  Smart labels run in the US region (`api.agentmail.to`) only for now. Requests in the EU region (`api.agentmail.eu`) return `forbidden`.
+  Smart labels are in AgentMail Labs. An organization admin joins Labs in the console under [Labs](https://console.agentmail.to/dashboard/labs?utm_source=docs&utm_medium=docs&utm_campaign=smart-labels); then smart labels can be set up at any level. Labs is available in US production (`api.agentmail.to`), not yet in EU production (`api.agentmail.eu`), where every smart labels request returns `forbidden`.
 </Note>
 
 ## Levels
@@ -27,7 +27,7 @@ An inbox uses the smart labels of all three levels together. When two levels def
 
 Get Smart Labels on a pod or an inbox returns what it inherits in `inherited`, narrowest level first, with `overridden: true` on each one a narrower level replaces.
 
-Update Smart Labels replaces the level's whole set. Delete Smart Labels removes it, so the level's inboxes use only the levels above.
+Update Smart Labels replaces the level's whole set. Delete Smart Labels removes that level's set; definitions at other levels still apply.
 
 ## Defining a smart label
 
@@ -35,7 +35,7 @@ Update Smart Labels replaces the level's whole set. Delete Smart Labels removes 
 | --- | --- |
 | `name` | The label to add. Follows the label rules: trimmed, lowercased, at most 256 characters. It can't be a system label such as `received`, a label that hides mail (`spam`, `blocked`, `unauthenticated`, `trash`), or `unread`. |
 | `description` | The question, 1 to 1000 characters. |
-| `threshold` | How sure the answer must be, between 0 and 1. Defaults to 0.7. A higher threshold adds the label less often. |
+| `threshold` | How sure the answer must be: greater than 0 and less than 1. Defaults to 0.7. A higher threshold adds the label less often. |
 
 Write the question about the email itself, so it can be answered from the sender, subject and body alone:
 
@@ -70,7 +70,9 @@ Smart labels apply to received mail only:
 | Get an inbox's smart labels | `inbox_read` | Any key that can reach the inbox |
 | Update or delete an inbox's smart labels | `inbox_update` | Any key that can reach the inbox |
 
-Every smart label is asked about each email its inboxes receive, so updating or deleting smart labels at any level needs an organization that has completed [agent verification](/permissions#agent-verification).
+Every smart label is asked about each email its inboxes receive, so updating or deleting smart labels at any level needs an organization that has completed [agent verification](/permissions#agent-verification). `pod_update` is one of the permissions an unverified organization doesn't have, so an organization or pod change returns `missing_permission` there. An inbox change returns `forbidden` instead, because `inbox_update` isn't gated on verification.
+
+Creating or changing smart labels also needs the organization to be in Labs; otherwise Update returns `forbidden` with the message "Smart labels need AgentMail Labs". Reading and deleting them doesn't. An organization that leaves Labs keeps its smart labels: they still label new mail, and it can still read and delete them.
 
 ## SDK examples
 

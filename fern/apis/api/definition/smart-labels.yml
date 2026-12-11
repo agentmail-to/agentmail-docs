@@ -24,7 +24,7 @@ types:
         type: double
         docs: |
           How sure the answer must be to add the label: a match is a score at or over this value.
-          Between 0 and 1, exclusive. Defaults to 0.7 when left out.
+          Greater than 0 and less than 1. Defaults to 0.7 when left out.
 
   SmartLabelInput:
     properties:
@@ -38,7 +38,7 @@ types:
         type: optional<double>
         docs: |
           How sure the answer must be to add the label: a match is a score at or over this value.
-          Between 0 and 1, exclusive. Defaults to 0.7.
+          Greater than 0 and less than 1. Defaults to 0.7.
 
   SmartLabelScopeType:
     enum:
@@ -139,7 +139,8 @@ service:
       display-name: Update Smart Labels
       docs: |
         Set the organization's smart labels. The list replaces the current one. Needs an
-        organization-scoped API key in an organization that has completed agent verification.
+        organization-scoped API key, in an organization that has completed agent verification and is in
+        AgentMail Labs.
 
         **CLI:**
         ```bash
@@ -174,7 +175,9 @@ errors:
     docs: |
       `code` says why. `missing_permission` when the API key lacks the permission the endpoint needs:
       `pod_read` or `pod_update` for the organization's and a pod's smart labels, `inbox_read` or
-      `inbox_update` for an inbox's. `forbidden` when a pod- or inbox-scoped key asks for a level above
-      its own (`fix` names the path for its own level), when the organization hasn't completed agent
-      verification (Update and Delete), or when the request is made in the EU region, where smart
-      labels aren't available yet.
+      `inbox_update` for an inbox's. An organization that hasn't completed agent verification has no
+      `pod_update`, so its organization and pod changes return `missing_permission` too. `forbidden`
+      when a pod- or inbox-scoped key asks for a level above its own (`fix` names the path for its own
+      level), for an inbox change before agent verification, for an Update in an organization that isn't
+      in AgentMail Labs ("Smart labels need AgentMail Labs"), and for any request in the EU region, where
+      smart labels aren't available yet.
