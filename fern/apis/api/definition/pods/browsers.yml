@@ -26,7 +26,6 @@ service:
           status:
             type: optional<browsers.BrowserStatus>
             allow-multiple: true
-            docs: Only browsers with these statuses. Repeat it, or separate statuses with commas.
       response: browsers.ListBrowsersResponse
       errors:
         - global.ValidationError

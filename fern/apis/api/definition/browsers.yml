@@ -6,13 +6,8 @@ imports:
 types:
   BrowserId:
     type: string
-    docs: ID of the browser.
 
   BrowserStatus:
-    docs: |
-      `starting` while it is being created. `active` from then until it is stopped or reaches `expires_at`.
-      `stopped` once stopped, and `expired` once it reached `expires_at` without being stopped. A browser can't be
-      restarted, so `stopped` and `expired` are final.
     enum:
       - starting
       - active
@@ -21,36 +16,21 @@ types:
 
   BrowserDurationMinutes:
     type: integer
-    docs: |
-      How long the browser runs, in minutes, from 1 to 60. Defaults to 15. It can't be extended: create another
-      browser to run longer.
     validation:
       min: 1
       max: 60
 
   BrowserStealth:
     type: boolean
-    docs: |
-      A random realistic device instead of the same resizable 1920×1080 one every time. A stealth browser's screen
-      size varies and can't be resized. Defaults to false.
 
   BrowserProxy:
     type: boolean
-    docs: |
-      Sends the browser's traffic out through a US residential IP instead of AWS addresses. Proxy traffic counts
-      toward the plan's proxy traffic as well as its browser traffic. Defaults to false.
 
   BrowserCdpUrl:
     type: string
-    docs: |
-      WebSocket URL to drive the browser over the Chrome DevTools Protocol, as with Playwright's `connectOverCDP` or
-      Puppeteer's `connect`. Treat it as a secret: anyone who has it can drive the browser until it ends.
 
   BrowserExtensionUrl:
     type: string
-    docs: |
-      Page of the AgentMail extension inside the browser, where an agent driving it uses the vault with the
-      browser's API key. Present beside `cdp_url` when the browser has a key.
 
   BrowserItem:
     properties:
@@ -58,38 +38,26 @@ types:
       organization_id: global.OrganizationId
       pod_id:
         type: optional<string>
-        docs: ID of the pod the browser belongs to, when it was created in a pod or an inbox.
       inbox_id:
         type: optional<string>
-        docs: ID of the inbox the browser belongs to, when it was created in one.
       api_key_id:
         type: optional<string>
-        docs: |
-          ID of the browser's own API key, which its extension holds. It expires with the browser. Delete it with
-          Delete API Key to end it sooner.
       status: BrowserStatus
       stealth:
         type: optional<boolean>
-        docs: Present and true when the browser was created with `stealth`.
       proxy:
         type: optional<boolean>
-        docs: Present and true when the browser was created with `proxy`.
       created_at: datetime
       expires_at:
         type: datetime
-        docs: When the browser ends if it isn't stopped first.
       stopped_at:
         type: optional<datetime>
-        docs: When the browser was stopped. Present only when `status` is `stopped`.
 
   Browser:
     extends: BrowserItem
     properties:
       cdp_url:
         type: optional<BrowserCdpUrl>
-        docs: |
-          Always present on Create Browser. On Get Browser, present only for an `active` browser, and absent if the
-          browser has already ended on its own.
       extension_url: optional<BrowserExtensionUrl>
 
   ListBrowsersResponse:
@@ -99,7 +67,6 @@ types:
       next_page_token: optional<global.PageToken>
       browsers:
         type: list<BrowserItem>
-        docs: Newest first unless `ascending` is set. A list has no URLs; get an active browser for one.
 
   CreateBrowserRequest:
     properties:
@@ -108,7 +75,6 @@ types:
       proxy: optional<BrowserProxy>
 
   UpdateBrowserStatus:
-    docs: '`stopped` stops the browser. Stopping is the only change a browser takes.'
     enum:
       - stopped
 
@@ -120,15 +86,6 @@ errors:
   BrowserForbiddenError:
     status-code: 403
     type: global.ErrorResponse
-    docs: |
-      `code` says why: `forbidden` when the organization hasn't joined AgentMail Labs, when its plan doesn't include
-      browsers, or proxy browsers for a `proxy` browser, or when the key can't drive an active browser it reads;
-      `missing_permission` when the credential lacks the browser permission the endpoint needs, including
-      `browser_create` in an organization that hasn't completed agent verification; `account_suspended`,
-      `pod_suspended` or `inbox_suspended` when the organization, pod or inbox is suspended; and, for Create Browser
-      only, `limit_exceeded` when the browser would pass one of the plan's browser limits. Stop Browser is never
-      refused for Labs, a suspension or the plan.
-
 service:
   url: Http
   base-path: /browsers
@@ -139,7 +96,6 @@ service:
       method: GET
       path: ""
       display-name: List Browsers
-      docs: Lists the organization's browsers, of every status unless `status` names some. Requires `browser_read`.
       request:
         name: ListBrowsersRequest
         query-parameters:
@@ -149,7 +105,6 @@ service:
           status:
             type: optional<BrowserStatus>
             allow-multiple: true
-            docs: Only browsers with these statuses. Repeat it, or separate statuses with commas.
       response: ListBrowsersResponse
       errors:
         - global.ValidationError
@@ -159,10 +114,6 @@ service:
       method: GET
       path: /{browser_id}
       display-name: Get Browser
-      docs: |
-        Gets a browser, with `cdp_url` while it is active. Requires `browser_read`. For an active browser it also
-        requires `browser_create` and every permission the browser's own key holds, since whoever drives the browser
-        can use its key.
       path-parameters:
         browser_id: BrowserId
       response: Browser
@@ -174,10 +125,6 @@ service:
       method: POST
       path: ""
       display-name: Create Browser
-      docs: |
-        Starts a cloud browser and returns the URL to drive it. Requires `browser_create`. The browser runs until it
-        is stopped or reaches `expires_at`, and counts against the plan's limits on browsers at once and on browser
-        time and traffic every 30 days.
       request: CreateBrowserRequest
       response: Browser
       errors:
@@ -190,9 +137,6 @@ service:
       method: PATCH
       path: /{browser_id}
       display-name: Stop Browser
-      docs: |
-        Stops a browser. Requires `browser_update`. Its record stays, with `status` `stopped`. Stopping a browser
-        that is already stopped or expired changes nothing.
       path-parameters:
         browser_id: BrowserId
       request: UpdateBrowserRequest
