@@ -49,12 +49,8 @@ types:
       - string
     docs: New value of a changed field.
 
-  NullableAuditLogChangeValue:
-    type: nullable<AuditLogChangeValue>
-    docs: New value of a changed field, or `null` when the field was cleared.
-
   AuditLogChangeValues:
-    type: map<string, NullableAuditLogChangeValue>
+    type: map<string, nullable<AuditLogChangeValue>>
     docs: |
       New value of each changed field that is a flag or one of a fixed set of values, such as
       `suspended`, `status`, or `enabled`, keyed by field name. `null` means the field was
