@@ -6,6 +6,7 @@ imports:
   threads: threads.yml
   attachments: attachments.yml
   agentArmor: agent-armor.yml
+  smartLabels: smart-labels.yml
 
 types:
   MessageId:
@@ -189,6 +190,15 @@ types:
       as `open.timestamp`. Set together with the `opened` label, and absent until the first open.
       Present only on messages with `track_opens`.
 
+  MessageSmartLabelScores:
+    type: list<smartLabels.SmartLabelScore>
+    docs: |
+      On a received message whose inbox has smart labels: each smart label's score, matched or not,
+      with the threshold it was held to. A smart label whose score is at or over its threshold added
+      its label to `labels`. A smart label whose question went unanswered, even after the retry, is
+      left out, and the field is absent if the email couldn't be scored at all. Absent on sent mail and
+      where no smart labels apply. See [Smart labels](/smart-labels).
+
   MessageItem:
     properties:
       inbox_id: inboxes.InboxId
@@ -210,6 +220,9 @@ types:
       references: optional<MessageReferences>
       headers: optional<MessageHeaders>
       authentication_results: optional<MessageAuthenticationResults>
+      smart_label_scores:
+        type: optional<MessageSmartLabelScores>
+        availability: beta
       agent_armor:
         type: optional<agentArmor.AgentArmorResult>
         availability: beta
@@ -249,6 +262,9 @@ types:
       references: optional<MessageReferences>
       headers: optional<MessageHeaders>
       authentication_results: optional<MessageAuthenticationResults>
+      smart_label_scores:
+        type: optional<MessageSmartLabelScores>
+        availability: beta
       agent_armor:
         type: optional<agentArmor.AgentArmorResult>
         availability: beta

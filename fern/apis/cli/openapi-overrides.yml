@@ -1209,6 +1209,51 @@ paths:
       - inboxes
       - forwarding
       x-fern-sdk-method-name: delete
+  /v0/smart-labels:
+    get:
+      x-fern-sdk-group-name:
+      - smartLabels
+      x-fern-sdk-method-name: get
+    put:
+      x-fern-sdk-group-name:
+      - smartLabels
+      x-fern-sdk-method-name: update
+    delete:
+      x-fern-sdk-group-name:
+      - smartLabels
+      x-fern-sdk-method-name: delete
+  /v0/pods/{pod_id}/smart-labels:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - smartLabels
+      x-fern-sdk-method-name: get
+    put:
+      x-fern-sdk-group-name:
+      - pods
+      - smartLabels
+      x-fern-sdk-method-name: update
+    delete:
+      x-fern-sdk-group-name:
+      - pods
+      - smartLabels
+      x-fern-sdk-method-name: delete
+  /v0/inboxes/{inbox_id}/smart-labels:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - smartLabels
+      x-fern-sdk-method-name: get
+    put:
+      x-fern-sdk-group-name:
+      - inboxes
+      - smartLabels
+      x-fern-sdk-method-name: update
+    delete:
+      x-fern-sdk-group-name:
+      - inboxes
+      - smartLabels
+      x-fern-sdk-method-name: delete
   /v0/credentials:
     get:
       x-fern-sdk-group-name:

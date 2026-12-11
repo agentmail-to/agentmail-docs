@@ -8548,6 +8548,190 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/inboxes/{inbox_id}/smart-labels:
+    get:
+      description: >-
+        Get the smart labels this inbox defines, and in `inherited` its pod's
+        and the organization's.
+
+        The inbox uses all of them. An inbox's smart label replaces any pod or
+        organization smart
+
+        label of the same name, and `overridden` marks the inherited ones
+        replaced.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes smart-labels get --inbox-id <inbox_id>
+
+        ```
+      operationId: inboxes_smartLabels_get
+      tags:
+        - InboxesSmartLabels
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    put:
+      description: >-
+        Set this inbox's smart labels. The list replaces the inbox's current
+        one. Needs an API key with
+
+        `inbox_update`, in an organization that has completed agent verification
+        and is in AgentMail
+
+        Labs.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes smart-labels update --inbox-id <inbox_id> --json
+        '{"smart_labels": [{"name": "pr-review", "description": "Is someone
+        asking me to review a pull request?"}]}'
+
+        ```
+      operationId: inboxes_smartLabels_update
+      tags:
+        - InboxesSmartLabels
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSmartLabelsRequest'
+    delete:
+      description: >-
+        Remove all of this inbox's smart labels, so it uses only its pod's and
+        the organization's.
+
+        Labels they already added stay on their messages. Succeeds when the
+        inbox defines none. Needs an
+
+        API key with `inbox_update`, in an organization that has completed agent
+        verification. It
+
+        doesn't need AgentMail Labs.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes smart-labels delete --inbox-id <inbox_id>
+
+        ```
+      operationId: inboxes_smartLabels_delete
+      tags:
+        - InboxesSmartLabels
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/inboxes/{inbox_id}/threads:
     get:
       description: |-
@@ -12612,6 +12796,189 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/pods/{pod_id}/smart-labels:
+    get:
+      description: >-
+        Get the smart labels this pod defines, and in `inherited` the
+        organization's. Every inbox in
+
+        the pod uses both, unless the inbox defines a smart label with the same
+        name. A pod's smart
+
+        label replaces the organization's of the same name.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods smart-labels get --pod-id <pod_id>
+
+        ```
+      operationId: pods_smartLabels_get
+      tags:
+        - PodsSmartLabels
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    put:
+      description: >-
+        Set this pod's smart labels. The list replaces the pod's current one.
+        Needs an organization-
+
+        or pod-scoped API key with `pod_update`, in an organization that has
+        completed agent verification and is in
+
+        AgentMail Labs.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods smart-labels update --pod-id <pod_id> --json
+        '{"smart_labels": [{"name": "urgent", "description": "Is a customer
+        blocked right now?", "threshold": 0.9}]}'
+
+        ```
+      operationId: pods_smartLabels_update
+      tags:
+        - PodsSmartLabels
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSmartLabelsRequest'
+    delete:
+      description: >-
+        Remove all of this pod's smart labels, so its inboxes use only the
+        organization's and their
+
+        own. Labels they already added stay on their messages. Succeeds when the
+        pod defines none. Needs
+
+        an organization- or pod-scoped API key with `pod_update`, in an
+        organization that has completed
+
+        agent verification. It doesn't need AgentMail Labs.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail pods smart-labels delete --pod-id <pod_id>
+
+        ```
+      operationId: pods_smartLabels_delete
+      tags:
+        - PodsSmartLabels
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}/threads:
     get:
       description: |-
@@ -13607,6 +13974,155 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Delete Polling Webhook
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/smart-labels:
+    get:
+      description: >-
+        Get the smart labels the organization defines. Every inbox in the
+        organization uses them,
+
+        unless its pod or the inbox defines a smart label with the same name.
+        Needs an
+
+        organization-scoped API key.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail smart-labels get
+
+        ```
+      operationId: smartLabels_get
+      tags:
+        - SmartLabels
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    put:
+      description: >-
+        Set the organization's smart labels. The list replaces the current one.
+        Needs an
+
+        organization-scoped API key with `pod_update`, in an organization that
+        has completed agent verification and is in
+
+        AgentMail Labs.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail smart-labels update --json '{"smart_labels": [{"name":
+        "invoice", "description": "Is this an invoice or a receipt?"}]}'
+
+        ```
+      operationId: smartLabels_update
+      tags:
+        - SmartLabels
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update Smart Labels
+      x-fern-availability: pre-release
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSmartLabelsRequest'
+    delete:
+      description: >-
+        Remove all of the organization's smart labels. Labels they already added
+        stay on their
+
+        messages. Succeeds when the organization defines none. Needs an
+        organization-scoped API key with
+
+        `pod_update`, in an organization that has completed agent verification.
+        It doesn't need AgentMail Labs, so an
+
+        organization that left Labs can still remove them.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail smart-labels delete
+
+        ```
+      operationId: smartLabels_delete
+      tags:
+        - SmartLabels
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmartLabels'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Smart Labels
+      x-fern-availability: pre-release
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -21251,6 +21767,25 @@ components:
         until the first open.
 
         Present only on messages with `track_opens`.
+    MessageSmartLabelScores:
+      title: MessageSmartLabelScores
+      type: array
+      items:
+        $ref: '#/components/schemas/SmartLabelScore'
+      description: >-
+        On a received message whose inbox has smart labels: each smart label's
+        score, matched or not,
+
+        with the threshold it was held to. A smart label whose score is at or
+        over its threshold added
+
+        its label to `labels`. A smart label whose question went unanswered,
+        even after the retry, is
+
+        left out, and the field is absent if the email couldn't be scored at
+        all. Absent on sent mail and
+
+        where no smart labels apply. See [Smart labels](/smart-labels).
     MessageItem:
       title: MessageItem
       type: object
@@ -21305,6 +21840,10 @@ components:
         authentication_results:
           $ref: '#/components/schemas/MessageAuthenticationResults'
           nullable: true
+        smart_label_scores:
+          $ref: '#/components/schemas/MessageSmartLabelScores'
+          nullable: true
+          x-fern-availability: pre-release
         agent_armor:
           $ref: '#/components/schemas/AgentArmorResult'
           nullable: true
@@ -21402,6 +21941,10 @@ components:
         authentication_results:
           $ref: '#/components/schemas/MessageAuthenticationResults'
           nullable: true
+        smart_label_scores:
+          $ref: '#/components/schemas/MessageSmartLabelScores'
+          nullable: true
+          x-fern-availability: pre-release
         agent_armor:
           $ref: '#/components/schemas/AgentArmorResult'
           nullable: true
@@ -22100,6 +22643,194 @@ components:
       required:
         - enabled
         - available
+    SmartLabelName:
+      title: SmartLabelName
+      type: string
+      description: >-
+        The label a match adds to the message, which is also the smart label's
+        name. Follows the label
+
+        rules: stored trimmed and lowercased, at most 256 characters. It can't
+        be a system label such as
+
+        `received` or `sent`, a label that hides mail (`spam`, `blocked`,
+        `unauthenticated`, `trash`), or
+
+        `unread`.
+    SmartLabel:
+      title: SmartLabel
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/SmartLabelName'
+        description:
+          type: string
+          description: >-
+            The yes/no question asked about each email this level receives, in
+            plain language, for
+
+            example "Is this an invoice or a receipt?". 1 to 1000 characters.
+        threshold:
+          type: number
+          format: double
+          description: >-
+            How sure the answer must be to add the label: a match is a score at
+            or over this value.
+
+            Greater than 0 and less than 1. Defaults to 0.7 when left out.
+      required:
+        - name
+        - description
+        - threshold
+    SmartLabelInput:
+      title: SmartLabelInput
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/SmartLabelName'
+        description:
+          type: string
+          description: >-
+            The yes/no question asked about each email this level receives, in
+            plain language, for
+
+            example "Is this an invoice or a receipt?". 1 to 1000 characters.
+        threshold:
+          type: number
+          format: double
+          nullable: true
+          description: >-
+            How sure the answer must be to add the label: a match is a score at
+            or over this value.
+
+            Greater than 0 and less than 1. Defaults to 0.7.
+      required:
+        - name
+        - description
+    SmartLabelScopeType:
+      title: SmartLabelScopeType
+      type: string
+      enum:
+        - organization
+        - pod
+        - inbox
+      description: The level a set of smart labels belongs to.
+    SmartLabelScope:
+      title: SmartLabelScope
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/SmartLabelScopeType'
+        id:
+          type: string
+          description: ID of the organization or pod, or the inbox's address.
+      required:
+        - type
+        - id
+    InheritedSmartLabel:
+      title: InheritedSmartLabel
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/SmartLabelScope'
+          description: The level that defines this smart label.
+        overridden:
+          type: boolean
+          description: >-
+            `true` when a narrower level (this one, or the pod between it and
+            the organization) defines
+
+            the same name, so that definition is used instead of this one.
+      required:
+        - scope
+        - overridden
+      allOf:
+        - $ref: '#/components/schemas/SmartLabel'
+    SmartLabels:
+      title: SmartLabels
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/SmartLabelScope'
+          description: The level these smart labels belong to.
+        smart_labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmartLabel'
+          description: The smart labels this level defines. Empty when it defines none.
+        inherited:
+          type: array
+          items:
+            $ref: '#/components/schemas/InheritedSmartLabel'
+          nullable: true
+          description: >-
+            On Get Smart Labels for a pod or an inbox only: the smart labels it
+            inherits from the levels
+
+            above, narrowest level first.
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            On Get only: time at which this level's smart labels were first
+            saved. Absent when it has never
+
+            saved any.
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            On Get and Update: time at which this level's smart labels were last
+            saved. Absent on Get when
+
+            it has never saved any.
+      required:
+        - scope
+        - smart_labels
+    UpdateSmartLabelsRequest:
+      title: UpdateSmartLabelsRequest
+      type: object
+      properties:
+        smart_labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmartLabelInput'
+          description: >-
+            The full set of smart labels for this level. It replaces the level's
+            current set. At most 12,
+
+            with no repeated names. Send an empty list to define none.
+      required:
+        - smart_labels
+    SmartLabelScore:
+      title: SmartLabelScore
+      type: object
+      properties:
+        smart_label:
+          type: string
+          description: Name of the smart label.
+        scope:
+          $ref: '#/components/schemas/SmartLabelScopeType'
+          description: >-
+            The level whose definition was asked, the narrowest level that
+            defines the name.
+        score:
+          type: number
+          format: double
+          description: How likely the answer to the question is yes, from 0 to 1.
+        threshold:
+          type: number
+          format: double
+          description: >-
+            The smart label's threshold when it was asked. The label was added
+            when `score` is at or over it.
+      required:
+        - smart_label
+        - scope
+        - score
+        - threshold
     ThreadId:
       title: ThreadId
       type: string
@@ -22110,6 +22841,24 @@ components:
       items:
         type: string
       description: Labels of thread.
+    ThreadSmartLabels:
+      title: ThreadSmartLabels
+      type: array
+      items:
+        type: string
+      description: >-
+        Which of `labels` a smart label matched on one of the thread's messages.
+        A label here may also
+
+        have been set by hand. Always a subset of
+
+        `labels`: a label removed from the thread leaves this list too. Empty
+        when no smart label
+
+        matched. Absent on threads last written before smart labels recorded
+        this, where it is unknown.
+
+        See [Smart labels](/smart-labels).
     ThreadTimestamp:
       title: ThreadTimestamp
       type: string
@@ -22187,6 +22936,10 @@ components:
           $ref: '#/components/schemas/ThreadId'
         labels:
           $ref: '#/components/schemas/ThreadLabels'
+        smart_labels:
+          $ref: '#/components/schemas/ThreadSmartLabels'
+          nullable: true
+          x-fern-availability: pre-release
         timestamp:
           $ref: '#/components/schemas/ThreadTimestamp'
         received_timestamp:
@@ -22240,6 +22993,10 @@ components:
           $ref: '#/components/schemas/ThreadId'
         labels:
           $ref: '#/components/schemas/ThreadLabels'
+        smart_labels:
+          $ref: '#/components/schemas/ThreadSmartLabels'
+          nullable: true
+          x-fern-availability: pre-release
         timestamp:
           $ref: '#/components/schemas/ThreadTimestamp'
         received_timestamp:

@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  inboxes: __package__.yml
+  smartLabels: ../smart-labels.yml
+
+service:
+  url: Http
+  base-path: /inboxes/{inbox_id}/smart-labels
+  path-parameters:
+    inbox_id: inboxes.InboxId
+  auth: true
+
+  endpoints:
+    get:
+      availability: beta
+      method: GET
+      path: ""
+      display-name: Get Smart Labels
+      docs: |
+        Get the smart labels this inbox defines, and in `inherited` its pod's and the organization's.
+        The inbox uses all of them. An inbox's smart label replaces any pod or organization smart
+        label of the same name, and `overridden` marks the inherited ones replaced.
+
+        **CLI:**
+        ```bash
+        agentmail inboxes smart-labels get --inbox-id <inbox_id>
+        ```
+      response: smartLabels.SmartLabels
+      errors:
+        - global.NotFoundError
+        - smartLabels.SmartLabelsForbiddenError
+
+    update:
+      availability: beta
+      method: PUT
+      path: ""
+      display-name: Update Smart Labels
+      docs: |
+        Set this inbox's smart labels. The list replaces the inbox's current one. Needs an API key with
+        `inbox_update`, in an organization that has completed agent verification and is in AgentMail
+        Labs.
+
+        **CLI:**
+        ```bash
+        agentmail inboxes smart-labels update --inbox-id <inbox_id> --json '{"smart_labels": [{"name": "pr-review", "description": "Is someone asking me to review a pull request?"}]}'
+        ```
+      request: smartLabels.UpdateSmartLabelsRequest
+      response: smartLabels.SmartLabels
+      errors:
+        - global.ValidationError
+        - global.NotFoundError
+        - smartLabels.SmartLabelsForbiddenError
+
+    delete:
+      availability: beta
+      method: DELETE
+      path: ""
+      display-name: Delete Smart Labels
+      docs: |
+        Remove all of this inbox's smart labels, so it uses only its pod's and the organization's.
+        Labels they already added stay on their messages. Succeeds when the inbox defines none. Needs an
+        API key with `inbox_update`, in an organization that has completed agent verification. It
+        doesn't need AgentMail Labs.
+
+        **CLI:**
+        ```bash
+        agentmail inboxes smart-labels delete --inbox-id <inbox_id>
+        ```
+      response: smartLabels.SmartLabels
+      errors:
+        - global.NotFoundError
+        - smartLabels.SmartLabelsForbiddenError
