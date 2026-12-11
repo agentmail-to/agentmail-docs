@@ -27,7 +27,8 @@ UNDOCUMENTED = {"owner_profile", "owner_email"}
 # doesn't list them.
 UNRELEASED = {"file_read", "file_create", "file_update", "file_delete", "audit_log_read"}
 
-# Agent Vault's permissions: in ApiKeyPermissions, so the SDKs can set them, but not yet on the permissions page.
+# Agent Vault's and Browsers' permissions: in ApiKeyPermissions, so the SDKs can set them, but not yet on the
+# permissions page.
 REFERENCE_ONLY = {
     "credential_read",
     "credential_create",
@@ -35,11 +36,10 @@ REFERENCE_ONLY = {
     "credential_delete",
     "credential_retrieve",
     "credential_use",
+    "browser_read",
+    "browser_create",
+    "browser_update",
 }
-
-# Browsers' permissions. Browsers has no reference or guide yet, so neither ApiKeyPermissions nor the
-# permissions page lists them.
-NOT_YET_PUBLIC = {"browser_read", "browser_create", "browser_update"}
 
 
 def gh(*args):
@@ -104,7 +104,7 @@ def validate(manifest):
         names = manifest.get(key)
         if not isinstance(names, list) or not names or not set(names) <= set(permissions):
             raise ValueError(f"manifest {key} must be a non-empty subset of permissions")
-    for name, names in (("UNDOCUMENTED", UNDOCUMENTED), ("UNRELEASED", UNRELEASED), ("NOT_YET_PUBLIC", NOT_YET_PUBLIC)):
+    for name, names in (("UNDOCUMENTED", UNDOCUMENTED), ("UNRELEASED", UNRELEASED), ("REFERENCE_ONLY", REFERENCE_ONLY)):
         stale = names - set(permissions)
         if stale:
             raise ValueError(f"{name} names permissions the API no longer has: {', '.join(sorted(stale))}")
@@ -135,7 +135,7 @@ def opt_in_notes(block):
 def doc_lists(manifest):
     definition = DEFINITION.read_text(encoding="utf-8")
     page = PAGE.read_text(encoding="utf-8")
-    documented = set(manifest["permissions"]) - UNDOCUMENTED - UNRELEASED - REFERENCE_ONLY - NOT_YET_PUBLIC
+    documented = set(manifest["permissions"]) - UNDOCUMENTED - UNRELEASED - REFERENCE_ONLY
     opt_in = set(manifest["opt_in"])
     full_access = documented - opt_in
     reads = {p for p in full_access if p.endswith("_read")}
@@ -180,7 +180,7 @@ def doc_lists(manifest):
             f"{page_name} Agent verification list",
             "verification-gated permissions",
             set(re.findall(r"`([a-z_]+)`", "\n".join(re.findall(r"^- .*$", verification, re.M)))),
-            set(manifest["verification_gated"]) - UNRELEASED - REFERENCE_ONLY - NOT_YET_PUBLIC,
+            set(manifest["verification_gated"]) - UNRELEASED - REFERENCE_ONLY,
         ),
     ]
     for key, example, rule, expected in (

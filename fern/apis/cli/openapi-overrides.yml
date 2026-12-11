@@ -1443,3 +1443,65 @@ paths:
       - pods
       - auditLogs
       x-fern-sdk-method-name: list
+  /v0/browsers:
+    get:
+      x-fern-sdk-group-name:
+      - browsers
+      x-fern-sdk-method-name: list
+    post:
+      x-fern-sdk-group-name:
+      - browsers
+      x-fern-sdk-method-name: create
+  /v0/browsers/{browser_id}:
+    get:
+      x-fern-sdk-group-name:
+      - browsers
+      x-fern-sdk-method-name: get
+    patch:
+      x-fern-sdk-group-name:
+      - browsers
+      x-fern-sdk-method-name: update
+  /v0/inboxes/{inbox_id}/browsers:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - browsers
+      x-fern-sdk-method-name: list
+    post:
+      x-fern-sdk-group-name:
+      - inboxes
+      - browsers
+      x-fern-sdk-method-name: create
+  /v0/inboxes/{inbox_id}/browsers/{browser_id}:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - browsers
+      x-fern-sdk-method-name: get
+    patch:
+      x-fern-sdk-group-name:
+      - inboxes
+      - browsers
+      x-fern-sdk-method-name: update
+  /v0/pods/{pod_id}/browsers:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - browsers
+      x-fern-sdk-method-name: list
+    post:
+      x-fern-sdk-group-name:
+      - pods
+      - browsers
+      x-fern-sdk-method-name: create
+  /v0/pods/{pod_id}/browsers/{browser_id}:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - browsers
+      x-fern-sdk-method-name: get
+    patch:
+      x-fern-sdk-group-name:
+      - pods
+      - browsers
+      x-fern-sdk-method-name: update
