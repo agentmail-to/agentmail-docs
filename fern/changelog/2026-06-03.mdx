@@ -49,13 +49,13 @@ for thread in results.threads:
 
 # scope a search to one inbox's messages
 inbox_results = client.inboxes.messages.search(
-    inbox_id="support@agentmail.to",
+    inbox_id="support@example.com",
     q="refund requested",
 )
 
 # or just filter a list by subject, no relevance ranking
 filtered = client.inboxes.messages.list(
-    inbox_id="support@agentmail.to",
+    inbox_id="support@example.com",
     subject=["invoice"],
 )
 ```
@@ -75,12 +75,12 @@ for (const thread of results.threads) {
 }
 
 // scope a search to one inbox's messages
-const inboxResults = await client.inboxes.messages.search("support@agentmail.to", {
+const inboxResults = await client.inboxes.messages.search("support@example.com", {
   q: "refund requested",
 });
 
 // or just filter a list by subject, no relevance ranking
-const filtered = await client.inboxes.messages.list("support@agentmail.to", {
+const filtered = await client.inboxes.messages.list("support@example.com", {
   subject: ["invoice"],
 });
 ```

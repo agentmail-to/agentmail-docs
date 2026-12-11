@@ -50,7 +50,7 @@ for point in usage["storage_bytes"]:
     print(point.timestamp, point.value)
 
 # usage for a single inbox (storage, messages, threads)
-inbox_usage = client.inboxes.metrics.query_usage(inbox_id="support@agentmail.to")
+inbox_usage = client.inboxes.metrics.query_usage(inbox_id="support@example.com")
 
 # event counts now live at /metrics/events
 events = client.metrics.query_events(
@@ -76,7 +76,7 @@ for (const point of usage["storage_bytes"] ?? []) {
 }
 
 // usage for a single inbox (storage, messages, threads)
-const inboxUsage = await client.inboxes.metrics.queryUsage("support@agentmail.to");
+const inboxUsage = await client.inboxes.metrics.queryUsage("support@example.com");
 
 // event counts now live at /metrics/events
 const events = await client.metrics.queryEvents({
