@@ -1799,9 +1799,6 @@ paths:
         - BearerAuth: []
   /v0/browsers:
     get:
-      description: >-
-        Lists the organization's browsers, of every status unless `status` names
-        some. Requires `browser_read`.
       operationId: browsers_list
       tags:
         - Browsers
@@ -1826,9 +1823,6 @@ paths:
             nullable: true
         - name: status
           in: query
-          description: >-
-            Only browsers with these statuses. Repeat it, or separate statuses
-            with commas.
           required: false
           schema:
             type: array
@@ -1863,14 +1857,6 @@ paths:
       security:
         - BearerAuth: []
     post:
-      description: >-
-        Starts a cloud browser and returns the URL to drive it. Requires
-        `browser_create`. The browser runs until it
-
-        is stopped or reaches `expires_at`, and counts against the plan's limits
-        on browsers at once and on browser
-
-        time and traffic every 30 days.
       operationId: browsers_create
       tags:
         - Browsers
@@ -1922,14 +1908,6 @@ paths:
               $ref: '#/components/schemas/CreateBrowserRequest'
   /v0/browsers/{browser_id}:
     get:
-      description: >-
-        Gets a browser, with `cdp_url` while it is active. Requires
-        `browser_read`. For an active browser it also
-
-        requires `browser_create` and every permission the browser's own key
-        holds, since whoever drives the browser
-
-        can use its key.
       operationId: browsers_get
       tags:
         - Browsers
@@ -1967,11 +1945,6 @@ paths:
       security:
         - BearerAuth: []
     patch:
-      description: >-
-        Stops a browser. Requires `browser_update`. Its record stays, with
-        `status` `stopped`. Stopping a browser
-
-        that is already stopped or expired changes nothing.
       operationId: browsers_update
       tags:
         - Browsers
@@ -3705,9 +3678,6 @@ paths:
             nullable: true
         - name: status
           in: query
-          description: >-
-            Only browsers with these statuses. Repeat it, or separate statuses
-            with commas.
           required: false
           schema:
             type: array
@@ -11000,9 +10970,6 @@ paths:
             nullable: true
         - name: status
           in: query
-          description: >-
-            Only browsers with these statuses. Repeat it, or separate statuses
-            with commas.
           required: false
           schema:
             type: array
@@ -16783,17 +16750,12 @@ components:
         browser_read:
           type: boolean
           nullable: true
-          description: >-
-            List and get browsers. Getting an active browser, with the URL that
-            drives it, also needs `browser_create`.
         browser_create:
           type: boolean
           nullable: true
-          description: Create browsers.
         browser_update:
           type: boolean
           nullable: true
-          description: Stop browsers.
     BearerApiKey:
       title: BearerApiKey
       type: object
@@ -17595,7 +17557,6 @@ components:
     BrowserId:
       title: BrowserId
       type: string
-      description: ID of the browser.
     BrowserStatus:
       title: BrowserStatus
       type: string
@@ -17604,58 +17565,23 @@ components:
         - active
         - stopped
         - expired
-      description: >-
-        `starting` while it is being created. `active` from then until it is
-        stopped or reaches `expires_at`.
-
-        `stopped` once stopped, and `expired` once it reached `expires_at`
-        without being stopped. A browser can't be
-
-        restarted, so `stopped` and `expired` are final.
     BrowserDurationMinutes:
       title: BrowserDurationMinutes
       type: integer
       minimum: 1
       maximum: 60
-      description: >-
-        How long the browser runs, in minutes, from 1 to 60. Defaults to 15. It
-        can't be extended: create another
-
-        browser to run longer.
     BrowserStealth:
       title: BrowserStealth
       type: boolean
-      description: >-
-        A random realistic device instead of the same resizable 1920×1080 one
-        every time. A stealth browser's screen
-
-        size varies and can't be resized. Defaults to false.
     BrowserProxy:
       title: BrowserProxy
       type: boolean
-      description: >-
-        Sends the browser's traffic out through a US residential IP instead of
-        AWS addresses. Proxy traffic counts
-
-        toward the plan's proxy traffic as well as its browser traffic. Defaults
-        to false.
     BrowserCdpUrl:
       title: BrowserCdpUrl
       type: string
-      description: >-
-        WebSocket URL to drive the browser over the Chrome DevTools Protocol, as
-        with Playwright's `connectOverCDP` or
-
-        Puppeteer's `connect`. Treat it as a secret: anyone who has it can drive
-        the browser until it ends.
     BrowserExtensionUrl:
       title: BrowserExtensionUrl
       type: string
-      description: >-
-        Page of the AgentMail extension inside the browser, where an agent
-        driving it uses the vault with the
-
-        browser's API key. Present beside `cdp_url` when the browser has a key.
     BrowserItem:
       title: BrowserItem
       type: object
@@ -17667,45 +17593,30 @@ components:
         pod_id:
           type: string
           nullable: true
-          description: >-
-            ID of the pod the browser belongs to, when it was created in a pod
-            or an inbox.
         inbox_id:
           type: string
           nullable: true
-          description: ID of the inbox the browser belongs to, when it was created in one.
         api_key_id:
           type: string
           nullable: true
-          description: >-
-            ID of the browser's own API key, which its extension holds. It
-            expires with the browser. Delete it with
-
-            Delete API Key to end it sooner.
         status:
           $ref: '#/components/schemas/BrowserStatus'
         stealth:
           type: boolean
           nullable: true
-          description: Present and true when the browser was created with `stealth`.
         proxy:
           type: boolean
           nullable: true
-          description: Present and true when the browser was created with `proxy`.
         created_at:
           type: string
           format: date-time
         expires_at:
           type: string
           format: date-time
-          description: When the browser ends if it isn't stopped first.
         stopped_at:
           type: string
           format: date-time
           nullable: true
-          description: >-
-            When the browser was stopped. Present only when `status` is
-            `stopped`.
       required:
         - browser_id
         - organization_id
@@ -17719,11 +17630,6 @@ components:
         cdp_url:
           $ref: '#/components/schemas/BrowserCdpUrl'
           nullable: true
-          description: >-
-            Always present on Create Browser. On Get Browser, present only for
-            an `active` browser, and absent if the
-
-            browser has already ended on its own.
         extension_url:
           $ref: '#/components/schemas/BrowserExtensionUrl'
           nullable: true
@@ -17745,9 +17651,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BrowserItem'
-          description: >-
-            Newest first unless `ascending` is set. A list has no URLs; get an
-            active browser for one.
       required:
         - count
         - browsers
@@ -17769,9 +17672,6 @@ components:
       type: string
       enum:
         - stopped
-      description: >-
-        `stopped` stops the browser. Stopping is the only change a browser
-        takes.
     UpdateBrowserRequest:
       title: UpdateBrowserRequest
       type: object
