@@ -316,6 +316,15 @@ types:
         type: optional<boolean>
       credential_use:
         type: optional<boolean>
+      browser_read:
+        type: optional<boolean>
+        docs: List and get browsers. Getting an active browser, with the URL that drives it, also needs `browser_create`.
+      browser_create:
+        type: optional<boolean>
+        docs: Create browsers.
+      browser_update:
+        type: optional<boolean>
+        docs: Stop browsers.
 
   BearerApiKey:
     docs: An API key presented as a bearer token in the `Authorization` header.

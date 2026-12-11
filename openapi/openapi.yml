@@ -1797,6 +1797,235 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/browsers:
+    get:
+      description: >-
+        Lists the organization's browsers, of every status unless `status` names
+        some. Requires `browser_read`.
+      operationId: browsers_list
+      tags:
+        - Browsers
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Ascending'
+            nullable: true
+        - name: status
+          in: query
+          description: >-
+            Only browsers with these statuses. Repeat it, or separate statuses
+            with commas.
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/BrowserStatus'
+              nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListBrowsersResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List Browsers
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    post:
+      description: >-
+        Starts a cloud browser and returns the URL to drive it. Requires
+        `browser_create`. The browser runs until it
+
+        is stopped or reaches `expires_at`, and counts against the plan's limits
+        on browsers at once and on browser
+
+        time and traffic every 30 days.
+      operationId: browsers_create
+      tags:
+        - Browsers
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Browser'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBrowserRequest'
+  /v0/browsers/{browser_id}:
+    get:
+      description: >-
+        Gets a browser, with `cdp_url` while it is active. Requires
+        `browser_read`. For an active browser it also
+
+        requires `browser_create` and every permission the browser's own key
+        holds, since whoever drives the browser
+
+        can use its key.
+      operationId: browsers_get
+      tags:
+        - Browsers
+      parameters:
+        - name: browser_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BrowserId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Browser'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    patch:
+      description: >-
+        Stops a browser. Requires `browser_update`. Its record stays, with
+        `status` `stopped`. Stopping a browser
+
+        that is already stopped or expired changes nothing.
+      operationId: browsers_update
+      tags:
+        - Browsers
+      parameters:
+        - name: browser_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BrowserId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserItem'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Stop Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBrowserRequest'
   /v0/credentials:
     get:
       operationId: credentials_list
@@ -3445,6 +3674,237 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/inboxes/{inbox_id}/browsers:
+    get:
+      operationId: inboxes_browsers_list
+      tags:
+        - InboxesBrowsers
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Ascending'
+            nullable: true
+        - name: status
+          in: query
+          description: >-
+            Only browsers with these statuses. Repeat it, or separate statuses
+            with commas.
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/BrowserStatus'
+              nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListBrowsersResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List Inbox Browsers
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    post:
+      operationId: inboxes_browsers_create
+      tags:
+        - InboxesBrowsers
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Browser'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Inbox Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBrowserRequest'
+  /v0/inboxes/{inbox_id}/browsers/{browser_id}:
+    get:
+      operationId: inboxes_browsers_get
+      tags:
+        - InboxesBrowsers
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: browser_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BrowserId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Browser'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Inbox Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    patch:
+      operationId: inboxes_browsers_update
+      tags:
+        - InboxesBrowsers
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: browser_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BrowserId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserItem'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Stop Inbox Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBrowserRequest'
   /v0/inboxes/{inbox_id}/calendar:
     get:
       description: >-
@@ -10509,6 +10969,237 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/pods/{pod_id}/browsers:
+    get:
+      operationId: pods_browsers_list
+      tags:
+        - PodsBrowsers
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: ascending
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Ascending'
+            nullable: true
+        - name: status
+          in: query
+          description: >-
+            Only browsers with these statuses. Repeat it, or separate statuses
+            with commas.
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/BrowserStatus'
+              nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListBrowsersResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List Pod Browsers
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    post:
+      operationId: pods_browsers_create
+      tags:
+        - PodsBrowsers
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Browser'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Pod Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBrowserRequest'
+  /v0/pods/{pod_id}/browsers/{browser_id}:
+    get:
+      operationId: pods_browsers_get
+      tags:
+        - PodsBrowsers
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: browser_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BrowserId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Browser'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Get Pod Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+    patch:
+      operationId: pods_browsers_update
+      tags:
+        - PodsBrowsers
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: browser_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BrowserId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrowserItem'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Stop Pod Browser
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBrowserRequest'
   /v0/pods/{pod_id}/credentials:
     get:
       operationId: pods_credentials_list
@@ -16089,6 +16780,20 @@ components:
         credential_use:
           type: boolean
           nullable: true
+        browser_read:
+          type: boolean
+          nullable: true
+          description: >-
+            List and get browsers. Getting an active browser, with the URL that
+            drives it, also needs `browser_create`.
+        browser_create:
+          type: boolean
+          nullable: true
+          description: Create browsers.
+        browser_update:
+          type: boolean
+          nullable: true
+          description: Stop browsers.
     BearerApiKey:
       title: BearerApiKey
       type: object
@@ -16887,6 +17592,188 @@ components:
         - scope_type
         - scope_id
         - organization_id
+    BrowserId:
+      title: BrowserId
+      type: string
+      description: ID of the browser.
+    BrowserStatus:
+      title: BrowserStatus
+      type: string
+      enum:
+        - starting
+        - active
+        - stopped
+        - expired
+      description: >-
+        `starting` while it is being created. `active` from then until it is
+        stopped or reaches `expires_at`.
+
+        `stopped` once stopped, and `expired` once it reached `expires_at`
+        without being stopped. A browser can't be
+
+        restarted, so `stopped` and `expired` are final.
+    BrowserDurationMinutes:
+      title: BrowserDurationMinutes
+      type: integer
+      minimum: 1
+      maximum: 60
+      description: >-
+        How long the browser runs, in minutes, from 1 to 60. Defaults to 15. It
+        can't be extended: create another
+
+        browser to run longer.
+    BrowserStealth:
+      title: BrowserStealth
+      type: boolean
+      description: >-
+        A random realistic device instead of the same resizable 1920×1080 one
+        every time. A stealth browser's screen
+
+        size varies and can't be resized. Defaults to false.
+    BrowserProxy:
+      title: BrowserProxy
+      type: boolean
+      description: >-
+        Sends the browser's traffic out through a US residential IP instead of
+        AWS addresses. Proxy traffic counts
+
+        toward the plan's proxy traffic as well as its browser traffic. Defaults
+        to false.
+    BrowserCdpUrl:
+      title: BrowserCdpUrl
+      type: string
+      description: >-
+        WebSocket URL to drive the browser over the Chrome DevTools Protocol, as
+        with Playwright's `connectOverCDP` or
+
+        Puppeteer's `connect`. Treat it as a secret: anyone who has it can drive
+        the browser until it ends.
+    BrowserExtensionUrl:
+      title: BrowserExtensionUrl
+      type: string
+      description: >-
+        Page of the AgentMail extension inside the browser, where an agent
+        driving it uses the vault with the
+
+        browser's API key. Present beside `cdp_url` when the browser has a key.
+    BrowserItem:
+      title: BrowserItem
+      type: object
+      properties:
+        browser_id:
+          $ref: '#/components/schemas/BrowserId'
+        organization_id:
+          $ref: '#/components/schemas/OrganizationId'
+        pod_id:
+          type: string
+          nullable: true
+          description: >-
+            ID of the pod the browser belongs to, when it was created in a pod
+            or an inbox.
+        inbox_id:
+          type: string
+          nullable: true
+          description: ID of the inbox the browser belongs to, when it was created in one.
+        api_key_id:
+          type: string
+          nullable: true
+          description: >-
+            ID of the browser's own API key, which its extension holds. It
+            expires with the browser. Delete it with
+
+            Delete API Key to end it sooner.
+        status:
+          $ref: '#/components/schemas/BrowserStatus'
+        stealth:
+          type: boolean
+          nullable: true
+          description: Present and true when the browser was created with `stealth`.
+        proxy:
+          type: boolean
+          nullable: true
+          description: Present and true when the browser was created with `proxy`.
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          description: When the browser ends if it isn't stopped first.
+        stopped_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When the browser was stopped. Present only when `status` is
+            `stopped`.
+      required:
+        - browser_id
+        - organization_id
+        - status
+        - created_at
+        - expires_at
+    Browser:
+      title: Browser
+      type: object
+      properties:
+        cdp_url:
+          $ref: '#/components/schemas/BrowserCdpUrl'
+          nullable: true
+          description: >-
+            Always present on Create Browser. On Get Browser, present only for
+            an `active` browser, and absent if the
+
+            browser has already ended on its own.
+        extension_url:
+          $ref: '#/components/schemas/BrowserExtensionUrl'
+          nullable: true
+      allOf:
+        - $ref: '#/components/schemas/BrowserItem'
+    ListBrowsersResponse:
+      title: ListBrowsersResponse
+      type: object
+      properties:
+        count:
+          $ref: '#/components/schemas/Count'
+        limit:
+          $ref: '#/components/schemas/Limit'
+          nullable: true
+        next_page_token:
+          $ref: '#/components/schemas/PageToken'
+          nullable: true
+        browsers:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrowserItem'
+          description: >-
+            Newest first unless `ascending` is set. A list has no URLs; get an
+            active browser for one.
+      required:
+        - count
+        - browsers
+    CreateBrowserRequest:
+      title: CreateBrowserRequest
+      type: object
+      properties:
+        duration_minutes:
+          $ref: '#/components/schemas/BrowserDurationMinutes'
+          nullable: true
+        stealth:
+          $ref: '#/components/schemas/BrowserStealth'
+          nullable: true
+        proxy:
+          $ref: '#/components/schemas/BrowserProxy'
+          nullable: true
+    UpdateBrowserRequest:
+      title: UpdateBrowserRequest
+      type: object
+      properties:
+        status:
+          type: string
+          const: stopped
+          description: Stops the browser. Stopping is the only change a browser takes.
+      required:
+        - status
     CalendarEventId:
       title: CalendarEventId
       type: string
