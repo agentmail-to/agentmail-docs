@@ -56,6 +56,54 @@ agentmail webhooks get --webhook-id ep_xxx
 Store your signing secret securely in environment variables. Never commit it to version control or expose it in client-side code.
 </Callout>
 
+## Rotating Your Signing Secret
+
+Rotate a webhook's secret to replace it with a new one. The webhook keeps its ID and its URL, and the response carries the new secret:
+
+<CodeBlocks>
+```python
+from agentmail import AgentMail
+
+client = AgentMail()
+
+# replace the signing secret and read the new one
+webhook = client.webhooks.rotate_secret(webhook_id="ep_xxx")
+print(f"New signing secret: {webhook.secret}")
+```
+```typescript
+import AgentMail from "agentmail";
+
+const client = new AgentMail();
+
+// replace the signing secret and read the new one
+const webhook = await client.webhooks.rotateSecret("ep_xxx");
+console.log(`New signing secret: ${webhook.secret}`);
+```
+</CodeBlocks>
+
+By default the previous secret stays valid for 24 hours. During that time each delivery is signed with both secrets, so your server keeps verifying requests while you deploy the new one. After that only the new secret verifies.
+
+To choose how long the previous secret stays valid, set `grace_period_seconds` to a value from `0` to `604800` (7 days). `0` ends the previous secret at once:
+
+<CodeBlocks>
+```python
+# a leaked secret: end it with the rotation
+webhook = client.webhooks.rotate_secret(webhook_id="ep_xxx", grace_period_seconds=0)
+```
+```typescript
+// a leaked secret: end it with the rotation
+const webhook = await client.webhooks.rotateSecret("ep_xxx", { gracePeriodSeconds: 0 });
+```
+</CodeBlocks>
+
+<Callout intent="warning" title="A rotation does not revoke the previous secret unless you ask">
+If a secret has leaked, rotate with `grace_period_seconds` set to `0`. Without it, requests signed with the leaked secret keep verifying until the grace period is over. With it, your server rejects deliveries until it has the new secret, and AgentMail retries them.
+
+A grace period of `0` ends the secret you are replacing. A secret replaced by an earlier rotation keeps verifying until its own grace period ends, so a rotation cannot cut that one short.
+
+Each rotation creates another secret, so do not retry one that timed out: get the webhook to read its current secret instead.
+</Callout>
+
 ## Verification Headers
 
 Every webhook request from AgentMail includes three headers used for verification:

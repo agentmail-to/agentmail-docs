@@ -1,0 +1,72 @@
+---
+tags: ["webhooks", "enhancement", "sdk"]
+---
+
+## Summary
+
+Change where a webhook delivers, describe what it is for, and rotate its signing secret, all without deleting and recreating it. The webhook keeps its ID throughout, so tools that manage webhooks as configuration, such as Terraform, can update one in place while your server keeps verifying deliveries.
+
+### What's new?
+
+**New endpoints:**
+
+- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. The previous secret stays valid for a grace period, and each delivery in that time is signed with both. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); `0` ends the previous secret at once. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
+
+**Changes:**
+
+- **`url` on update:** `PATCH /v0/webhooks/{webhook_id}` accepts `url`. The webhook keeps its ID, its signing secret and its `enabled` state.
+- **`description`:** create and update accept a `description` of up to 256 characters, and get and list return it. Send an empty string on update to remove it.
+- **Permissions for a new URL:** changing `url` needs the same read permissions as re-enabling the webhook, one for every restricted event type it subscribes to.
+
+### Use cases
+
+- Move a webhook receiver to a new host without issuing a new signing secret.
+- Rotate signing secrets on a schedule, with a day for the new secret to reach every server that verifies deliveries.
+- Cut off a leaked signing secret at once by rotating with a grace period of `0`.
+- Label each webhook with the agent or system it feeds, so a list of webhooks explains itself.
+- Manage webhooks from Terraform or another configuration tool, which updates a webhook in place and keeps its ID.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# point the webhook at a new url and describe it; the id and secret stay
+client.webhooks.update(
+    "ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA",
+    url="https://hooks.example.com/agentmail",
+    description="Support agent: incoming mail",
+)
+
+# replace the signing secret; the old one verifies for 24 more hours
+webhook = client.webhooks.rotate_secret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA")
+print(webhook.secret)
+
+# a leaked secret: replace it and end the old one at once
+webhook = client.webhooks.rotate_secret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", grace_period_seconds=0)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// point the webhook at a new url and describe it; the id and secret stay
+await client.webhooks.update("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
+    url: "https://hooks.example.com/agentmail",
+    description: "Support agent: incoming mail",
+});
+
+// replace the signing secret; the old one verifies for 24 more hours
+const webhook = await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA");
+console.log(webhook.secret);
+
+// a leaked secret: replace it and end the old one at once
+await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", { gracePeriodSeconds: 0 });
+```
+</CodeBlocks>
+
+<Note>
+  See [Verifying Webhooks](https://docs.agentmail.to/webhook-verification) for how to rotate a signing secret without dropping deliveries, and how to end a leaked one at once.
+</Note>
