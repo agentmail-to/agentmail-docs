@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: __package__.yml
+
+types:
+  BrowserId:
+    type: string
+
+  BrowserStatus:
+    enum:
+      - starting
+      - active
+      - stopped
+      - expired
+
+  BrowserDurationMinutes:
+    type: integer
+    validation:
+      min: 1
+      max: 60
+
+  BrowserItem:
+    properties:
+      browser_id: BrowserId
+      organization_id: global.OrganizationId
+      pod_id: optional<string>
+      inbox_id: optional<string>
+      api_key_id: optional<string>
+      status: BrowserStatus
+      stealth: optional<boolean>
+      proxy: optional<boolean>
+      created_at: datetime
+      expires_at: datetime
+      stopped_at: optional<datetime>
+
+  Browser:
+    extends: BrowserItem
+    properties:
+      cdp_url: optional<string>
+      extension_url: optional<string>
+
+  ListBrowsersResponse:
+    properties:
+      count: global.Count
+      limit: optional<global.Limit>
+      next_page_token: optional<global.PageToken>
+      browsers: list<BrowserItem>
+
+  CreateBrowserRequest:
+    properties:
+      duration_minutes: optional<BrowserDurationMinutes>
+      stealth: optional<boolean>
+      proxy: optional<boolean>
+
+  UpdateBrowserStatus:
+    enum:
+      - stopped
+
+  UpdateBrowserRequest:
+    properties:
+      status: UpdateBrowserStatus
+
+errors:
+  BrowserForbiddenError:
+    status-code: 403
+    type: global.ErrorResponse
+service:
+  url: Http
+  base-path: /browsers
+  auth: true
+
+  endpoints:
+    list:
+      method: GET
+      path: ""
+      display-name: List Browsers
+      request:
+        name: ListBrowsersRequest
+        query-parameters:
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          ascending: optional<global.Ascending>
+          status:
+            type: optional<BrowserStatus>
+            allow-multiple: true
+      response: ListBrowsersResponse
+      errors:
+        - global.ValidationError
+        - BrowserForbiddenError
+
+    get:
+      method: GET
+      path: /{browser_id}
+      display-name: Get Browser
+      path-parameters:
+        browser_id: BrowserId
+      response: Browser
+      errors:
+        - BrowserForbiddenError
+        - global.NotFoundError
+
+    create:
+      method: POST
+      path: ""
+      display-name: Create Browser
+      request: CreateBrowserRequest
+      response: Browser
+      errors:
+        - global.ValidationError
+        - BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+
+    update:
+      method: PATCH
+      path: /{browser_id}
+      display-name: Stop Browser
+      path-parameters:
+        browser_id: BrowserId
+      request: UpdateBrowserRequest
+      response: BrowserItem
+      errors:
+        - global.ValidationError
+        - BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError

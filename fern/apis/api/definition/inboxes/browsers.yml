@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  inboxes: __package__.yml
+  browsers: ../browsers.yml
+
+service:
+  url: Http
+  base-path: /inboxes/{inbox_id}/browsers
+  path-parameters:
+    inbox_id: inboxes.InboxId
+  auth: true
+
+  endpoints:
+    list:
+      method: GET
+      path: ""
+      display-name: List Inbox Browsers
+      request:
+        name: ListInboxBrowsersRequest
+        query-parameters:
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          ascending: optional<global.Ascending>
+          status:
+            type: optional<browsers.BrowserStatus>
+            allow-multiple: true
+      response: browsers.ListBrowsersResponse
+      errors:
+        - global.ValidationError
+        - browsers.BrowserForbiddenError
+        - global.NotFoundError
+
+    get:
+      method: GET
+      path: /{browser_id}
+      display-name: Get Inbox Browser
+      path-parameters:
+        browser_id: browsers.BrowserId
+      response: browsers.Browser
+      errors:
+        - browsers.BrowserForbiddenError
+        - global.NotFoundError
+
+    create:
+      method: POST
+      path: ""
+      display-name: Create Inbox Browser
+      request: browsers.CreateBrowserRequest
+      response: browsers.Browser
+      errors:
+        - global.ValidationError
+        - browsers.BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+
+    update:
+      method: PATCH
+      path: /{browser_id}
+      display-name: Stop Inbox Browser
+      path-parameters:
+        browser_id: browsers.BrowserId
+      request: browsers.UpdateBrowserRequest
+      response: browsers.BrowserItem
+      errors:
+        - global.ValidationError
+        - browsers.BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
