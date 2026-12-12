@@ -20,59 +20,38 @@ types:
       min: 1
       max: 60
 
-  BrowserStealth:
-    type: boolean
-
-  BrowserProxy:
-    type: boolean
-
-  BrowserCdpUrl:
-    type: string
-
-  BrowserExtensionUrl:
-    type: string
-
   BrowserItem:
     properties:
       browser_id: BrowserId
       organization_id: global.OrganizationId
-      pod_id:
-        type: optional<string>
-      inbox_id:
-        type: optional<string>
-      api_key_id:
-        type: optional<string>
+      pod_id: optional<string>
+      inbox_id: optional<string>
+      api_key_id: optional<string>
       status: BrowserStatus
-      stealth:
-        type: optional<boolean>
-      proxy:
-        type: optional<boolean>
+      stealth: optional<boolean>
+      proxy: optional<boolean>
       created_at: datetime
-      expires_at:
-        type: datetime
-      stopped_at:
-        type: optional<datetime>
+      expires_at: datetime
+      stopped_at: optional<datetime>
 
   Browser:
     extends: BrowserItem
     properties:
-      cdp_url:
-        type: optional<BrowserCdpUrl>
-      extension_url: optional<BrowserExtensionUrl>
+      cdp_url: optional<string>
+      extension_url: optional<string>
 
   ListBrowsersResponse:
     properties:
       count: global.Count
       limit: optional<global.Limit>
       next_page_token: optional<global.PageToken>
-      browsers:
-        type: list<BrowserItem>
+      browsers: list<BrowserItem>
 
   CreateBrowserRequest:
     properties:
       duration_minutes: optional<BrowserDurationMinutes>
-      stealth: optional<BrowserStealth>
-      proxy: optional<BrowserProxy>
+      stealth: optional<boolean>
+      proxy: optional<boolean>
 
   UpdateBrowserStatus:
     enum:

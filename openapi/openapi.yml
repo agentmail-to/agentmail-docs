@@ -18082,18 +18082,6 @@ components:
       type: integer
       minimum: 1
       maximum: 60
-    BrowserStealth:
-      title: BrowserStealth
-      type: boolean
-    BrowserProxy:
-      title: BrowserProxy
-      type: boolean
-    BrowserCdpUrl:
-      title: BrowserCdpUrl
-      type: string
-    BrowserExtensionUrl:
-      title: BrowserExtensionUrl
-      type: string
     BrowserItem:
       title: BrowserItem
       type: object
@@ -18140,10 +18128,10 @@ components:
       type: object
       properties:
         cdp_url:
-          $ref: '#/components/schemas/BrowserCdpUrl'
+          type: string
           nullable: true
         extension_url:
-          $ref: '#/components/schemas/BrowserExtensionUrl'
+          type: string
           nullable: true
       allOf:
         - $ref: '#/components/schemas/BrowserItem'
@@ -18174,10 +18162,10 @@ components:
           $ref: '#/components/schemas/BrowserDurationMinutes'
           nullable: true
         stealth:
-          $ref: '#/components/schemas/BrowserStealth'
+          type: boolean
           nullable: true
         proxy:
-          $ref: '#/components/schemas/BrowserProxy'
+          type: boolean
           nullable: true
     UpdateBrowserStatus:
       title: UpdateBrowserStatus
