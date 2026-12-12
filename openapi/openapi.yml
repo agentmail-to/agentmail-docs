@@ -17154,16 +17154,12 @@ components:
         - type: boolean
         - type: string
       description: New value of a changed field.
-    NullableAuditLogChangeValue:
-      title: NullableAuditLogChangeValue
-      $ref: '#/components/schemas/AuditLogChangeValue'
-      nullable: true
-      description: New value of a changed field, or `null` when the field was cleared.
     AuditLogChangeValues:
       title: AuditLogChangeValues
       type: object
       additionalProperties:
-        $ref: '#/components/schemas/NullableAuditLogChangeValue'
+        $ref: '#/components/schemas/AuditLogChangeValue'
+        nullable: true
       description: >-
         New value of each changed field that is a flag or one of a fixed set of
         values, such as
