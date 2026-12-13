@@ -32,9 +32,6 @@ types:
         docs: Names of the custom delivery headers configured for this webhook. Header values are never returned.
 
   WebhookItem:
-    docs: |
-      A webhook as list endpoints return it: every field of a webhook except its signing `secret`. Get the
-      webhook by ID for the secret.
     properties:
       webhook_id: WebhookId
       url: Url
@@ -71,9 +68,7 @@ types:
     properties:
       secret:
         type: string
-        docs: |
-          Secret for webhook signature verification. Returned when you create a webhook and when you get
-          one by ID; list endpoints do not include it.
+        docs: Secret for webhook signature verification.
 
   ListWebhooksResponse:
     properties:
@@ -82,9 +77,7 @@ types:
       next_page_token: optional<global.PageToken>
       webhooks:
         type: list<WebhookItem>
-        docs: |
-          Ordered by `created_at` descending. Items do not include the signing `secret`; get a webhook by
-          ID for it.
+        docs: Ordered by `created_at` descending.
 
   # Shared event-type field docs, referenced by every create/update request below so the
   # text lives in one place.
@@ -211,8 +204,6 @@ service:
       path: ""
       display-name: List Webhooks
       docs: |
-        Signing secrets are not included in the list. Get a webhook by ID for its `secret`.
-
         **CLI:**
         ```bash
         agentmail webhooks list
