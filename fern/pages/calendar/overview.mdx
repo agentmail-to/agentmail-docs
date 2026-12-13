@@ -83,6 +83,8 @@ Two endpoints answer two different questions:
 | "What have I created?" | `GET /calendar/events` | One item per one-off and recurring event, plus each individually edited date. Most recently updated first. |
 | "What is on the calendar?" | `GET /calendar/agenda` | Every date in a time window (default: the next 90 days), with recurring events expanded and cancelled dates left out. In start order. Recurring events' dates are included at least 58 days ahead, and usually up to about 90. |
 
+Both list one inbox's calendar. To see many inboxes in one request, `GET /v0/calendar/agenda` returns the agenda across every inbox your API key can reach, and `GET /v0/pods/{pod_id}/calendar/agenda` across one pod. See [The agenda across inboxes](/calendar-events#the-agenda-across-inboxes).
+
 ## Quick start
 
 <CodeBlocks>

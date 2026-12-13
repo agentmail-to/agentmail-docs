@@ -223,7 +223,8 @@ service:
         Use it to answer "what is on the calendar".
 
         The window defaults to now through 90 days from now and can be at most 366 days. Items omit
-        `description`, `metadata` and `attendees`; get an event by ID for the full object. An item
+        `description`, `metadata` and `attendees`; get an event by ID for the full object. Each item
+        carries `inbox_id`. An item
         the inbox is invited to still carries `response_status`, so `needs_action` marks an
         invitation waiting for a reply. Dates of
         recurring events appear only up to about 90 days from now; use List Event Instances for a
@@ -271,6 +272,7 @@ service:
                   {
                     "event_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261007T090000",
                     "kind": "instance",
+                    "inbox_id": "scheduler@agentmail.to",
                     "series_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47",
                     "original_start": "2026-10-07T09:00:00",
                     "original_start_at": "2026-10-07T13:00:00Z",
@@ -297,6 +299,7 @@ service:
                   {
                     "event_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261009T090000",
                     "kind": "instance",
+                    "inbox_id": "scheduler@agentmail.to",
                     "series_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47",
                     "original_start": "2026-10-09T09:00:00",
                     "original_start_at": "2026-10-09T13:00:00Z",
@@ -323,6 +326,7 @@ service:
                   {
                     "event_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47_t20261012T090000",
                     "kind": "instance",
+                    "inbox_id": "scheduler@agentmail.to",
                     "series_id": "7c4e9b2a-1f3d-4a8e-b6c5-2e9d0f1a8b47",
                     "original_start": "2026-10-12T09:00:00",
                     "original_start_at": "2026-10-12T13:00:00Z",

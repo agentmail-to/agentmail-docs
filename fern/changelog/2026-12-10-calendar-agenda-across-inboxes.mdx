@@ -1,0 +1,49 @@
+---
+tags: ["calendar-api", "pods-api", "new-feature"]
+---
+
+## Summary
+
+See what is on the calendars of all your inboxes in one request. An agent that runs many inboxes, or a platform with one pod per customer, no longer has to ask each inbox for its agenda and merge the results.
+
+### What's new?
+
+- **`GET /v0/calendar/agenda`**: every date on the calendars of all the inboxes your API key can reach, in start order. An organization-scoped key covers the whole organization, a pod-scoped key its pod, and an inbox-scoped key its own inbox.
+- **`GET /v0/pods/{pod_id}/calendar/agenda`**: the same list for one pod's inboxes.
+- **`inbox_id` on agenda items**: every agenda item, on these endpoints and on an inbox's own agenda, says which inbox's calendar it is on. Use that inbox's event endpoints to get the full event or change it.
+- **Same parameters as the inbox agenda**: `after`, `before`, `include_overlapping`, `consistency`, `limit` and `page_token`, with the same `calendar_event_read` permission.
+
+### Use cases
+
+- Build agents that give a daily briefing across every inbox they manage.
+- Show one customer's schedule in a multi-tenant product by reading their pod's agenda.
+- Find conflicts between inboxes before booking a meeting.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# every inbox the key can reach
+agenda = client.calendar.get_agenda()
+for event in agenda.events:
+    print(event.inbox_id, event.start_at, event.title)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// every inbox the key can reach
+const agenda = await client.calendar.getAgenda();
+for (const event of agenda.events) {
+  console.log(event.inboxId, event.startAt, event.title);
+}
+```
+</CodeBlocks>
+
+<Note>
+  See [The agenda across inboxes](https://docs.agentmail.to/calendar-events#the-agenda-across-inboxes) for both endpoints.
+</Note>
