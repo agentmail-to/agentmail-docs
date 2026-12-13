@@ -31,7 +31,7 @@ types:
         type: list<string>
         docs: Names of the custom delivery headers configured for this webhook. Header values are never returned.
 
-  Webhook:
+  WebhookItem:
     properties:
       webhook_id: WebhookId
       url: Url
@@ -49,9 +49,6 @@ types:
         docs: |
           ID of the inbox the webhook belongs to, if it was created for an inbox. This is not the list
           of inboxes it receives events for; see `inbox_ids`.
-      secret:
-        type: string
-        docs: Secret for webhook signature verification.
       enabled:
         type: boolean
         docs: |
@@ -66,13 +63,20 @@ types:
         docs: Time at which webhook was created.
       client_id: optional<ClientId>
 
+  Webhook:
+    extends: WebhookItem
+    properties:
+      secret:
+        type: string
+        docs: Secret for webhook signature verification.
+
   ListWebhooksResponse:
     properties:
       count: global.Count
       limit: optional<global.Limit>
       next_page_token: optional<global.PageToken>
       webhooks:
-        type: list<Webhook>
+        type: list<WebhookItem>
         docs: Ordered by `created_at` descending.
 
   # Shared event-type field docs, referenced by every create/update request below so the
