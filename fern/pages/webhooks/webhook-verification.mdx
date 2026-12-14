@@ -144,6 +144,8 @@ A tool that may be restarted part-way, such as a Terraform provider or a deploy 
 If you send no key, turn the SDK's retries off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript). After an error, get the webhook, which needs the `webhook_read` permission, and rotate again only if its secret is unchanged.
 </Callout>
 
+An `Idempotency-Key` protects one rotation from its own retries, not from other rotations. If two rotations of the same webhook are sent at the same moment, with different keys or none, the later one wins and the earlier one's secret is the one being replaced; it keeps signing for the later rotation's grace period. Rotate a webhook from one place at a time.
+
 A webhook keeps only so many replaced secrets valid at once. While too many are still inside their grace periods, another rotation returns `403` with `limit_exceeded`; rotate again once one has expired.
 
 ## Verification Headers
