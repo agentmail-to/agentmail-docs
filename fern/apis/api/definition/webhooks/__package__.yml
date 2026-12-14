@@ -167,10 +167,10 @@ types:
           Custom delivery headers are kept and sent to the new URL. Anyone who can update a webhook can
           therefore receive its header values by changing its URL, even though no response returns them.
       description:
-        type: optional<WebhookDescription>
+        type: optional<nullable<WebhookDescription>>
         docs: |
-          New description of the webhook. Send an empty string to remove it. Omit this field, or send
-          `null`, to leave the description unchanged.
+          New description of the webhook. Send `null` to remove it; an empty string does the same. Omit
+          this field to leave the description unchanged.
       event_types: optional<UpdateWebhookEventTypes>
       enabled:
         type: optional<boolean>
