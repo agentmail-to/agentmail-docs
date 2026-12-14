@@ -10,12 +10,12 @@ Change where a webhook delivers, describe what it is for, and rotate its signing
 
 **New endpoints:**
 
-- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. For a grace period each delivery is signed with both the previous secret and the new one. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); with `0`, deliveries are signed with the new secret alone. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
+- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. For a grace period each delivery is signed with both the previous secret and the new one. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); with `0`, deliveries are signed with the new secret alone. Send an `Idempotency-Key` header so that a retry returns the same secret instead of rotating again. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
 
 **Changes:**
 
-- **`url` on update:** `PATCH /v0/webhooks/{webhook_id}` accepts `url`. The webhook keeps its ID, its signing secret, its `enabled` state and its custom headers, which are sent to the new URL.
-- **`description`:** create and update accept a `description` of up to 256 characters, and get and list return it. Send `null` on update to remove it.
+- **`url` on update:** `PATCH /v0/webhooks/{webhook_id}` accepts `url`. The webhook keeps its ID, its signing secret, its `enabled` state and its custom headers, which are sent to the new URL. Responses return the URL in its normalized form, so `https://Example.com` reads back as `https://example.com/`.
+- **`description`:** create and update accept a `description` of up to 256 characters, and get and list return it. Send `null` on update to remove it; a webhook without a description has no `description` field in responses.
 - **Permissions for a new URL:** changing `url` needs the same read permissions as re-enabling the webhook, one for every restricted event type it subscribes to.
 
 ### Use cases
@@ -28,6 +28,8 @@ Change where a webhook delivers, describe what it is for, and rotate its signing
 
 <CodeBlocks>
 ```python title="Python"
+import uuid
+
 from agentmail import AgentMail
 
 client = AgentMail(api_key="YOUR_API_KEY")
@@ -39,15 +41,25 @@ client.webhooks.update(
     description="Support agent: incoming mail",
 )
 
-# replace the signing secret; the old one verifies for 24 more hours
-webhook = client.webhooks.rotate_secret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA")
+# replace the signing secret; the old one verifies for 24 more hours.
+# the key makes a retry return the same secret instead of rotating again
+webhook = client.webhooks.rotate_secret(
+    "ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA",
+    idempotency_key=str(uuid.uuid4()),
+)
 print(webhook.secret)
 
 # sign with the new secret alone, from now
-webhook = client.webhooks.rotate_secret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", grace_period_seconds=0)
+webhook = client.webhooks.rotate_secret(
+    "ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA",
+    grace_period_seconds=0,
+    idempotency_key=str(uuid.uuid4()),
+)
 ```
 
 ```typescript title="TypeScript"
+import { randomUUID } from "node:crypto";
+
 import { AgentMailClient } from "agentmail";
 
 const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
@@ -58,12 +70,18 @@ await client.webhooks.update("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
     description: "Support agent: incoming mail",
 });
 
-// replace the signing secret; the old one verifies for 24 more hours
-const webhook = await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA");
+// replace the signing secret; the old one verifies for 24 more hours.
+// the key makes a retry return the same secret instead of rotating again
+const webhook = await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
+    idempotencyKey: randomUUID(),
+});
 console.log(webhook.secret);
 
 // sign with the new secret alone, from now
-await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", { gracePeriodSeconds: 0 });
+await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
+    gracePeriodSeconds: 0,
+    idempotencyKey: randomUUID(),
+});
 ```
 </CodeBlocks>
 

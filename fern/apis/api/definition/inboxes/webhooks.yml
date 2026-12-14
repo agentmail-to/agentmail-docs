@@ -114,15 +114,36 @@ service:
       docs: |
         Replace the signing secret of this inbox-scoped webhook and return the webhook with the new one. For a
         grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with both the
-        previous secret and the new one. With `0`, deliveries are signed with the new secret alone. Do not
-        retry a rotation: each call creates another secret.
+        previous secret and the new one. With `0`, deliveries are signed with the new secret alone.
+
+        A rotation is not repeatable: each call creates another secret. Send an `Idempotency-Key` so
+        that a retry returns the result of the first attempt and rotates nothing more.
       path-parameters:
         webhook_id: webhooks.WebhookId
-      request: optional<webhooks.RotateWebhookSecretRequest>
+      request:
+        name: InboxRotateWebhookSecretRequest
+        headers:
+          Idempotency-Key:
+            type: optional<string>
+            docs: |
+              Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the rotation safe to
+              retry: a retry with the same key, for the same webhook and the same
+              `grace_period_seconds`, returns the webhook with the secret the first attempt created and
+              rotates nothing more. A key is remembered for 24 hours after its rotation.
+
+              Reusing a key for a different webhook or a different grace period returns `409`. So does a
+              retry sent while the first attempt is still running, and a retry sent after the webhook's
+              secret has been rotated again.
+        body:
+          extends: webhooks.RotateWebhookSecretOptions
+          properties: {}
       response: webhooks.Webhook
       errors:
-        - global.NotFoundError
         - global.ValidationError
+        - webhooks.WebhookForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - webhooks.WebhookRateLimitError
 
     delete:
       method: DELETE

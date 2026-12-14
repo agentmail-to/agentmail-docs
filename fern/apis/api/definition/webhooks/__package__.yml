@@ -16,7 +16,10 @@ types:
 
   Url:
     type: string
-    docs: URL of webhook endpoint.
+    docs: |
+      URL of webhook endpoint. It must use `https`. It is stored and returned in its normalized form: the
+      host in lower case and a path of at least `/`, so `https://Example.com` becomes
+      `https://example.com/`.
 
   WebhookDescription:
     type: string
@@ -166,11 +169,16 @@ types:
 
           Custom delivery headers are kept and sent to the new URL. Anyone who can update a webhook can
           therefore receive its header values by changing its URL, even though no response returns them.
+
+          The URL is stored in its normalized form, which is what responses return: the host in lower
+          case and a path of at least `/`, so `https://Example.com` becomes `https://example.com/`. A
+          tool that compares what it sent with what it reads back should send the normalized form.
       description:
         type: optional<nullable<WebhookDescription>>
         docs: |
           New description of the webhook. Send `null` to remove it; an empty string does the same. Omit
-          this field to leave the description unchanged.
+          this field to leave the description unchanged. A webhook with no description has no
+          `description` field in responses, so an empty string is never read back.
       event_types: optional<UpdateWebhookEventTypes>
       enabled:
         type: optional<boolean>
@@ -181,7 +189,8 @@ types:
           redelivered. Re-enabling requires the read permission for every restricted event type the webhook
           subscribes to: `label_spam_read`, `label_blocked_read`, or `label_unauthenticated_read` for the
           received variants, `message_read` for `message.security.*`, and `calendar_event_read` for
-          `calendar.event.*`. A webhook with no event type filter is checked against all of them.
+          `calendar.event.*`, and `audit_log_read` for `audit_log.created`. A webhook with no event type
+          filter is checked against all of them.
 
   UpdatePodWebhookRequest:
     docs: |
@@ -223,7 +232,7 @@ types:
         type: optional<list<string>>
         docs: Names of custom delivery headers to remove.
 
-  RotateWebhookSecretRequest:
+  RotateWebhookSecretOptions:
     docs: |
       Options for a rotation. The body is optional: send none to rotate with the default grace period.
       A field not listed here returns `400`.
@@ -237,6 +246,19 @@ types:
 
           This applies to the secret being replaced. One replaced by an earlier rotation is signed with
           until its own grace period ends.
+
+errors:
+  WebhookForbiddenError:
+    status-code: 403
+    type: global.ErrorResponse
+    docs: |
+      The API key lacks a permission this request needs, or, with `limit_exceeded`, too many of the
+      webhook's earlier signing secrets are still valid for another rotation.
+
+  WebhookRateLimitError:
+    status-code: 429
+    type: global.ErrorResponse
+    docs: Too many rotations in a short time. Nothing was rotated. Wait briefly and retry.
 
 service:
   url: Http
@@ -358,17 +380,40 @@ service:
         retries them. A leaked secret stops mattering when your receiver stops accepting it, whatever
         the grace period.
 
-        Each call creates another secret, and a request that returned an error may still have rotated.
-        Do not retry a rotation, and turn off the SDK's automatic retries for this call: get the webhook
-        to read its current secret instead. While too many earlier secrets are still valid, another rotation returns
-        `403` with `limit_exceeded`.
+        A rotation is not repeatable: each call creates another secret, and a request that returned an
+        error may still have rotated. The SDKs retry failed requests on their own, so send an
+        `Idempotency-Key` with every rotation. A retry carrying the same key returns the result of the
+        first attempt and rotates nothing more. Without a key, turn off the SDK's automatic retries for
+        this call and, after an error, get the webhook to read its current secret.
+
+        While too many earlier secrets are still valid, another rotation returns `403` with
+        `limit_exceeded`. Each stays valid until the grace period of the rotation that replaced it ends.
       path-parameters:
         webhook_id: WebhookId
-      request: optional<RotateWebhookSecretRequest>
+      request:
+        name: RotateWebhookSecretRequest
+        headers:
+          Idempotency-Key:
+            type: optional<string>
+            docs: |
+              Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the rotation safe to
+              retry: a retry with the same key, for the same webhook and the same
+              `grace_period_seconds`, returns the webhook with the secret the first attempt created and
+              rotates nothing more. A key is remembered for 24 hours after its rotation.
+
+              Reusing a key for a different webhook or a different grace period returns `409`. So does a
+              retry sent while the first attempt is still running, and a retry sent after the webhook's
+              secret has been rotated again.
+        body:
+          extends: RotateWebhookSecretOptions
+          properties: {}
       response: Webhook
       errors:
-        - global.NotFoundError
         - global.ValidationError
+        - WebhookForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - WebhookRateLimitError
 
     delete:
       method: DELETE

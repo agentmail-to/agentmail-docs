@@ -58,25 +58,34 @@ Store your signing secret securely in environment variables. Never commit it to 
 
 ## Rotating Your Signing Secret
 
-Rotate a webhook's secret to replace it with a new one. The webhook keeps its ID and its URL, and the response carries the new secret:
+Rotate a webhook's secret to replace it with a new one. The webhook keeps its ID and its URL, and the response carries the new secret. Send an `Idempotency-Key` with the request, so that a retry returns the same secret instead of rotating again:
 
 <CodeBlocks>
 ```python
+import uuid
+
 from agentmail import AgentMail
 
 client = AgentMail()
 
 # replace the signing secret and read the new one
-webhook = client.webhooks.rotate_secret(webhook_id="ep_xxx")
+webhook = client.webhooks.rotate_secret(
+    webhook_id="ep_xxx",
+    idempotency_key=str(uuid.uuid4()),
+)
 print(f"New signing secret: {webhook.secret}")
 ```
 ```typescript
-import AgentMail from "agentmail";
+import { randomUUID } from "node:crypto";
 
-const client = new AgentMail();
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient();
 
 // replace the signing secret and read the new one
-const webhook = await client.webhooks.rotateSecret("ep_xxx");
+const webhook = await client.webhooks.rotateSecret("ep_xxx", {
+    idempotencyKey: randomUUID(),
+});
 console.log(`New signing secret: ${webhook.secret}`);
 ```
 </CodeBlocks>
@@ -88,11 +97,18 @@ To choose how long that lasts, set `grace_period_seconds` to a value from `0` to
 <CodeBlocks>
 ```python
 # sign with the new secret alone, from now
-webhook = client.webhooks.rotate_secret(webhook_id="ep_xxx", grace_period_seconds=0)
+webhook = client.webhooks.rotate_secret(
+    webhook_id="ep_xxx",
+    grace_period_seconds=0,
+    idempotency_key=str(uuid.uuid4()),
+)
 ```
 ```typescript
 // sign with the new secret alone, from now
-const webhook = await client.webhooks.rotateSecret("ep_xxx", { gracePeriodSeconds: 0 });
+const webhook = await client.webhooks.rotateSecret("ep_xxx", {
+    gracePeriodSeconds: 0,
+    idempotencyKey: randomUUID(),
+});
 ```
 </CodeBlocks>
 
@@ -102,9 +118,15 @@ A forged request verifies for as long as your server accepts the leaked secret, 
 The grace period decides only what happens to real deliveries in the meantime. With `0`, a server still holding the previous secret rejects them until it has the new one, and AgentMail retries them. A grace period applies to the secret you are replacing: one replaced by an earlier rotation is signed with until its own grace period ends.
 </Callout>
 
-<Callout intent="warning" title="Do not retry a rotation">
-Each rotation creates another secret, and a request that returned an error may still have rotated. The SDKs retry failed requests on their own, so turn that off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript) and, after an error, get the webhook to read its current secret.
+<Callout intent="warning" title="Retry a rotation only with its Idempotency-Key">
+Each rotation creates another secret, and a request that returned an error may still have rotated. The SDKs retry failed requests on their own, and a rotation sent without a key is rotated again by each retry.
+
+With an `Idempotency-Key`, a retry of the same request (the same webhook and the same `grace_period_seconds`) returns the webhook with the secret the first attempt created. Generate one key for each rotation you intend and reuse it only for retries of that rotation. A key is remembered for 24 hours. Reusing it for a different webhook or grace period returns `409`, as does a retry sent after the secret has been rotated again.
+
+If you send no key, turn the SDK's retries off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript) and, after an error, get the webhook to read its current secret.
 </Callout>
+
+A webhook keeps only so many replaced secrets valid at once. While too many are still inside their grace periods, another rotation returns `403` with `limit_exceeded`; rotate again once one has expired.
 
 ## Verification Headers
 
