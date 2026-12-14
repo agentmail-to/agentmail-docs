@@ -163,6 +163,9 @@ types:
           and its `enabled` state, so a disabled webhook stays disabled. Omit this field to leave the URL
           unchanged. Sending events to a new URL requires the same permissions as re-enabling the webhook
           (see `enabled`): the read permission for every restricted event type it subscribes to.
+
+          Custom delivery headers are kept and sent to the new URL. Anyone who can update a webhook can
+          therefore receive its header values by changing its URL, even though no response returns them.
       description:
         type: optional<WebhookDescription>
         docs: |

@@ -102,6 +102,10 @@ await client.webhooks.updateHeaders(webhook.webhookId, {
 
 The same `headers` create field and `get_headers` / `update_headers` methods are available under `pods.webhooks` and `inboxes.webhooks`. Store header values in a secret manager and rotate them with `update_headers`; retrieving the configured names cannot recover a lost value.
 
+<Callout intent="warning" title="Custom headers follow the webhook to a new URL">
+Changing a webhook's `url` keeps its custom headers, and AgentMail sends them to the new URL. Header values are hidden from responses, but anyone who can update a webhook can receive them by pointing it at a server they control. Treat a header token as known to every credential with `webhook_update`, do not reuse it for anything else, and [verify the signature](/webhook-verification) on every delivery instead of trusting a header alone.
+</Callout>
+
 ## Scoping a webhook to a pod or inbox
 
 By default a webhook is registered at the organization level. You can limit it to a [pod](/core-concepts/pods) or inbox in two ways. Both receive the same events; they differ in who owns the webhook:

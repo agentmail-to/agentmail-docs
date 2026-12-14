@@ -14,7 +14,7 @@ Change where a webhook delivers, describe what it is for, and rotate its signing
 
 **Changes:**
 
-- **`url` on update:** `PATCH /v0/webhooks/{webhook_id}` accepts `url`. The webhook keeps its ID, its signing secret and its `enabled` state.
+- **`url` on update:** `PATCH /v0/webhooks/{webhook_id}` accepts `url`. The webhook keeps its ID, its signing secret, its `enabled` state and its custom headers, which are sent to the new URL.
 - **`description`:** create and update accept a `description` of up to 256 characters, and get and list return it. Send an empty string on update to remove it.
 - **Permissions for a new URL:** changing `url` needs the same read permissions as re-enabling the webhook, one for every restricted event type it subscribes to.
 
