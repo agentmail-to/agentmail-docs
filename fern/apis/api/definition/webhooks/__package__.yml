@@ -258,7 +258,9 @@ errors:
   WebhookRateLimitError:
     status-code: 429
     type: global.ErrorResponse
-    docs: Too many rotations in a short time. Nothing was rotated. Wait briefly and retry.
+    docs: |
+      Rate limit exceeded. This request rotated nothing. Wait briefly and retry, with the same
+      `Idempotency-Key` if you sent one.
 
   WebhookRotationUnconfirmedError:
     status-code: 503
@@ -423,9 +425,9 @@ service:
               - `idempotency_conflict`: the key was used for a different webhook or grace period. Use a
                 new key.
               - `rotation_in_progress`: the first attempt may still be running. Retry with the same key
-                in a few seconds. If that attempt failed without rotating, a retry sent two minutes or
-                more after it began rotates, provided the webhook still has the secret it had when the
-                key was first used.
+                in a few seconds. If that attempt failed without rotating, a retry sent more than two
+                minutes after it began rotates, provided the webhook still has the secret it had when
+                the key was first used.
               - `rotation_superseded`: the webhook's secret has been replaced since that attempt, by
                 another rotation. Get the webhook to read its current secret. To rotate again, use a
                 new key.

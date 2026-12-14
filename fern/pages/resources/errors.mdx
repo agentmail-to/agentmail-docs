@@ -112,9 +112,15 @@ The resource is currently being deleted and cannot be used. Wait for deletion to
 
 The resource cannot be deleted yet, usually because dependent resources still exist. Resolve the blocker described in the message, then retry.
 
+### idempotency_conflict
+
+The `client_id` on a [calendar](/calendar) event create was already used for a different event request, or an event delete's `Idempotency-Key` was already used to delete a different event (`409`). Delete keys are unique across your organization. Reuse a `client_id` or key only to retry the identical request, or choose a new one.
+
+A webhook secret rotation returns it when its `Idempotency-Key` was already used to rotate a different webhook, or the same one with a different `grace_period_seconds`. Rotation keys are unique across your organization too.
+
 ### rotation_in_progress
 
-A [webhook secret rotation](/webhook-verification#rotating-your-signing-secret) with this `Idempotency-Key` may still be running (`409`). Retry the identical request with the same key in a few seconds: it returns the new secret once the first attempt has taken effect. If that attempt failed without rotating, a retry sent two minutes or more after it began rotates, provided the webhook still has the secret it had when the key was first used.
+A [webhook secret rotation](/webhook-verification#rotating-your-signing-secret) with this `Idempotency-Key` may still be running (`409`). Retry the identical request with the same key in a few seconds: it returns the new secret once the first attempt has taken effect. If that attempt failed without rotating, a retry sent more than two minutes after it began rotates, provided the webhook still has the secret it had when the key was first used.
 
 ### rotation_superseded
 
@@ -131,12 +137,6 @@ The request needs an `If-Match` header and has none (`428`). Read the resource, 
 ### precondition_failed
 
 The resource changed since the version in your `If-Match` was read (`412`). The body includes `current_revision`. Read the resource again, reapply your change and retry with its new `etag`.
-
-### idempotency_conflict
-
-The `client_id` on a create was already used for a different event request, or a delete's `Idempotency-Key` was already used to delete a different event (`409`). Delete keys are unique across your organization. Reuse a `client_id` or key only to retry the identical request, or choose a new one.
-
-A webhook secret rotation returns it when its `Idempotency-Key` was already used to rotate a different webhook, or the same one with a different `grace_period_seconds`. Rotation keys are unique across your organization too.
 
 ### event_starting
 
