@@ -47,7 +47,7 @@ service:
       method: POST
       path: ""
       display-name: Create Pod Browser
-      request: browsers.CreateBrowserRequest
+      request: optional<browsers.CreateBrowserRequest>
       response: browsers.Browser
       errors:
         - global.ValidationError

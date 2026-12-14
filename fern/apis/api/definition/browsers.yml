@@ -2,6 +2,7 @@
 
 imports:
   global: __package__.yml
+  api-keys: api-keys.yml
 
 types:
   BrowserId:
@@ -26,7 +27,7 @@ types:
       organization_id: global.OrganizationId
       pod_id: optional<string>
       inbox_id: optional<string>
-      api_key_id: optional<string>
+      api_key_id: optional<api-keys.ApiKeyId>
       status: BrowserStatus
       stealth: optional<boolean>
       proxy: optional<boolean>
@@ -104,7 +105,7 @@ service:
       method: POST
       path: ""
       display-name: Create Browser
-      request: CreateBrowserRequest
+      request: optional<CreateBrowserRequest>
       response: Browser
       errors:
         - global.ValidationError

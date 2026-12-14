@@ -1901,11 +1901,12 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateBrowserRequest'
+              nullable: true
   /v0/browsers/{browser_id}:
     get:
       operationId: browsers_get
@@ -3767,11 +3768,12 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateBrowserRequest'
+              nullable: true
   /v0/inboxes/{inbox_id}/browsers/{browser_id}:
     get:
       operationId: inboxes_browsers_get
@@ -11243,11 +11245,12 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateBrowserRequest'
+              nullable: true
   /v0/pods/{pod_id}/browsers/{browser_id}:
     get:
       operationId: pods_browsers_get
@@ -18097,7 +18100,7 @@ components:
           type: string
           nullable: true
         api_key_id:
-          type: string
+          $ref: '#/components/schemas/ApiKeyId'
           nullable: true
         status:
           $ref: '#/components/schemas/BrowserStatus'
