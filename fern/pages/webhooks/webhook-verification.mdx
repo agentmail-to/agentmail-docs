@@ -98,7 +98,7 @@ await saveToSecretManager("AGENTMAIL_WEBHOOK_SECRET", webhook.secret);
 
 By default AgentMail keeps signing with the previous secret as well for 24 hours. During that time each delivery carries a signature from both secrets, so your server keeps verifying requests while you deploy the new one. After that deliveries are signed with the new secret alone.
 
-To choose how long that lasts, set `grace_period_seconds` to a value from `0` to `604800` (7 days). With `0`, deliveries are signed with the new secret alone from the rotation on:
+To choose how long that lasts, set `grace_period_seconds` to a value from `0` to `604800` (7 days). With `0`, deliveries are signed with the new secret alone from the rotation on. This is another way to make the same rotation, not a step after the one above:
 
 <CodeBlocks>
 ```python
@@ -133,15 +133,15 @@ A key that cannot be answered that way returns `409`, and the error's `code` say
 
 | `code` | Meaning | What to do |
 | --- | --- | --- |
-| `rotation_in_progress` | The first attempt may still be running. | Retry with the same key in a few seconds. If that attempt failed without rotating, the retry rotates once two minutes have passed since it began. |
-| `rotation_superseded` | The secret that attempt created has since been replaced. | Get the webhook to read its current secret. |
+| `rotation_in_progress` | The first attempt may still be running. | Retry with the same key in a few seconds. If that attempt failed without rotating, a retry sent two minutes or more after it began rotates, provided the webhook still has the secret it had when the key was first used. |
+| `rotation_superseded` | The webhook's secret has been replaced since that attempt, by another rotation. | Get the webhook to read its current secret. To rotate again, use a new key. |
 | `idempotency_conflict` | The key was used for a different webhook or grace period. | Use a new key. |
 
-A `503` saying the secret may or may not have been replaced means the rotation could not be confirmed. Retry with the same key, which returns the new secret if the rotation took effect.
+A `503` with the code `rotation_unconfirmed` means the rotation could not be confirmed: the secret may or may not have been replaced. Retry with the same key, which returns the new secret if the rotation took effect. Do not switch to a new key, which would rotate again. A `503` with the code `service_unavailable` means the request rotated nothing; retry it with the same key.
 
 A tool that may be restarted part-way, such as a Terraform provider or a deploy script, should not generate a fresh key on every run: the run after a crash would rotate again. Derive the key from the webhook's ID and whatever marks this rotation as distinct from the last (a version number, a date), or store the key before sending the request.
 
-If you send no key, turn the SDK's retries off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript) and, after an error, get the webhook to read its current secret.
+If you send no key, turn the SDK's retries off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript). After an error, get the webhook, which needs the `webhook_read` permission, and rotate again only if its secret is unchanged.
 </Callout>
 
 A webhook keeps only so many replaced secrets valid at once. While too many are still inside their grace periods, another rotation returns `403` with `limit_exceeded`; rotate again once one has expired.

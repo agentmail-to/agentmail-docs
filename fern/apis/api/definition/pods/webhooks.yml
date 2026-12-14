@@ -138,10 +138,12 @@ service:
               - `idempotency_conflict`: the key was used for a different webhook or grace period. Use a
                 new key.
               - `rotation_in_progress`: the first attempt may still be running. Retry with the same key
-                in a few seconds. If that attempt failed without rotating, the retry rotates once two
-                minutes have passed since it began.
-              - `rotation_superseded`: the secret that attempt created has since been replaced. Get
-                the webhook to read its current secret.
+                in a few seconds. If that attempt failed without rotating, a retry sent two minutes or
+                more after it began rotates, provided the webhook still has the secret it had when the
+                key was first used.
+              - `rotation_superseded`: the webhook's secret has been replaced since that attempt, by
+                another rotation. Get the webhook to read its current secret. To rotate again, use a
+                new key.
         body:
           extends: webhooks.RotateWebhookSecretOptions
           properties: {}

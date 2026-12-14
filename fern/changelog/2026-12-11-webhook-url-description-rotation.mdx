@@ -10,7 +10,7 @@ Change where a webhook delivers, describe what it is for, and rotate its signing
 
 **New endpoints:**
 
-- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. For a grace period each delivery is signed with both the previous secret and the new one. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); with `0`, deliveries are signed with the new secret alone. Send an `Idempotency-Key` header so that a retry returns the same secret instead of rotating again; a key that cannot be answered that way returns `409` with the code `rotation_in_progress`, `rotation_superseded` or `idempotency_conflict`. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
+- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. For a grace period each delivery is signed with both the previous secret and the new one. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); with `0`, deliveries are signed with the new secret alone. Send an `Idempotency-Key` header so that a retry returns the same secret instead of rotating again; a key that cannot be answered that way returns `409` with the code `rotation_in_progress`, `rotation_superseded` or `idempotency_conflict`, and a rotation that could not be confirmed returns `503` with the code `rotation_unconfirmed`. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
 
 **Changes:**
 
@@ -49,12 +49,12 @@ webhook = client.webhooks.rotate_secret(
 )
 # store webhook.secret in your secret manager; do not log it
 
-# sign with the new secret alone, from now
-webhook = client.webhooks.rotate_secret(
-    "ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA",
-    grace_period_seconds=0,
-    idempotency_key=str(uuid.uuid4()),
-)
+# or, in place of the rotation above: sign with the new secret alone, from now
+# webhook = client.webhooks.rotate_secret(
+#     "ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA",
+#     grace_period_seconds=0,
+#     idempotency_key=str(uuid.uuid4()),
+# )
 ```
 
 ```typescript title="TypeScript"
@@ -77,11 +77,11 @@ const webhook = await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfG
 });
 // store webhook.secret in your secret manager; do not log it
 
-// sign with the new secret alone, from now
-await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
-    gracePeriodSeconds: 0,
-    idempotencyKey: randomUUID(),
-});
+// or, in place of the rotation above: sign with the new secret alone, from now
+// const webhook = await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
+//     gracePeriodSeconds: 0,
+//     idempotencyKey: randomUUID(),
+// });
 ```
 </CodeBlocks>
 
