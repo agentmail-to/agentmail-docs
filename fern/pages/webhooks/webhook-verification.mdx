@@ -68,12 +68,15 @@ from agentmail import AgentMail
 
 client = AgentMail()
 
-# replace the signing secret and read the new one
+# one key for this rotation; reuse it only to retry this rotation
+rotation_key = str(uuid.uuid4())
+
+# replace the signing secret and store the new one
 webhook = client.webhooks.rotate_secret(
     webhook_id="ep_xxx",
-    idempotency_key=str(uuid.uuid4()),
+    idempotency_key=rotation_key,
 )
-print(f"New signing secret: {webhook.secret}")
+save_to_secret_manager("AGENTMAIL_WEBHOOK_SECRET", webhook.secret)
 ```
 ```typescript
 import { randomUUID } from "node:crypto";
@@ -82,11 +85,14 @@ import { AgentMailClient } from "agentmail";
 
 const client = new AgentMailClient();
 
-// replace the signing secret and read the new one
+// one key for this rotation; reuse it only to retry this rotation
+const rotationKey = randomUUID();
+
+// replace the signing secret and store the new one
 const webhook = await client.webhooks.rotateSecret("ep_xxx", {
-    idempotencyKey: randomUUID(),
+    idempotencyKey: rotationKey,
 });
-console.log(`New signing secret: ${webhook.secret}`);
+await saveToSecretManager("AGENTMAIL_WEBHOOK_SECRET", webhook.secret);
 ```
 </CodeBlocks>
 
@@ -121,7 +127,19 @@ The grace period decides only what happens to real deliveries in the meantime. W
 <Callout intent="warning" title="Retry a rotation only with its Idempotency-Key">
 Each rotation creates another secret, and a request that returned an error may still have rotated. The SDKs retry failed requests on their own, and a rotation sent without a key is rotated again by each retry.
 
-With an `Idempotency-Key`, a retry of the same request (the same webhook and the same `grace_period_seconds`) returns the webhook with the secret the first attempt created. Generate one key for each rotation you intend and reuse it only for retries of that rotation. A key is remembered for 24 hours. Reusing it for a different webhook or grace period returns `409`, as does a retry sent after the secret has been rotated again.
+With an `Idempotency-Key`, a retry of the same request (the same webhook and the same `grace_period_seconds`) returns the webhook with the secret the first attempt created. Generate one key for each rotation you intend and reuse it only for retries of that rotation. A key is remembered for 24 hours and is unique across your organization.
+
+A key that cannot be answered that way returns `409`, and the error's `code` says what to do:
+
+| `code` | Meaning | What to do |
+| --- | --- | --- |
+| `rotation_in_progress` | The first attempt may still be running. | Retry with the same key in a few seconds. If that attempt failed without rotating, the retry rotates once two minutes have passed since it began. |
+| `rotation_superseded` | The secret that attempt created has since been replaced. | Get the webhook to read its current secret. |
+| `idempotency_conflict` | The key was used for a different webhook or grace period. | Use a new key. |
+
+A `503` saying the secret may or may not have been replaced means the rotation could not be confirmed. Retry with the same key, which returns the new secret if the rotation took effect.
+
+A tool that may be restarted part-way, such as a Terraform provider or a deploy script, should not generate a fresh key on every run: the run after a crash would rotate again. Derive the key from the webhook's ID and whatever marks this rotation as distinct from the last (a version number, a date), or store the key before sending the request.
 
 If you send no key, turn the SDK's retries off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript) and, after an error, get the webhook to read its current secret.
 </Callout>

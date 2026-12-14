@@ -260,6 +260,14 @@ errors:
     type: global.ErrorResponse
     docs: Too many rotations in a short time. Nothing was rotated. Wait briefly and retry.
 
+  WebhookRotationUnconfirmedError:
+    status-code: 503
+    type: global.ErrorResponse
+    docs: |
+      The rotation could not be confirmed, or could not start in time. The message says which. When it
+      says the secret may or may not have been replaced, retry with the same `Idempotency-Key`; if you
+      sent none, get the webhook to read its current secret before rotating again.
+
 service:
   url: Http
   base-path: /webhooks
@@ -369,7 +377,7 @@ service:
       display-name: Rotate Webhook Secret
       docs: |
         Replace the webhook's signing secret and return the webhook with the new one. AgentMail generates
-        the secret: a request cannot supply one.
+        the secret: a request cannot supply one. Requires the `webhook_update` permission.
 
         For a grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with
         both the previous secret and the new one, so your receiver keeps verifying while you deploy the
@@ -386,6 +394,10 @@ service:
         first attempt and rotates nothing more. Without a key, turn off the SDK's automatic retries for
         this call and, after an error, get the webhook to read its current secret.
 
+        A `503` whose message says the secret may or may not have been replaced means AgentMail could
+        not confirm the rotation. Retry with the same `Idempotency-Key`, or, if you sent none, get the
+        webhook and compare its secret before rotating again.
+
         While too many earlier secrets are still valid, another rotation returns `403` with
         `limit_exceeded`. Each stays valid until the grace period of the rotation that replaced it ends.
       path-parameters:
@@ -399,11 +411,18 @@ service:
               Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the rotation safe to
               retry: a retry with the same key, for the same webhook and the same
               `grace_period_seconds`, returns the webhook with the secret the first attempt created and
-              rotates nothing more. A key is remembered for 24 hours after its rotation.
+              rotates nothing more. A key is remembered for 24 hours after its rotation, and is unique
+              across your organization.
 
-              Reusing a key for a different webhook or a different grace period returns `409`. So does a
-              retry sent while the first attempt is still running, and a retry sent after the webhook's
-              secret has been rotated again.
+              A key that cannot be answered that way returns `409`, with a `code` that says why:
+
+              - `idempotency_conflict`: the key was used for a different webhook or grace period. Use a
+                new key.
+              - `rotation_in_progress`: the first attempt may still be running. Retry with the same key
+                in a few seconds. If that attempt failed without rotating, the retry rotates once two
+                minutes have passed since it began.
+              - `rotation_superseded`: the secret that attempt created has since been replaced. Get
+                the webhook to read its current secret.
         body:
           extends: RotateWebhookSecretOptions
           properties: {}
@@ -414,6 +433,7 @@ service:
         - global.NotFoundError
         - global.ConflictError
         - WebhookRateLimitError
+        - WebhookRotationUnconfirmedError
 
     delete:
       method: DELETE

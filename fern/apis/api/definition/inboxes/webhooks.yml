@@ -112,7 +112,8 @@ service:
       path: /{webhook_id}/rotate-secret
       display-name: Rotate Webhook Secret
       docs: |
-        Replace the signing secret of this inbox-scoped webhook and return the webhook with the new one. For a
+        Replace the signing secret of this inbox-scoped webhook and return the webhook with the new one.
+        Requires the `webhook_update` permission. For a
         grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with both the
         previous secret and the new one. With `0`, deliveries are signed with the new secret alone.
 
@@ -129,11 +130,18 @@ service:
               Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the rotation safe to
               retry: a retry with the same key, for the same webhook and the same
               `grace_period_seconds`, returns the webhook with the secret the first attempt created and
-              rotates nothing more. A key is remembered for 24 hours after its rotation.
+              rotates nothing more. A key is remembered for 24 hours after its rotation, and is unique
+              across your organization.
 
-              Reusing a key for a different webhook or a different grace period returns `409`. So does a
-              retry sent while the first attempt is still running, and a retry sent after the webhook's
-              secret has been rotated again.
+              A key that cannot be answered that way returns `409`, with a `code` that says why:
+
+              - `idempotency_conflict`: the key was used for a different webhook or grace period. Use a
+                new key.
+              - `rotation_in_progress`: the first attempt may still be running. Retry with the same key
+                in a few seconds. If that attempt failed without rotating, the retry rotates once two
+                minutes have passed since it began.
+              - `rotation_superseded`: the secret that attempt created has since been replaced. Get
+                the webhook to read its current secret.
         body:
           extends: webhooks.RotateWebhookSecretOptions
           properties: {}
@@ -144,6 +152,7 @@ service:
         - global.NotFoundError
         - global.ConflictError
         - webhooks.WebhookRateLimitError
+        - webhooks.WebhookRotationUnconfirmedError
 
     delete:
       method: DELETE

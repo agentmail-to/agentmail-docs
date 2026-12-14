@@ -128,6 +128,16 @@ The resource changed since the version in your `If-Match` was read (`412`). The 
 
 The `client_id` on a create was already used for a different event request, or a delete's `Idempotency-Key` was already used to delete a different event (`409`). Delete keys are unique across your organization. Reuse a `client_id` or key only to retry the identical request, or choose a new one.
 
+A webhook secret rotation returns it when its `Idempotency-Key` was already used to rotate a different webhook, or the same one with a different `grace_period_seconds`. Rotation keys are unique across your organization too.
+
+### rotation_in_progress
+
+A webhook secret rotation with this `Idempotency-Key` may still be running (`409`). Retry the identical request with the same key in a few seconds: it returns the new secret once the first attempt has taken effect. If that attempt failed without rotating, the retry rotates once two minutes have passed since it began.
+
+### rotation_superseded
+
+The secret that the rotation with this `Idempotency-Key` created has since been replaced by another rotation (`409`). Get the webhook to read its current secret. To rotate again, use a new key.
+
 ### event_starting
 
 The event or date is starting at this moment, so its schedule cannot change for a few seconds (`409`). Retry shortly. Once it has started, its end and status can still change.
