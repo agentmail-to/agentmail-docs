@@ -231,12 +231,12 @@ types:
       grace_period_seconds:
         type: optional<integer>
         docs: |
-          How long the previous secret stays valid after the rotation, in seconds, from `0` to `604800`
-          (7 days). Defaults to `86400` (24 hours). Send `0` to end the previous secret at once, for
-          example when it has leaked.
+          How long deliveries are signed with the previous secret as well as the new one, in seconds,
+          from `0` to `604800` (7 days). Defaults to `86400` (24 hours). With `0`, deliveries are signed
+          with the new secret alone from the rotation on.
 
-          This applies to the secret being replaced. A secret replaced by an earlier rotation stays
-          valid until its own grace period ends.
+          This applies to the secret being replaced. One replaced by an earlier rotation is signed with
+          until its own grace period ends.
 
 service:
   url: Http
@@ -349,15 +349,18 @@ service:
         Replace the webhook's signing secret and return the webhook with the new one. AgentMail generates
         the secret: a request cannot supply one.
 
-        The previous secret stays valid for a grace period, 24 hours unless you set
-        `grace_period_seconds`. During that time each delivery is signed with both secrets, so your
-        receiver keeps verifying while you deploy the new one.
+        For a grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with
+        both the previous secret and the new one, so your receiver keeps verifying while you deploy the
+        new one.
 
-        Set `grace_period_seconds` to `0` to end the previous secret at once. Your receiver then rejects
-        deliveries until it has the new secret, and AgentMail retries them.
+        With `grace_period_seconds` set to `0`, deliveries are signed with the new secret alone. A
+        receiver still holding the previous one rejects them until it has the new secret, and AgentMail
+        retries them. A leaked secret stops mattering when your receiver stops accepting it, whatever
+        the grace period.
 
-        Each call creates another secret, so do not retry a rotation blindly: get the webhook to read its
-        current secret instead. While too many earlier secrets are still valid, another rotation returns
+        Each call creates another secret, and a request that returned an error may still have rotated.
+        Do not retry a rotation, and turn off the SDK's automatic retries for this call: get the webhook
+        to read its current secret instead. While too many earlier secrets are still valid, another rotation returns
         `403` with `limit_exceeded`.
       path-parameters:
         webhook_id: WebhookId

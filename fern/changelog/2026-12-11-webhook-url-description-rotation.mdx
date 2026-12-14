@@ -10,7 +10,7 @@ Change where a webhook delivers, describe what it is for, and rotate its signing
 
 **New endpoints:**
 
-- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. The previous secret stays valid for a grace period, and each delivery in that time is signed with both. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); `0` ends the previous secret at once. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
+- `POST /v0/webhooks/{webhook_id}/rotate-secret` replaces a webhook's signing secret and returns the webhook with the new one. For a grace period each delivery is signed with both the previous secret and the new one. The grace period is 24 hours unless you set `grace_period_seconds`, from `0` to `604800` (7 days); with `0`, deliveries are signed with the new secret alone. Also at `/v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret` and `/v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret`.
 
 **Changes:**
 
@@ -22,7 +22,7 @@ Change where a webhook delivers, describe what it is for, and rotate its signing
 
 - Move a webhook receiver to a new host without issuing a new signing secret.
 - Rotate signing secrets on a schedule, with a day for the new secret to reach every server that verifies deliveries.
-- Cut off a leaked signing secret at once by rotating with a grace period of `0`.
+- Replace a leaked signing secret without losing a delivery: rotate, then have your receiver accept the new secret alone.
 - Label each webhook with the agent or system it feeds, so a list of webhooks explains itself.
 - Manage webhooks from Terraform or another configuration tool, which updates a webhook in place and keeps its ID.
 
@@ -43,7 +43,7 @@ client.webhooks.update(
 webhook = client.webhooks.rotate_secret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA")
 print(webhook.secret)
 
-# a leaked secret: replace it and end the old one at once
+# sign with the new secret alone, from now
 webhook = client.webhooks.rotate_secret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", grace_period_seconds=0)
 ```
 
@@ -62,11 +62,11 @@ await client.webhooks.update("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", {
 const webhook = await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA");
 console.log(webhook.secret);
 
-// a leaked secret: replace it and end the old one at once
+// sign with the new secret alone, from now
 await client.webhooks.rotateSecret("ep_2x4JvNcQhK7mTzR9w1bYd3LfGpA", { gracePeriodSeconds: 0 });
 ```
 </CodeBlocks>
 
 <Note>
-  See [Verifying Webhooks](https://docs.agentmail.to/webhook-verification) for how to rotate a signing secret without dropping deliveries, and how to end a leaked one at once.
+  See [Verifying Webhooks](https://docs.agentmail.to/webhook-verification) for how to rotate a signing secret without dropping deliveries, and what to do when one has leaked.
 </Note>

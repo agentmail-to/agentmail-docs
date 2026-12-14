@@ -112,10 +112,10 @@ service:
       path: /{webhook_id}/rotate-secret
       display-name: Rotate Webhook Secret
       docs: |
-        Replace the signing secret of this pod-scoped webhook and return the webhook with the new one. The
-        previous secret stays valid for a grace period, 24 hours unless you set `grace_period_seconds`,
-        and each delivery in that time is signed with both. Set it to `0` to end the previous secret at
-        once.
+        Replace the signing secret of this pod-scoped webhook and return the webhook with the new one. For a
+        grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with both the
+        previous secret and the new one. With `0`, deliveries are signed with the new secret alone. Do not
+        retry a rotation: each call creates another secret.
       path-parameters:
         webhook_id: webhooks.WebhookId
       request: optional<webhooks.RotateWebhookSecretRequest>

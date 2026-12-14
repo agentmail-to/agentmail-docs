@@ -81,27 +81,29 @@ console.log(`New signing secret: ${webhook.secret}`);
 ```
 </CodeBlocks>
 
-By default the previous secret stays valid for 24 hours. During that time each delivery is signed with both secrets, so your server keeps verifying requests while you deploy the new one. After that only the new secret verifies.
+By default AgentMail keeps signing with the previous secret as well for 24 hours. During that time each delivery carries a signature from both secrets, so your server keeps verifying requests while you deploy the new one. After that deliveries are signed with the new secret alone.
 
-To choose how long the previous secret stays valid, set `grace_period_seconds` to a value from `0` to `604800` (7 days). `0` ends the previous secret at once:
+To choose how long that lasts, set `grace_period_seconds` to a value from `0` to `604800` (7 days). With `0`, deliveries are signed with the new secret alone from the rotation on:
 
 <CodeBlocks>
 ```python
-# a leaked secret: end it with the rotation
+# sign with the new secret alone, from now
 webhook = client.webhooks.rotate_secret(webhook_id="ep_xxx", grace_period_seconds=0)
 ```
 ```typescript
-// a leaked secret: end it with the rotation
+// sign with the new secret alone, from now
 const webhook = await client.webhooks.rotateSecret("ep_xxx", { gracePeriodSeconds: 0 });
 ```
 </CodeBlocks>
 
-<Callout intent="warning" title="A rotation does not revoke the previous secret unless you ask">
-If a secret has leaked, rotate with `grace_period_seconds` set to `0`. Without it, requests signed with the leaked secret keep verifying until the grace period is over. With it, your server rejects deliveries until it has the new secret, and AgentMail retries them.
+<Callout intent="warning" title="If a secret has leaked, your server is what ends it">
+A forged request verifies for as long as your server accepts the leaked secret, whatever AgentMail signs with. Rotate, deploy the new secret, and stop accepting the old one. With any grace period above `0` you can do that at once without losing a delivery, because each one is signed with both.
 
-A grace period of `0` ends the secret you are replacing. A secret replaced by an earlier rotation keeps verifying until its own grace period ends, so a rotation cannot cut that one short.
+The grace period decides only what happens to real deliveries in the meantime. With `0`, a server still holding the previous secret rejects them until it has the new one, and AgentMail retries them. A grace period applies to the secret you are replacing: one replaced by an earlier rotation is signed with until its own grace period ends.
+</Callout>
 
-Each rotation creates another secret, so do not retry one that timed out: get the webhook to read its current secret instead.
+<Callout intent="warning" title="Do not retry a rotation">
+Each rotation creates another secret, and a request that returned an error may still have rotated. The SDKs retry failed requests on their own, so turn that off for this call (`request_options={"max_retries": 0}` in Python, `{ maxRetries: 0 }` in TypeScript) and, after an error, get the webhook to read its current secret.
 </Callout>
 
 ## Verification Headers
