@@ -108,9 +108,9 @@ For developers who want to try AgentMail from the Console.
   </Step>
 
   <Step title="Store your API key">
-    Create a `.env` file in your project root and add your key:
+    Add your key safely to your Bash terminal:
     ```bash
-    AGENTMAIL_API_KEY=am_...
+    export AGENTMAIL_API_KEY="am_..."
     ```
     We recommend using environment variables to keep your keys secure.
   </Step>
@@ -120,11 +120,11 @@ For developers who want to try AgentMail from the Console.
     use a library to load the environment variable from the `.env` file.
     <CodeBlocks>
       ```bash title="Python"
-      pip install agentmail python-dotenv
+      pip install agentmail
       ```
 
       ```bash title="Node"
-      npm install agentmail dotenv
+      npm install agentmail
       ```
 
       ```bash title="CLI"
@@ -139,62 +139,59 @@ For developers who want to try AgentMail from the Console.
     inbox, and sends a test email.
     <CodeBlocks>
       ```python title="Python"
-      import os
-      from dotenv import load_dotenv
-      from agentmail import AgentMail
+    from getpass import getpass
+import os
+from agentmail import AgentMail
 
-      # load the API key from the .env file
-      load_dotenv()
-      api_key = os.getenv("AGENTMAIL_API_KEY")
+api_key = os.getenv("AGENTMAIL_API_KEY")
+if not api_key:
+    raise RuntimeError("AGENTMAIL_API_KEY is not set in the process environment")
 
-      # initialize the client
-      client = AgentMail(api_key=api_key)
+# initialize the client
+client = AgentMail(api_key=api_key)
 
-      # create an inbox
-      print("Creating inbox...")
-      inbox = client.inboxes.create() # domain is optional
-      print("Inbox created successfully!")
-      print(inbox)
+# create an inbox
+print("Creating inbox...")
+inbox = client.inboxes.create() # domain is optional
+print("Inbox created successfully!")
+print(inbox)
 
-      # send an email from the new inbox
-      client.inboxes.messages.send(
-        inbox.inbox_id,
-        to="your-email@example.com",
-        subject="Hello from AgentMail!",
-        text="This is my first email sent with the AgentMail API.",
-      )
+# send an email from the new inbox
+client.inboxes.messages.send(
+  inbox.inbox_id,
+  to="your-email@example.com",
+  subject="Hello from AgentMail!",
+  text="This is my first email sent with the AgentMail API.",
+)
       ```
 
       ```typescript title="TypeScript"
       import { AgentMailClient } from "agentmail";
-      import "dotenv/config"; // loads .env file
 
-      async function main() {
-        // initialize the client
-        const client = new AgentMailClient({
-          apiKey: process.env.AGENTMAIL_API_KEY,
-        });
+const apiKey = process.env.AGENTMAIL_API_KEY;
+if (!apiKey) {
+  throw new Error("AGENTMAIL_API_KEY is not set in the process environment");
+}
 
-        // create an inbox
-        console.log("Creating inbox...");
-        const inbox = await client.inboxes.create(); // domain is optional
-        console.log("Inbox created successfully!");
-        console.log(inbox);
+async function main() {
+  const client = new AgentMailClient({ apiKey });
 
-        // send an email from the new inbox
-        console.log("Sending email...");
-        await client.inboxes.messages.send(inbox.inboxId, {
-          to: "your-email@example.com",
-          subject: "Hello from AgentMail!",
-          text: "This is my first email sent with the AgentMail API.",
-        });
-        console.log("Email sent successfully!");
-      }
+  console.log("Creating inbox...");
+  const inbox = await client.inboxes.create();
+  console.log("Inbox created successfully!");
+  console.log(inbox);
 
-      main().catch((error) => {
-        console.error(error);
-        process.exit(1);
-      });
+  await client.inboxes.messages.send(inbox.inboxId, {
+    to: "your-email@example.com",
+    subject: "Hello from AgentMail",
+    text: "This is my first email sent with the AgentMail API.",
+  });
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
       ```
 
       ```bash title="CLI"
