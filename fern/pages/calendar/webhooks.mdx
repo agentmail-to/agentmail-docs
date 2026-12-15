@@ -103,6 +103,7 @@ All-day events start and end at local midnight in their `timezone`.
 | --- | --- | --- |
 | A normal event or date | Sent | Sent |
 | Rescheduled before it starts | Sent at the new time | Sent at the new time |
+| After `starting` fires, the organizer sends an updated invitation moving a one-off meeting to a future start | Sent again for the new start with a new top-level `event_id` | Sent for the new end |
 | Cancelled (`status: cancelled`) before it starts | Not sent | Not sent |
 | Cancelled while it is running | Already sent | Sent |
 | End changed while it is running | Already sent | Sent at the new end |
@@ -115,12 +116,12 @@ The rule behind "created entirely in the past": if a date is first picked up aft
 
 ### The payload is fixed when first sent
 
-The `calendar_event` in a start or end webhook is the event as it stood when that boundary was first processed. If delivery is retried, the retry carries the identical body, even if the event was edited in between. Use the API to read the current state.
+The `calendar_event` in a start or end webhook is the event as it stood when that boundary was first processed. If a delivery fails and the organizer then moves the meeting, each retry of the original notification still carries its original `scheduled_at`, top-level `event_id`, and payload. Use the API to read the current state.
 
 ## Delivery guarantees
 
-- **At least once.** A webhook can be delivered more than once. Use `event_id` to deduplicate.
-- **Stable IDs.** For start and end events, `event_id` is the same for every delivery of a given date and boundary. For the other events, `event_id` identifies the change.
+- **At least once.** Deduplicate deliveries by the top-level `event_id`. All retries of the same notification keep that ID.
+- **Meeting identity.** Use `calendar_event.event_id` to identify the meeting. When an organizer postpones a one-off meeting after its start notification, the original and rescheduled notifications both reference the same meeting.
 - **Matching your requests.** For `created`, `updated`, `deleted` and `responded`, `event_id` equals the `operation_id` (or, for a delete, the `deletion_id`) returned by the request that made the change. Changes that arrive by email have IDs your requests never returned.
 - **No ordering guarantee.** Webhooks of different types can arrive out of order. For example, an event created a moment before it starts can deliver `calendar.event.starting` before `calendar.event.created`. Use `calendar_event.updated_at` or read the event to resolve conflicts. A read right after a webhook can trail the change by a few seconds, so pass `consistency=primary` when you need the state the webhook describes.
 - **Retries.** Failed deliveries are retried with backoff, as for every AgentMail webhook. Return a `2xx` quickly and do slow work in the background.
