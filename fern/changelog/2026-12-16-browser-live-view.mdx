@@ -1,0 +1,52 @@
+---
+tags: ["browsers-api", "new-feature", "docs"]
+---
+
+## Summary
+
+Watch a cloud browser and take it over. Every active browser now returns `live_url`, a page where a person sees the browser and acts in it: clicks, typing, and the JavaScript dialogs and file pickers a screen stream doesn't show. Hand a stuck step to a person, then let the agent carry on.
+
+### What's new?
+
+**New fields:**
+
+- `live_url` on browsers: returned on create and on get of an active browser, wherever `cdp_url` is. A list of browsers never carries it.
+
+**New features:**
+
+- **Dialogs and file pickers:** `alert`, `confirm`, `prompt` and "Leave site?" show with the page's origin, and a person answers them. File pickers take browsed or dropped files, up to 50 MB per pick.
+- **Tabs:** every tab shows, with a dot on one waiting for an answer. The view follows popups and moves to a tab where a dialog or picker opens.
+- **Embeddable:** open it in a tab or in an `iframe` in your own app.
+- **In the console:** **Watch** on a browser's details opens it.
+
+### Use cases
+
+- Let a person solve a step the agent can't, such as an upload or a confirmation, then hand the browser back.
+- Show your users what their agent is doing, live, inside your app.
+- Debug an agent run by watching the browser as it works.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+browser = client.browsers.create()
+# open this for the person who takes over
+print(browser.live_url)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+const browser = await client.browsers.create();
+// open this for the person who takes over
+console.log(browser.liveUrl);
+```
+</CodeBlocks>
+
+<Note>
+  `live_url` grants what `cdp_url` grants: anyone holding it can drive the browser. See [Watching and Taking Over a Browser](https://docs.agentmail.to/browser-live-view) for sharing it, and for setting up an agent so a person can answer its dialogs.
+</Note>
