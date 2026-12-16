@@ -25,11 +25,12 @@ curl https://api.agentmail.to/v0/browsers/<browser_id> \
   "browser_id": "9ad71169-02b1-49af-9146-2ad21fc36ff5",
   "status": "active",
   "cdp_url": "wss://browser.agentmail.to/9ad71169-02b1-49af-9146-2ad21fc36ff5?token=...",
-  "live_url": "https://live.agentmail.to/#cdp=wss%3A%2F%2Fbrowser.agentmail.to%2F...",
+  "live_url": "https://live.agentmail.to/#cdp=wss%3A%2F%2Fbrowser.agentmail.to%2F...&owner=...",
   "...": "..."
 }
 ```
 
+- Open it as returned. Everything after `#` stays in the browser that opens it: no server, log or `Referer` sees it.
 - It takes the same permissions as `cdp_url`: `browser_create`, and every permission the browser's own key holds.
 - A list of browsers never carries it.
 - It stops working when the browser stops or expires. Stopping a browser closes any live view of it.
