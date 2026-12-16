@@ -1,0 +1,120 @@
+---
+title: Watching and Taking Over a Browser
+subtitle: Open live_url to see a cloud browser and act in it, including the dialogs and file pickers a screen stream doesn't show.
+slug: browser-live-view
+description: Open a browser's live_url to watch it, click and type in it, answer its JavaScript dialogs and upload files to its file pickers, and set up an agent so a person can take over.
+---
+
+Every active browser has a live view: a page that shows the browser and lets a person act in it. They can click, scroll, type and paste. They can also answer what a screen stream can't show: JavaScript dialogs (`alert`, `confirm`, `prompt` and "Leave site?") and file pickers.
+
+`live_url` is returned wherever `cdp_url` is: when you create a browser, and when you get an active one. Open it in a browser tab, or embed it in your own app in an `iframe`.
+
+<Warning>
+`live_url` grants what `cdp_url` grants. The page connects to the browser with the browser's CDP URL, which is in the link, so anyone holding it can drive the browser, including running code in its pages. Share it only with people you would give `cdp_url`, and treat an embedded live view the same way.
+</Warning>
+
+## Get the link
+
+```bash
+curl https://api.agentmail.to/v0/browsers/<browser_id> \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY"
+```
+
+```json
+{
+  "browser_id": "9ad71169-02b1-49af-9146-2ad21fc36ff5",
+  "status": "active",
+  "cdp_url": "wss://browser.agentmail.to/9ad71169-02b1-49af-9146-2ad21fc36ff5?token=...",
+  "live_url": "https://live.agentmail.to/#cdp=wss%3A%2F%2Fbrowser.agentmail.to%2F...",
+  "...": "..."
+}
+```
+
+- It takes the same permissions as `cdp_url`: `browser_create`, and every permission the browser's own key holds.
+- A list of browsers never carries it.
+- It stops working when the browser stops or expires. Stopping a browser closes any live view of it.
+- The live view is free. It isn't metered and adds nothing to the audit log.
+
+In the AgentMail console, **Watch** on a browser's details opens it.
+
+## What a person can do in it
+
+| | |
+| --- | --- |
+| Screen | The active tab, scaled to fit. The live view never resizes the browser. |
+| Tabs | Every tab, with a dot on one waiting for an answer. The view follows a tab the page opens, and moves to a tab where a dialog or file picker opens. |
+| Input | Mouse, wheel, keys and paste go to the active tab. The address bar opens `http` and `https` addresses. |
+| Dialogs | Shown with the page's origin and message. A `prompt` gets a text field. |
+| File pickers | Browse or drop files, following the input's `accept` and `multiple`. Up to 50 MB per pick. |
+
+File pickers it can't handle:
+
+- Folder pickers (`webkitdirectory`). The live view says so, and the person can only cancel.
+- `showOpenFilePicker()`, which has no `<input>` to fill.
+
+Uploaded files reach the page through a `change` event whose `isTrusted` is `false`. A few sites check it.
+
+## Taking over from an agent
+
+The live view doesn't lock the agent out. The agent and the person can both act at once, so have the agent pause while a person takes over, for example by waiting for a signal from your app.
+
+The live view never answers a dialog or picker on its own. When the agent and the person, or two people, could answer the same dialog, whoever answers first wins, and it closes for everyone else.
+
+## A dialog that opened before the live view
+
+Chrome tells a connection about a dialog only if that connection was already listening for page events when the dialog opened. A live view opened after a dialog can't see it or answer it, and the page stays frozen. The live view shows:
+
+> This page is blocked by a dialog that opened before you connected. Only the agent can answer it.
+
+It clears once the dialog closes. The agent can answer it only if its own connection was listening when the dialog opened. The same applies to a second live view: a dialog that opened after the first one connected but before the second shows only in the first.
+
+## Dialogs and file pickers in your agent
+
+A dialog blocks its page until it's answered. An agent that never turns on page events leaves a dialog open until the browser stops or expires, and the browser is billed until then. Nobody else can answer it.
+
+### Raw CDP
+
+Turn on page events for each page with `Page.enable` before anything can open a dialog. Chrome then sends `Page.javascriptDialogOpening`, and the agent answers with `Page.handleJavaScriptDialog`:
+
+```json
+{ "id": 1, "method": "Page.enable", "sessionId": "<page session>" }
+{ "id": 2, "method": "Page.handleJavaScriptDialog", "params": { "accept": true }, "sessionId": "<page session>" }
+```
+
+Set files on an input with Playwright's `setInputFiles` rather than raw `DOM.setFileInputFiles`, which takes only files already in the browser's downloads folder.
+
+### Playwright
+
+Playwright turns on page events for every page itself, and dismisses every dialog at once unless a `dialog` listener is registered. To leave dialogs to a person in the live view, register a listener that does nothing on every page, popups included:
+
+<CodeBlocks>
+```python title="Python"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(cdp_url)
+    context = browser.contexts[0]
+    # leave every dialog to the person in the live view
+    for page in context.pages:
+        page.on("dialog", lambda dialog: None)
+    context.on("page", lambda page: page.on("dialog", lambda dialog: None))
+```
+
+```typescript title="TypeScript"
+import { chromium } from "playwright";
+
+const browser = await chromium.connectOverCDP(cdpUrl);
+const context = browser.contexts()[0];
+// leave every dialog to the person in the live view
+for (const page of context.pages()) page.on("dialog", () => {});
+context.on("page", (page) => page.on("dialog", () => {}));
+```
+</CodeBlocks>
+
+- Don't add a `filechooser` listener unless the agent, not the person, should take the picker.
+- Upload from the agent with `setInputFiles`.
+- After a person cancels a "Leave site?" dialog, Playwright keeps waiting on the cancelled navigation, and its actions on that page time out.
+
+<Note>
+The browser endpoints are in the [API reference](https://docs.agentmail.to/api-reference/browsers/create).
+</Note>
