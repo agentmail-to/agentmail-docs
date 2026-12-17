@@ -646,11 +646,6 @@ paths:
         non-empty `event_types` array (see request field docs). Inbox and pod
         changes use add/remove lists.
 
-        You can also change the `url` and the `description` in place: the
-        webhook keeps its ID and its
-
-        signing secret.
-
 
         **CLI:**
 
@@ -819,72 +814,9 @@ paths:
     post:
       description: >-
         Replace the webhook's signing secret and return the webhook with the new
-        one. AgentMail generates
+        one. The previous secret
 
-        the secret: a request cannot supply one. Requires the `webhook_update`
-        permission.
-
-
-        For a grace period, 24 hours unless you set `grace_period_seconds`, each
-        delivery is signed with
-
-        both the previous secret and the new one, so your receiver keeps
-        verifying while you deploy the
-
-        new one.
-
-
-        With `grace_period_seconds` set to `0`, deliveries are signed with the
-        new secret alone. A
-
-        receiver still holding the previous one rejects them until it has the
-        new secret, and AgentMail
-
-        retries them. A leaked secret stops mattering when your receiver stops
-        accepting it, whatever
-
-        the grace period.
-
-
-        A rotation is not repeatable: each call creates another secret, and a
-        request that returned an
-
-        error may still have rotated. The SDKs retry failed requests on their
-        own, so send an
-
-        `Idempotency-Key` with every rotation. A retry carrying the same key
-        returns the result of the
-
-        first attempt and rotates nothing more. Without a key, turn off the
-        SDK's automatic retries for
-
-        this call and, after an error, get the webhook to read its current
-        secret.
-
-
-        A `503` with the code `rotation_unconfirmed` means AgentMail could not
-        confirm the rotation:
-
-        the secret may or may not have been replaced. Retry with the same
-        `Idempotency-Key`, which
-
-        returns the new secret if the rotation took effect. If you sent none, do
-        not retry: get the
-
-        webhook, which needs the `webhook_read` permission, and rotate again
-        only if its secret is
-
-        unchanged. A `503` with the code `service_unavailable` means this
-        request rotated nothing, and
-
-        is safe to retry.
-
-
-        While too many earlier secrets are still valid, another rotation returns
-        `403` with
-
-        `limit_exceeded`. Each stays valid until the grace period of the
-        rotation that replaced it ends.
+        also signs deliveries for `grace_period_seconds` (24 hours by default).
       operationId: webhooks_rotateSecret
       tags:
         - Webhooks
@@ -897,36 +829,8 @@ paths:
         - name: Idempotency-Key
           in: header
           description: >-
-            Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the
-            rotation safe to
-
-            retry: a retry with the same key, for the same webhook and the same
-
-            `grace_period_seconds`, returns the webhook with the secret the
-            first attempt created and
-
-            rotates nothing more. A key is remembered for 24 hours after its
-            rotation, and is unique
-
-            across your organization.
-
-
-            A key that cannot be answered that way returns `409`, with a `code`
-            that says why:
-
-
-            - `idempotency_conflict`: the key was used for a different webhook
-            or grace period. Use a
-              new key.
-            - `rotation_in_progress`: the first attempt may still be running.
-            Retry with the same key
-              in a few seconds. If that attempt failed without rotating, a retry sent more than two
-              minutes after it began rotates, provided the webhook still has the secret it had when
-              the key was first used.
-            - `rotation_superseded`: the webhook's secret has been replaced
-            since that attempt, by
-              another rotation. Get the webhook to read its current secret. To rotate again, use a
-              new key.
+            A retry with the same key returns the first attempt's secret instead
+            of rotating again.
           required: false
           schema:
             type: string
@@ -944,12 +848,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
-        '403':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: ''
           content:
@@ -957,18 +855,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
           description: ''
           content:
             application/json:
@@ -1425,12 +1311,7 @@ paths:
         Creates a bearer key, or registers a public key when the body carries
 
         `public_key`. The route selects the scope. Bearer secrets are returned
-        once,
-
-        so a bearer create with a `client_id` already in use returns `409`
-        instead
-
-        of the existing key.
+        once.
 
 
         **CLI:**
@@ -2805,12 +2686,6 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/Ascending'
-            nullable: true
-        - name: include_organization
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/IncludeOrganization'
             nullable: true
       responses:
         '200':
@@ -10114,23 +9989,11 @@ paths:
   /v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret:
     post:
       description: >-
-        Replace the signing secret of this inbox-scoped webhook and return the
-        webhook with the new one.
+        Replace the inbox-scoped webhook's signing secret and return the webhook
+        with the new one.
 
-        Requires the `webhook_update` permission. For a
-
-        grace period, 24 hours unless you set `grace_period_seconds`, each
-        delivery is signed with both the
-
-        previous secret and the new one. With `0`, deliveries are signed with
-        the new secret alone.
-
-
-        A rotation is not repeatable: each call creates another secret. Send an
-        `Idempotency-Key` so
-
-        that a retry returns the result of the first attempt and rotates nothing
-        more.
+        The previous secret also signs deliveries for `grace_period_seconds` (24
+        hours by default).
       operationId: inboxes_webhooks_rotateSecret
       tags:
         - InboxesWebhooks
@@ -10148,36 +10011,8 @@ paths:
         - name: Idempotency-Key
           in: header
           description: >-
-            Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the
-            rotation safe to
-
-            retry: a retry with the same key, for the same webhook and the same
-
-            `grace_period_seconds`, returns the webhook with the secret the
-            first attempt created and
-
-            rotates nothing more. A key is remembered for 24 hours after its
-            rotation, and is unique
-
-            across your organization.
-
-
-            A key that cannot be answered that way returns `409`, with a `code`
-            that says why:
-
-
-            - `idempotency_conflict`: the key was used for a different webhook
-            or grace period. Use a
-              new key.
-            - `rotation_in_progress`: the first attempt may still be running.
-            Retry with the same key
-              in a few seconds. If that attempt failed without rotating, a retry sent more than two
-              minutes after it began rotates, provided the webhook still has the secret it had when
-              the key was first used.
-            - `rotation_superseded`: the webhook's secret has been replaced
-            since that attempt, by
-              another rotation. Get the webhook to read its current secret. To rotate again, use a
-              new key.
+            A retry with the same key returns the first attempt's secret instead
+            of rotating again.
           required: false
           schema:
             type: string
@@ -10195,12 +10030,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
-        '403':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: ''
           content:
@@ -10208,18 +10037,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
           description: ''
           content:
             application/json:
@@ -12362,12 +12179,6 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/Ascending'
-            nullable: true
-        - name: include_organization
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/IncludeOrganization'
             nullable: true
       responses:
         '200':
@@ -14714,23 +14525,11 @@ paths:
   /v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret:
     post:
       description: >-
-        Replace the signing secret of this pod-scoped webhook and return the
-        webhook with the new one.
+        Replace the pod-scoped webhook's signing secret and return the webhook
+        with the new one.
 
-        Requires the `webhook_update` permission. For a
-
-        grace period, 24 hours unless you set `grace_period_seconds`, each
-        delivery is signed with both the
-
-        previous secret and the new one. With `0`, deliveries are signed with
-        the new secret alone.
-
-
-        A rotation is not repeatable: each call creates another secret. Send an
-        `Idempotency-Key` so
-
-        that a retry returns the result of the first attempt and rotates nothing
-        more.
+        The previous secret also signs deliveries for `grace_period_seconds` (24
+        hours by default).
       operationId: pods_webhooks_rotateSecret
       tags:
         - PodsWebhooks
@@ -14748,36 +14547,8 @@ paths:
         - name: Idempotency-Key
           in: header
           description: >-
-            Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the
-            rotation safe to
-
-            retry: a retry with the same key, for the same webhook and the same
-
-            `grace_period_seconds`, returns the webhook with the secret the
-            first attempt created and
-
-            rotates nothing more. A key is remembered for 24 hours after its
-            rotation, and is unique
-
-            across your organization.
-
-
-            A key that cannot be answered that way returns `409`, with a `code`
-            that says why:
-
-
-            - `idempotency_conflict`: the key was used for a different webhook
-            or grace period. Use a
-              new key.
-            - `rotation_in_progress`: the first attempt may still be running.
-            Retry with the same key
-              in a few seconds. If that attempt failed without rotating, a retry sent more than two
-              minutes after it began rotates, provided the webhook still has the secret it had when
-              the key was first used.
-            - `rotation_superseded`: the webhook's secret has been replaced
-            since that attempt, by
-              another rotation. Get the webhook to read its current secret. To rotate again, use a
-              new key.
+            A retry with the same key returns the first attempt's secret instead
+            of rotating again.
           required: false
           schema:
             type: string
@@ -14795,12 +14566,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
-        '403':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: ''
           content:
@@ -14808,18 +14573,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
           description: ''
           content:
             application/json:
@@ -16415,22 +16168,11 @@ components:
     webhooksUrl:
       title: webhooksUrl
       type: string
-      description: >-
-        URL of webhook endpoint. It must use `https`. It is stored and returned
-        in its normalized form: the
-
-        host in lower case and a path of at least `/`, so `https://Example.com`
-        becomes
-
-        `https://example.com/`.
+      description: URL of webhook endpoint.
     webhooksWebhookDescription:
       title: webhooksWebhookDescription
       type: string
-      description: >-
-        A note about the webhook for whoever manages it, up to 256 characters.
-        It cannot contain control
-
-        characters, which include line breaks and tabs.
+      description: Description of the webhook, up to 256 characters.
     webhooksWebhookHeaders:
       title: webhooksWebhookHeaders
       type: object
@@ -16457,8 +16199,8 @@ components:
             Header values are never returned.
       required:
         - header_names
-    webhooksWebhookItem:
-      title: webhooksWebhookItem
+    webhooksWebhook:
+      title: webhooksWebhook
       type: object
       properties:
         webhook_id:
@@ -16466,7 +16208,6 @@ components:
         description:
           $ref: '#/components/schemas/webhooksWebhookDescription'
           nullable: true
-          description: Description of the webhook. Absent when it has none.
         url:
           $ref: '#/components/schemas/webhooksUrl'
         event_types:
@@ -16497,6 +16238,9 @@ components:
             inbox. This is not the list
 
             of inboxes it receives events for; see `inbox_ids`.
+        secret:
+          type: string
+          description: Secret for webhook signature verification.
         enabled:
           type: boolean
           description: >-
@@ -16521,24 +16265,10 @@ components:
       required:
         - webhook_id
         - url
+        - secret
         - enabled
         - updated_at
         - created_at
-    webhooksWebhook:
-      title: webhooksWebhook
-      type: object
-      properties:
-        secret:
-          type: string
-          description: >-
-            Secret for webhook signature verification. Changing the webhook's
-            `url` or `description` keeps it.
-
-            Rotate secret replaces it.
-      required:
-        - secret
-      allOf:
-        - $ref: '#/components/schemas/webhooksWebhookItem'
     webhooksListWebhooksResponse:
       title: webhooksListWebhooksResponse
       type: object
@@ -16554,7 +16284,7 @@ components:
         webhooks:
           type: array
           items:
-            $ref: '#/components/schemas/webhooksWebhookItem'
+            $ref: '#/components/schemas/webhooksWebhook'
           description: Ordered by `created_at` descending.
       required:
         - count
@@ -16613,9 +16343,6 @@ components:
         description:
           $ref: '#/components/schemas/webhooksWebhookDescription'
           nullable: true
-          description: >-
-            Description of the webhook. An empty string is the same as leaving
-            it out.
         headers:
           $ref: '#/components/schemas/webhooksWebhookHeaders'
           nullable: true
@@ -16665,55 +16392,21 @@ components:
       title: webhooksUpdateInboxWebhookRequest
       type: object
       description: >-
-        Update an inbox-scoped webhook. It is fixed to its inbox, so its
-        subscription cannot change: only
+        Update an inbox-scoped webhook. It is fixed to its inbox, so only `url`,
+        `description`,
 
-        `url`, `description`, `event_types` and `enabled` can.
+        `event_types` and `enabled` can change.
       properties:
         url:
           $ref: '#/components/schemas/webhooksUrl'
           nullable: true
           description: >-
-            New URL to deliver events to. It must use `https`. The webhook keeps
-            its ID, its signing secret
-
-            and its `enabled` state, so a disabled webhook stays disabled. Omit
-            this field to leave the URL
-
-            unchanged. Sending events to a new URL requires the same permissions
-            as re-enabling the webhook
-
-            (see `enabled`): the read permission for every restricted event type
-            it subscribes to.
-
-
-            Custom delivery headers are kept and sent to the new URL. Anyone who
-            can update a webhook can
-
-            therefore receive its header values by changing its URL, even though
-            no response returns them.
-
-
-            The URL is stored in its normalized form, which is what responses
-            return: the host in lower
-
-            case and a path of at least `/`, so `https://Example.com` becomes
-            `https://example.com/`. A
-
-            tool that compares what it sent with what it reads back should send
-            the normalized form.
+            New URL to deliver events to. The webhook keeps its ID and signing
+            secret.
         description:
           $ref: '#/components/schemas/webhooksWebhookDescription'
           nullable: true
-          description: >-
-            New description of the webhook. Send `null` to remove it; an empty
-            string does the same. Omit
-
-            this field to leave the description unchanged. A webhook with no
-            description has no
-
-            `description` field in responses, so an empty string is never read
-            back.
+          description: New description of the webhook. Send `null` to remove it.
         event_types:
           $ref: '#/components/schemas/webhooksUpdateWebhookEventTypes'
           nullable: true
@@ -16739,10 +16432,8 @@ components:
             received variants, `message_read` for `message.security.*`, and
             `calendar_event_read` for
 
-            `calendar.event.*`, and `audit_log_read` for `audit_log.created`. A
-            webhook with no event type
-
-            filter is checked against all of them.
+            `calendar.event.*`. A webhook with no event type filter is checked
+            against all of them.
     webhooksUpdatePodWebhookRequest:
       title: webhooksUpdatePodWebhookRequest
       type: object
@@ -16815,29 +16506,15 @@ components:
     webhooksRotateWebhookSecretOptions:
       title: webhooksRotateWebhookSecretOptions
       type: object
-      description: >-
-        Options for a rotation. The body is optional: send none to rotate with
-        the default grace period.
-
-        A field not listed here returns `400`.
       properties:
         grace_period_seconds:
           type: integer
           nullable: true
           description: >-
-            How long deliveries are signed with the previous secret as well as
-            the new one, in seconds,
+            How long the previous secret also signs deliveries, in seconds, from
+            `0` to `604800` (7 days).
 
-            from `0` to `604800` (7 days). Defaults to `86400` (24 hours). With
-            `0`, deliveries are signed
-
-            with the new secret alone from the rotation on.
-
-
-            This applies to the secret being replaced. One replaced by an
-            earlier rotation is signed with
-
-            until its own grace period ends.
+            Defaults to `86400` (24 hours).
     AccountId:
       title: AccountId
       type: string
@@ -17424,17 +17101,6 @@ components:
 
         existing key, a conflicting one returns `409`. URL-safe; no slash or
         `@`.
-    ApiKeyClientId:
-      title: ApiKeyClientId
-      type: string
-      description: |-
-        Caller-chosen name for a bearer key, unique within the organization
-        (shared with public keys' `client_id`) and reusable after the key is
-        deleted. Set only at creation. A create with a `client_id` already in
-        use returns `409` with code `idempotency_conflict` and creates nothing:
-        a key's secret is returned only when the
-        key is created, so a repeated create cannot return it.
-        Letters, digits, `-`, `.`, `_` and `~`; at most 256 characters.
     AcceptDisclosure:
       title: AcceptDisclosure
       type: boolean
@@ -17866,9 +17532,6 @@ components:
           const: bearer
         api_key_id:
           $ref: '#/components/schemas/ApiKeyId'
-        client_id:
-          $ref: '#/components/schemas/ApiKeyClientId'
-          nullable: true
         prefix:
           $ref: '#/components/schemas/Prefix'
         name:
@@ -17941,9 +17604,6 @@ components:
       properties:
         api_key_id:
           $ref: '#/components/schemas/ApiKeyId'
-        client_id:
-          $ref: '#/components/schemas/ApiKeyClientId'
-          nullable: true
         api_key:
           type: string
           description: API key.
@@ -18013,9 +17673,6 @@ components:
         outlives it: an `expires_at` later than the authenticating key's own
         returns `403`.
       properties:
-        client_id:
-          $ref: '#/components/schemas/ApiKeyClientId'
-          nullable: true
         expires_at:
           $ref: '#/components/schemas/ExpiresAt'
           nullable: true
@@ -20668,14 +20325,6 @@ components:
       required:
         - credential_id
         - assertion
-    IncludeOrganization:
-      title: IncludeOrganization
-      type: boolean
-      description: >-
-        In pod scope, set to `true` to include organization domains shared by
-        all pods alongside the current pod's domains. Domains assigned to other
-        pods stay excluded. Defaults to `false`. Has no effect in organization
-        scope.
     DomainId:
       title: DomainId
       type: string

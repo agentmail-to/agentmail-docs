@@ -16,16 +16,11 @@ types:
 
   Url:
     type: string
-    docs: |
-      URL of webhook endpoint. It must use `https`. It is stored and returned in its normalized form: the
-      host in lower case and a path of at least `/`, so `https://Example.com` becomes
-      `https://example.com/`.
+    docs: URL of webhook endpoint.
 
   WebhookDescription:
     type: string
-    docs: |
-      A note about the webhook for whoever manages it, up to 256 characters. It cannot contain control
-      characters, which include line breaks and tabs.
+    docs: Description of the webhook, up to 256 characters.
 
   WebhookHeaders:
     type: map<string, string>
@@ -43,9 +38,7 @@ types:
   WebhookItem:
     properties:
       webhook_id: WebhookId
-      description:
-        type: optional<WebhookDescription>
-        docs: Description of the webhook. Absent when it has none.
+      description: optional<WebhookDescription>
       url: Url
       event_types: optional<events.EventTypes>
       pod_ids: optional<events.PodIds>
@@ -80,9 +73,7 @@ types:
     properties:
       secret:
         type: string
-        docs: |
-          Secret for webhook signature verification. Changing the webhook's `url` or `description` keeps it.
-          Rotate secret replaces it.
+        docs: Secret for webhook signature verification.
 
   ListWebhooksResponse:
     properties:
@@ -124,9 +115,7 @@ types:
       url: Url
       event_types: CreateWebhookEventTypes
       client_id: optional<ClientId>
-      description:
-        type: optional<WebhookDescription>
-        docs: Description of the webhook. An empty string is the same as leaving it out.
+      description: optional<WebhookDescription>
       headers: optional<WebhookHeaders>
 
   CreatePodWebhookRequest:
@@ -156,29 +145,15 @@ types:
   # wider scopes can additionally change which channels (inboxes, then pods) the webhook is subscribed to.
   UpdateInboxWebhookRequest:
     docs: |
-      Update an inbox-scoped webhook. It is fixed to its inbox, so its subscription cannot change: only
-      `url`, `description`, `event_types` and `enabled` can.
+      Update an inbox-scoped webhook. It is fixed to its inbox, so only `url`, `description`,
+      `event_types` and `enabled` can change.
     properties:
       url:
         type: optional<Url>
-        docs: |
-          New URL to deliver events to. It must use `https`. The webhook keeps its ID, its signing secret
-          and its `enabled` state, so a disabled webhook stays disabled. Omit this field to leave the URL
-          unchanged. Sending events to a new URL requires the same permissions as re-enabling the webhook
-          (see `enabled`): the read permission for every restricted event type it subscribes to.
-
-          Custom delivery headers are kept and sent to the new URL. Anyone who can update a webhook can
-          therefore receive its header values by changing its URL, even though no response returns them.
-
-          The URL is stored in its normalized form, which is what responses return: the host in lower
-          case and a path of at least `/`, so `https://Example.com` becomes `https://example.com/`. A
-          tool that compares what it sent with what it reads back should send the normalized form.
+        docs: New URL to deliver events to. The webhook keeps its ID and signing secret.
       description:
         type: optional<nullable<WebhookDescription>>
-        docs: |
-          New description of the webhook. Send `null` to remove it; an empty string does the same. Omit
-          this field to leave the description unchanged. A webhook with no description has no
-          `description` field in responses, so an empty string is never read back.
+        docs: New description of the webhook. Send `null` to remove it.
       event_types: optional<UpdateWebhookEventTypes>
       enabled:
         type: optional<boolean>
@@ -189,8 +164,7 @@ types:
           redelivered. Re-enabling requires the read permission for every restricted event type the webhook
           subscribes to: `label_spam_read`, `label_blocked_read`, or `label_unauthenticated_read` for the
           received variants, `message_read` for `message.security.*`, and `calendar_event_read` for
-          `calendar.event.*`, and `audit_log_read` for `audit_log.created`. A webhook with no event type
-          filter is checked against all of them.
+          `calendar.event.*`. A webhook with no event type filter is checked against all of them.
 
   UpdatePodWebhookRequest:
     docs: |
@@ -233,43 +207,12 @@ types:
         docs: Names of custom delivery headers to remove.
 
   RotateWebhookSecretOptions:
-    docs: |
-      Options for a rotation. The body is optional: send none to rotate with the default grace period.
-      A field not listed here returns `400`.
     properties:
       grace_period_seconds:
         type: optional<integer>
         docs: |
-          How long deliveries are signed with the previous secret as well as the new one, in seconds,
-          from `0` to `604800` (7 days). Defaults to `86400` (24 hours). With `0`, deliveries are signed
-          with the new secret alone from the rotation on.
-
-          This applies to the secret being replaced. One replaced by an earlier rotation is signed with
-          until its own grace period ends.
-
-errors:
-  WebhookForbiddenError:
-    status-code: 403
-    type: global.ErrorResponse
-    docs: |
-      The API key lacks a permission this request needs, or, with `limit_exceeded`, too many of the
-      webhook's earlier signing secrets are still valid for another rotation.
-
-  WebhookRateLimitError:
-    status-code: 429
-    type: global.ErrorResponse
-    docs: |
-      Rate limit exceeded. This request rotated nothing. Wait briefly and retry, with the same
-      `Idempotency-Key` if you sent one.
-
-  WebhookRotationUnconfirmedError:
-    status-code: 503
-    type: global.ErrorResponse
-    docs: |
-      With the code `rotation_unconfirmed`, the rotation could not be confirmed: the secret may or may
-      not have been replaced. Retry with the same `Idempotency-Key`; if you sent none, get the webhook
-      to read its current secret before rotating again. With the code `service_unavailable`, this
-      request rotated nothing: retry it.
+          How long the previous secret also signs deliveries, in seconds, from `0` to `604800` (7 days).
+          Defaults to `86400` (24 hours).
 
 service:
   url: Http
@@ -343,8 +286,6 @@ service:
       docs: |
         Update inbox or pod subscriptions, or replace the webhook's `event_types` in full when you pass a
         non-empty `event_types` array (see request field docs). Inbox and pod changes use add/remove lists.
-        You can also change the `url` and the `description` in place: the webhook keeps its ID and its
-        signing secret.
 
         **CLI:**
         ```bash
@@ -379,33 +320,8 @@ service:
       path: /{webhook_id}/rotate-secret
       display-name: Rotate Webhook Secret
       docs: |
-        Replace the webhook's signing secret and return the webhook with the new one. AgentMail generates
-        the secret: a request cannot supply one. Requires the `webhook_update` permission.
-
-        For a grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with
-        both the previous secret and the new one, so your receiver keeps verifying while you deploy the
-        new one.
-
-        With `grace_period_seconds` set to `0`, deliveries are signed with the new secret alone. A
-        receiver still holding the previous one rejects them until it has the new secret, and AgentMail
-        retries them. A leaked secret stops mattering when your receiver stops accepting it, whatever
-        the grace period.
-
-        A rotation is not repeatable: each call creates another secret, and a request that returned an
-        error may still have rotated. The SDKs retry failed requests on their own, so send an
-        `Idempotency-Key` with every rotation. A retry carrying the same key returns the result of the
-        first attempt and rotates nothing more. Without a key, turn off the SDK's automatic retries for
-        this call and, after an error, get the webhook to read its current secret.
-
-        A `503` with the code `rotation_unconfirmed` means AgentMail could not confirm the rotation:
-        the secret may or may not have been replaced. Retry with the same `Idempotency-Key`, which
-        returns the new secret if the rotation took effect. If you sent none, do not retry: get the
-        webhook, which needs the `webhook_read` permission, and rotate again only if its secret is
-        unchanged. A `503` with the code `service_unavailable` means this request rotated nothing, and
-        is safe to retry.
-
-        While too many earlier secrets are still valid, another rotation returns `403` with
-        `limit_exceeded`. Each stays valid until the grace period of the rotation that replaced it ends.
+        Replace the webhook's signing secret and return the webhook with the new one. The previous secret
+        also signs deliveries for `grace_period_seconds` (24 hours by default).
       path-parameters:
         webhook_id: WebhookId
       request:
@@ -413,35 +329,15 @@ service:
         headers:
           Idempotency-Key:
             type: optional<string>
-            docs: |
-              Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the rotation safe to
-              retry: a retry with the same key, for the same webhook and the same
-              `grace_period_seconds`, returns the webhook with the secret the first attempt created and
-              rotates nothing more. A key is remembered for 24 hours after its rotation, and is unique
-              across your organization.
-
-              A key that cannot be answered that way returns `409`, with a `code` that says why:
-
-              - `idempotency_conflict`: the key was used for a different webhook or grace period. Use a
-                new key.
-              - `rotation_in_progress`: the first attempt may still be running. Retry with the same key
-                in a few seconds. If that attempt failed without rotating, a retry sent more than two
-                minutes after it began rotates, provided the webhook still has the secret it had when
-                the key was first used.
-              - `rotation_superseded`: the webhook's secret has been replaced since that attempt, by
-                another rotation. Get the webhook to read its current secret. To rotate again, use a
-                new key.
+            docs: A retry with the same key returns the first attempt's secret instead of rotating again.
         body:
           extends: RotateWebhookSecretOptions
           properties: {}
       response: Webhook
       errors:
         - global.ValidationError
-        - WebhookForbiddenError
         - global.NotFoundError
         - global.ConflictError
-        - WebhookRateLimitError
-        - WebhookRotationUnconfirmedError
 
     delete:
       method: DELETE

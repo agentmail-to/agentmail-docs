@@ -62,7 +62,7 @@ When you [update a webhook](/api-reference/webhooks/update), you can change whic
 
 Subscribing to `message.received.spam`, `message.received.blocked`, or `message.received.unauthenticated` on update still requires the same [label permissions](/permissions) as on create.
 
-Sending `"enabled": true` re-enables a disabled webhook, including one disabled after repeated failed deliveries (see [Retries and disabled endpoints](#retries-and-disabled-endpoints)). Re-enabling needs the read permission for every restricted event type the webhook subscribes to: `label_spam_read`, `label_blocked_read`, or `label_unauthenticated_read` for the received variants, `message_read` for `message.security.*`, `calendar_event_read` for `calendar.event.*`, and `audit_log_read` for `audit_log.created`. Changing a webhook's `url` needs the same permissions.
+Sending `"enabled": true` re-enables a disabled webhook, including one disabled after repeated failed deliveries (see [Retries and disabled endpoints](#retries-and-disabled-endpoints)). Re-enabling needs the read permission for every restricted event type the webhook subscribes to: `label_spam_read`, `label_blocked_read`, or `label_unauthenticated_read` for the received variants, `message_read` for `message.security.*`, and `calendar_event_read` for `calendar.event.*`.
 
 ## Custom delivery headers
 
@@ -102,16 +102,12 @@ await client.webhooks.updateHeaders(webhook.webhookId, {
 
 The same `headers` create field and `get_headers` / `update_headers` methods are available under `pods.webhooks` and `inboxes.webhooks`. Store header values in a secret manager and rotate them with `update_headers`; retrieving the configured names cannot recover a lost value.
 
-<Callout intent="warning" title="Custom headers follow the webhook to a new URL">
-Changing a webhook's `url` keeps its custom headers, and AgentMail sends them to the new URL. Header values are hidden from responses, but anyone who can update a webhook can receive them by pointing it at a server they control. Treat a header token as known to every credential with `webhook_update`, do not reuse it for anything else, and [verify the signature](/webhook-verification) on every delivery instead of trusting a header alone.
-</Callout>
-
 ## Scoping a webhook to a pod or inbox
 
 By default a webhook is registered at the organization level. You can limit it to a [pod](/core-concepts/pods) or inbox in two ways. Both receive the same events; they differ in who owns the webhook:
 
 - **From the organization endpoint:** pass `pod_ids` or `inbox_ids` when you `webhooks.create` (and add or remove them later with `add_pod_ids` / `add_inbox_ids` on update). The webhook still belongs to the organization, so pod- and inbox-scoped API keys cannot see or change it. Use this when one webhook should cover several pods, or when the pod's own users should not manage it.
-- **From the scoped endpoints:** call `pods.webhooks.create(pod_id, ...)` or `inboxes.webhooks.create(inbox_id, ...)`. The pod or inbox comes from the path, so you don't pass `pod_ids` / `inbox_ids` in the body. A pod-scoped webhook receives events for the whole pod (optionally narrowed to specific inboxes with `inbox_ids`); an inbox-scoped webhook is fixed to that inbox: it can change its `url`, `description`, `event_types` and `enabled`, but not which inboxes or pods it covers. The webhook belongs to that pod or inbox.
+- **From the scoped endpoints:** call `pods.webhooks.create(pod_id, ...)` or `inboxes.webhooks.create(inbox_id, ...)`. The pod or inbox comes from the path, so you don't pass `pod_ids` / `inbox_ids` in the body. A pod-scoped webhook receives events for the whole pod (optionally narrowed to specific inboxes with `inbox_ids`); an inbox-scoped webhook is fixed to that inbox: it can change its `event_types` and `enabled`, but not which inboxes or pods it covers. The webhook belongs to that pod or inbox.
 
 The scoped endpoints are the natural fit for [pod- or inbox-scoped API keys](/permissions): such a key can manage only its own webhooks, and a scoped webhook must always keep at least one pod or inbox subscription.
 

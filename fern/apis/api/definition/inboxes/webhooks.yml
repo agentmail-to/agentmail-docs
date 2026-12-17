@@ -112,13 +112,8 @@ service:
       path: /{webhook_id}/rotate-secret
       display-name: Rotate Webhook Secret
       docs: |
-        Replace the signing secret of this inbox-scoped webhook and return the webhook with the new one.
-        Requires the `webhook_update` permission. For a
-        grace period, 24 hours unless you set `grace_period_seconds`, each delivery is signed with both the
-        previous secret and the new one. With `0`, deliveries are signed with the new secret alone.
-
-        A rotation is not repeatable: each call creates another secret. Send an `Idempotency-Key` so
-        that a retry returns the result of the first attempt and rotates nothing more.
+        Replace the inbox-scoped webhook's signing secret and return the webhook with the new one.
+        The previous secret also signs deliveries for `grace_period_seconds` (24 hours by default).
       path-parameters:
         webhook_id: webhooks.WebhookId
       request:
@@ -126,35 +121,15 @@ service:
         headers:
           Idempotency-Key:
             type: optional<string>
-            docs: |
-              Optional. Up to 256 characters from `A-Z a-z 0-9 - . _ ~`. Makes the rotation safe to
-              retry: a retry with the same key, for the same webhook and the same
-              `grace_period_seconds`, returns the webhook with the secret the first attempt created and
-              rotates nothing more. A key is remembered for 24 hours after its rotation, and is unique
-              across your organization.
-
-              A key that cannot be answered that way returns `409`, with a `code` that says why:
-
-              - `idempotency_conflict`: the key was used for a different webhook or grace period. Use a
-                new key.
-              - `rotation_in_progress`: the first attempt may still be running. Retry with the same key
-                in a few seconds. If that attempt failed without rotating, a retry sent more than two
-                minutes after it began rotates, provided the webhook still has the secret it had when
-                the key was first used.
-              - `rotation_superseded`: the webhook's secret has been replaced since that attempt, by
-                another rotation. Get the webhook to read its current secret. To rotate again, use a
-                new key.
+            docs: A retry with the same key returns the first attempt's secret instead of rotating again.
         body:
           extends: webhooks.RotateWebhookSecretOptions
           properties: {}
       response: webhooks.Webhook
       errors:
         - global.ValidationError
-        - webhooks.WebhookForbiddenError
         - global.NotFoundError
         - global.ConflictError
-        - webhooks.WebhookRateLimitError
-        - webhooks.WebhookRotationUnconfirmedError
 
     delete:
       method: DELETE
