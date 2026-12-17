@@ -65,6 +65,7 @@ A simple example showing how to build an email auto-reply bot with AgentMail.
 This agent automatically responds to incoming emails with personalized messages.
 """
 
+import hashlib
 import os
 from dotenv import load_dotenv
 
@@ -75,21 +76,29 @@ from flask import Flask, request, Response
 import ngrok
 from agentmail import AgentMail
 from agentmail.inboxes import CreateInboxRequest
+from svix.webhooks import Webhook, WebhookVerificationError
 import threading
 
 # Configuration
 PORT = 8080
 INBOX_USERNAME = os.getenv("INBOX_USERNAME", "auto-reply")
 WEBHOOK_DOMAIN = os.getenv("WEBHOOK_DOMAIN")
+WEBHOOK_SECRET = os.getenv("AGENTMAIL_WEBHOOK_SECRET")  # Used to verify webhook signatures
 
 # Initialize Flask app and AgentMail client
 app = Flask(__name__)
 client = AgentMail()
-processed_messages = set()  # Track processed message IDs to prevent duplicates
+
+# Track processed event IDs to prevent duplicates. AgentMail delivers webhooks
+# at least once, so the same event can arrive twice. In production, store these
+# in a database (SQLite/Postgres) instead of memory so they survive restarts.
+processed_events = set()
+processed_lock = threading.Lock()
 
 
 def setup_agentmail():
     """Create inbox and webhook with idempotency."""
+    global WEBHOOK_SECRET
     print("Setting up AgentMail infrastructure...")
 
     # Create inbox (or get existing one)
@@ -123,6 +132,7 @@ def setup_agentmail():
             inbox_ids=[inbox.inbox_id],
             client_id=f"{INBOX_USERNAME}-webhook"
         )
+        WEBHOOK_SECRET = webhook.secret  # Signing secret, starts with "whsec_"
         print(f"✓ Webhook created")
     except Exception as e:
         if "already exists" in str(e).lower():
@@ -148,7 +158,7 @@ def generate_reply(sender_name, subject):
     )
 
 
-def process_and_reply(message_id, inbox_id, from_field, subject, message):
+def process_and_reply(event_id, message_id, inbox_id, from_field, subject, message):
     """Process incoming message and send reply in background."""
     # Extract sender email and name
     if '<' in from_field and '>' in from_field:
@@ -170,17 +180,28 @@ def process_and_reply(message_id, inbox_id, from_field, subject, message):
             inbox_id=inbox_id,
             message_id=message_id,
             to=[sender_email],
-            text=reply_text
+            text=reply_text,
+            # Same key = no second email, even if this send is retried
+            idempotency_key="auto-reply-" + hashlib.sha256(event_id.encode()).hexdigest()
         )
         print(f"Auto-reply sent to {sender_email}\n")
     except Exception as e:
         print(f"Error: {e}\n")
+        # Forget this event so a redelivery of it can be processed again
+        with processed_lock:
+            processed_events.discard(event_id)
 
 
 @app.route('/webhook/agentmail', methods=['POST'])
 def receive_webhook():
     """Webhook endpoint to receive incoming email notifications."""
-    payload = request.json
+    # Verify the signature using the raw request body, before parsing anything
+    try:
+        Webhook(WEBHOOK_SECRET).verify(request.get_data(), request.headers)
+    except WebhookVerificationError:
+        return ("", 400)
+
+    payload = request.get_json(silent=True) or {}
     event_type = payload.get('type') or payload.get('event_type')
 
     # Ignore outgoing messages
@@ -196,17 +217,19 @@ def receive_webhook():
     if not message_id or not inbox_id or not from_field:
         return Response(status=200)
 
-    # prevent duplicate
-    if message_id in processed_messages:
-        return Response(status=200)
-    processed_messages.add(message_id)
+    # Prevent duplicates: event_id is the same on every retry of an event
+    event_id = payload.get('event_id') or message_id
+    with processed_lock:
+        if event_id in processed_events:
+            return Response(status=200)
+        processed_events.add(event_id)
 
     subject = message.get('subject', '(no subject)')
 
     # Process in background thread and return immediately
     thread = threading.Thread(
         target=process_and_reply,
-        args=(message_id, inbox_id, from_field, subject, message)
+        args=(event_id, message_id, inbox_id, from_field, subject, message)
     )
     thread.daemon = True
     thread.start()
@@ -238,6 +261,7 @@ agentmail
 flask>=3.0.0
 ngrok>=1.0.0
 python-dotenv>=1.0.0
+svix
 ```
 
 ### Step 4: Install Dependencies
@@ -255,6 +279,9 @@ Create a `.env` file with your credentials:
 ```env
 # AgentMail Configuration
 AGENTMAIL_API_KEY=your_agentmail_api_key_here
+# Signing secret (starts with whsec_), used to verify webhooks. Copy it from the
+# AgentMail console. The agent also reads it when it creates the webhook.
+AGENTMAIL_WEBHOOK_SECRET=whsec_your_webhook_secret_here
 
 # Ngrok Configuration
 NGROK_AUTHTOKEN=your_ngrok_authtoken_here
@@ -375,13 +402,25 @@ The webhook endpoint receives incoming email notifications:
 @app.route('/webhook/agentmail', methods=['POST'])
 def receive_webhook():
     """Webhook endpoint to receive incoming email notifications."""
-    payload = request.json
+    # Verify the signature using the raw request body, before parsing anything
+    try:
+        Webhook(WEBHOOK_SECRET).verify(request.get_data(), request.headers)
+    except WebhookVerificationError:
+        return ("", 400)
+
+    payload = request.get_json(silent=True) or {}
     event_type = payload.get('type') or payload.get('event_type')
 
     # Ignore outgoing messages (prevents infinite loops!)
     if event_type == 'message.sent':
         return Response(status=200)
 ```
+
+<Callout intent="info">
+**Why verify the signature?**
+
+Anyone who finds your webhook URL could send fake requests to it. AgentMail signs every webhook with [Svix](https://www.svix.com/), so we check the signature on the raw request body and reject anything that doesn't match with a `400`. See [Verifying Webhooks](/webhook-verification) for details.
+</Callout>
 
 <Callout intent="info">
 **Why ignore `message.sent`?**
@@ -402,12 +441,20 @@ By returning `200`, we tell AgentMail "I received this webhook successfully, but
     # Validate required fields
     if not message_id or not inbox_id or not from_field:
         return Response(status=200)  # Gracefully skip incomplete data
+
+    # Skip events we've already handled (webhooks can be delivered more than once)
+    event_id = payload.get('event_id') or message_id
+    with processed_lock:
+        if event_id in processed_events:
+            return Response(status=200)
+        processed_events.add(event_id)
 ```
 
 **Webhook payload structure:**
 ```json
 {
-  "type": "message.received",
+  "event_type": "message.received",
+  "event_id": "c4ca4238a0b923820dcc509a6f75849b",
   "message": {
     "message_id": "<abc123@agentmail.to>",
     "inbox_id": "auto-reply@agentmail.to",
@@ -467,7 +514,8 @@ try:
         inbox_id=inbox_id,
         message_id=message_id,
         to=[sender_email],  # ← Must be a list!
-        text=reply_text
+        text=reply_text,
+        idempotency_key="auto-reply-" + hashlib.sha256(event_id.encode()).hexdigest()
     )
     print(f"Auto-reply sent to {sender_email}\n")
 except Exception as e:
@@ -479,6 +527,7 @@ return Response(status=200)  # Always return 200 to acknowledge webhook
 **Important details:**
 - `to` parameter must be a **list** of email addresses
 - `message_id` links the reply to the original email (threading)
+- `idempotency_key` makes the send safe to retry: the same key never sends a second email (see [Idempotent Requests](/idempotency))
 - Always return `200` status to acknowledge the webhook
 - Errors are logged but don't crash the server
 
@@ -743,6 +792,13 @@ OPENAI_API_KEY=sk-your_actual_openai_api_key_here
 
 **Step 3: Add thread history and AI reply functions to `agent.py`**
 
+At the top of `agent.py`, add `import time` and `from openai import OpenAI`. Then, right after `client = AgentMail()`, add:
+
+```python
+USE_AI_REPLY = os.getenv("USE_AI_REPLY", "false").lower() == "true"
+openai_client = OpenAI()  # Reads OPENAI_API_KEY from environment
+```
+
 After the `generate_reply()` function, add:
 
 ```python
@@ -779,45 +835,46 @@ def format_thread_for_ai(messages):
 
 def generate_ai_reply(sender_name, email_body, subject, thread_history=""):
     """Generate AI-powered reply using OpenAI with thread context."""
-    try:
-        context = f"Email thread history:\n\n{thread_history}\n\n---\n\nLatest message from {sender_name}:\nSubject: {subject}\n{email_body}" if thread_history else f"Subject: {subject}\nFrom: {sender_name}\n{email_body}"
+    context = f"Email thread history:\n\n{thread_history}\n\n---\n\nLatest message from {sender_name}:\nSubject: {subject}\n{email_body}" if thread_history else f"Subject: {subject}\nFrom: {sender_name}\n{email_body}"
 
-        response = openai_client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are an intelligent email assistant. Read the email thread and respond in a helpful, contextual way. If this is a follow-up in a conversation, acknowledge what was previously discussed. If you can provide helpful information based on the context, do so. If the question requires detailed research or expertise you don't have, acknowledge receipt and set expectations. Be conversational, professional, and concise."
-                },
-                {
-                    "role": "user",
-                    "content": f"{context}\n\nGenerate a helpful reply that considers the conversation history. Keep it concise (2-4 sentences) but be actually helpful if you can address their question or continue the conversation meaningfully."
-                }
-            ],
-            max_tokens=250,
-            temperature=0.7
-        )
-        return response.choices[0].message.content
-    except Exception as e:
-        print(f"AI generation failed, using template: {e}")
-        return generate_reply(sender_name, subject)
+    # Try up to 3 times, waiting a little longer after each failure
+    for attempt in range(3):
+        try:
+            response = openai_client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are an intelligent email assistant. Read the email thread and respond in a helpful, contextual way. If this is a follow-up in a conversation, acknowledge what was previously discussed. If you can provide helpful information based on the context, do so. If the question requires detailed research or expertise you don't have, acknowledge receipt and set expectations. Be conversational, professional, and concise."
+                    },
+                    {
+                        "role": "user",
+                        "content": f"{context}\n\nGenerate a helpful reply that considers the conversation history. Keep it concise (2-4 sentences) but be actually helpful if you can address their question or continue the conversation meaningfully."
+                    }
+                ],
+                max_tokens=250,
+                temperature=0.7
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            print(f"OpenAI attempt {attempt + 1}/3 failed: {e}")
+            if attempt < 2:
+                time.sleep(attempt + 1)  # Wait 1s, then 2s
+
+    print("AI generation failed, using template")
+    return generate_reply(sender_name, subject)
 ```
 
-**Step 4: Update the webhook handler**
+**Step 4: Update `process_and_reply()`**
 
-In the `receive_webhook()` function, add thread_id extraction and replace the reply generation section:
+Update `process_and_reply()`, the function that runs in the background thread. Don't put this in `receive_webhook()`: fetching the thread and calling OpenAI can take several seconds, and the webhook must return `200` within 15 seconds.
+
+Inside `process_and_reply()`, replace the line `reply_text = generate_reply(sender_name, subject)` with:
 
 ```python
-    subject = message.get('subject', '(no subject)')
-    thread_id = message.get('thread_id', '')  # Add this line
-
-    # Log incoming email
-    print(f"Email from {sender_email}: {subject}")
-
-    # Generate and send auto-reply
-    try:
         if USE_AI_REPLY:
             email_body = message.get('text', '') or message.get('body', '')
+            thread_id = message.get('thread_id', '')
 
             # Fetch thread history for context
             thread_history = ""
@@ -833,23 +890,15 @@ In the `receive_webhook()` function, add thread_id extraction and replace the re
         else:
             reply_text = generate_reply(sender_name, subject)
             print("Using template reply")
-
-        client.inboxes.messages.reply(
-            inbox_id=inbox_id,
-            message_id=message_id,
-            to=[sender_email],
-            text=reply_text
-        )
-        print(f"Auto-reply sent to {sender_email}\n")
-    except Exception as e:
-        print(f"Error: {e}\n")
 ```
+
+The rest of the function (the `client.inboxes.messages.reply(...)` call and the error handling) stays the same.
 
 **How it works:**
 - Agent fetches entire email thread using `client.threads.get(thread_id)`
 - Thread history is formatted and passed to OpenAI for context-aware replies
 - AI can reference previous messages and provide more intelligent responses
-- If OpenAI API fails, keep trying for three times
+- If the OpenAI API fails, it retries up to three times (waiting 1s, then 2s), then falls back to the template reply
 
 **Result:**
 
