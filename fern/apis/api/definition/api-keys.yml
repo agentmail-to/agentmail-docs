@@ -57,6 +57,7 @@ types:
       use returns `409` with code `idempotency_conflict` and creates nothing:
       a key's secret is returned only when the
       key is created, so a repeated create cannot return it.
+      Accepted in place of `api_key_id` on get, update and delete.
       Letters, digits, `-`, `.`, `_` and `~`; at most 256 characters.
 
   AcceptDisclosure:
@@ -479,7 +480,7 @@ service:
       path: /{api_key_id}
       display-name: Get API Key
       docs: |
-        Returns one credential of any family. Public keys also resolve by
+        Returns one credential of any family, by its `api_key_id` or its
         `client_id`. Poll a sign-in key until `status` is `active`.
       path-parameters:
         api_key_id: ApiKeyId
@@ -512,9 +513,9 @@ service:
       path: /{api_key_id}
       display-name: Update API Key
       docs: |
-        Renames a credential or changes its permissions. Public keys also resolve
-        by `client_id`; a sign-in key accepts only `app_connect` and
-        `app_share_owner`.
+        Renames a credential or changes its permissions. The credential can be
+        named by its `api_key_id` or its `client_id`. A sign-in key accepts only
+        `app_connect` and `app_share_owner`.
       path-parameters:
         api_key_id: ApiKeyId
       request: UpdateApiKeyRequest
@@ -529,7 +530,8 @@ service:
       display-name: Delete API Key
       docs: |
         Deletes one credential of any family. A pending sign-in key is
-        cancelled; an active one is revoked. Public keys also resolve by `client_id`.
+        cancelled; an active one is revoked. The credential can be named by its
+        `api_key_id` or its `client_id`.
 
         **CLI:**
         ```bash
