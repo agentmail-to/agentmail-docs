@@ -88,7 +88,7 @@ You can list the following resources **scoped to** a pod:
 - **Inboxes** (`GET /pods/{pod_id}/inboxes`) - View all inboxes in a pod
 - **Threads** (`GET /pods/{pod_id}/threads`) - View all email conversations across all inboxes in the pod
 - **Drafts** (`GET /pods/{pod_id}/drafts`) - View all draft emails across all inboxes in the pod
-- **Domains** (`GET /pods/{pod_id}/domains`) - View all custom domains in the pod
+- **Domains** (`GET /pods/{pod_id}/domains`) - View domains assigned to this pod. Add `?include_organization=true` to also list domains shared by the organization. Domains assigned to other pods stay excluded.
 
 This gives you a unified view of all activity within a customer's workspace, making it easy to build features like:
 
