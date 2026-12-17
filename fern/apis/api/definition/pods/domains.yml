@@ -28,6 +28,7 @@ service:
           limit: optional<global.Limit>
           page_token: optional<global.PageToken>
           ascending: optional<global.Ascending>
+          include_organization: optional<domains.IncludeOrganization>
       response: domains.ListDomainsResponse
       errors:
         - global.NotFoundError

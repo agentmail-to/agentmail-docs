@@ -48,6 +48,17 @@ types:
       and delete. Registration is idempotent on it: the same alias returns the
       existing key, a conflicting one returns `409`. URL-safe; no slash or `@`.
 
+  ApiKeyClientId:
+    type: string
+    docs: |
+      Caller-chosen name for a bearer key, unique within the organization
+      (shared with public keys' `client_id`) and reusable after the key is
+      deleted. Set only at creation. A create with a `client_id` already in
+      use returns `409` with code `idempotency_conflict` and creates nothing:
+      a key's secret is returned only when the
+      key is created, so a repeated create cannot return it.
+      Letters, digits, `-`, `.`, `_` and `~`; at most 256 characters.
+
   AcceptDisclosure:
     type: boolean
     docs: |
@@ -328,6 +339,7 @@ types:
     properties:
       type: literal<"bearer">
       api_key_id: ApiKeyId
+      client_id: optional<ApiKeyClientId>
       prefix: Prefix
       name: Name
       pod_id: optional<PodScopeId>
@@ -370,6 +382,7 @@ types:
   CreateApiKeyResponse:
     properties:
       api_key_id: ApiKeyId
+      client_id: optional<ApiKeyClientId>
       api_key:
         type: string
         docs: API key.
@@ -406,6 +419,7 @@ types:
       returns `403`.
     extends: ApiKeyMutableFields
     properties:
+      client_id: optional<ApiKeyClientId>
       expires_at: optional<ExpiresAt>
 
   CreateApiKeyRequest:
@@ -479,7 +493,9 @@ service:
       display-name: Create API Key
       docs: |
         Creates a bearer key, or registers a public key when the body carries
-        `public_key`. The route selects the scope. Bearer secrets are returned once.
+        `public_key`. The route selects the scope. Bearer secrets are returned once,
+        so a bearer create with a `client_id` already in use returns `409` instead
+        of the existing key.
 
         **CLI:**
         ```bash

@@ -5,6 +5,13 @@ imports:
   pods: pods/__package__.yml
 
 types:
+  IncludeOrganization:
+    type: boolean
+    docs: >-
+      In pod scope, set to `true` to include organization domains shared by all pods
+      alongside the current pod's domains. Domains assigned to other pods stay excluded.
+      Defaults to `false`. Has no effect in organization scope.
+
   DomainId:
     type: string
     docs: The ID of the domain.
@@ -276,6 +283,7 @@ service:
           limit: optional<global.Limit>
           page_token: optional<global.PageToken>
           ascending: optional<global.Ascending>
+          include_organization: optional<IncludeOrganization>
       response: ListDomainsResponse
 
     get:
