@@ -1505,3 +1505,20 @@ paths:
       - pods
       - browsers
       x-fern-sdk-method-name: update
+  /v0/webhooks/{webhook_id}/rotate-secret:
+    post:
+      x-fern-sdk-group-name:
+      - webhooks
+      x-fern-sdk-method-name: rotate-secret
+  /v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret:
+    post:
+      x-fern-sdk-group-name:
+      - inboxes
+      - webhooks
+      x-fern-sdk-method-name: rotate-secret
+  /v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret:
+    post:
+      x-fern-sdk-group-name:
+      - pods
+      - webhooks
+      x-fern-sdk-method-name: rotate-secret

@@ -107,6 +107,30 @@ service:
         - global.NotFoundError
         - global.ValidationError
 
+    rotateSecret:
+      method: POST
+      path: /{webhook_id}/rotate-secret
+      display-name: Rotate Webhook Secret
+      docs: |
+        Replace the inbox-scoped webhook's signing secret and return the webhook with the new one.
+        The previous secret also signs deliveries for `grace_period_seconds` (24 hours by default).
+      path-parameters:
+        webhook_id: webhooks.WebhookId
+      request:
+        name: InboxRotateWebhookSecretRequest
+        headers:
+          Idempotency-Key:
+            type: optional<string>
+            docs: A retry with the same key returns the first attempt's secret instead of rotating again.
+        body:
+          extends: webhooks.RotateWebhookSecretOptions
+          properties: {}
+      response: webhooks.Webhook
+      errors:
+        - global.ValidationError
+        - global.NotFoundError
+        - global.ConflictError
+
     delete:
       method: DELETE
       path: /{webhook_id}

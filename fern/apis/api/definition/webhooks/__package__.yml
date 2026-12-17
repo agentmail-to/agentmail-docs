@@ -18,6 +18,10 @@ types:
     type: string
     docs: URL of webhook endpoint.
 
+  WebhookDescription:
+    type: string
+    docs: Description of the webhook, up to 256 characters.
+
   WebhookHeaders:
     type: map<string, string>
     docs: |
@@ -34,6 +38,7 @@ types:
   WebhookItem:
     properties:
       webhook_id: WebhookId
+      description: optional<WebhookDescription>
       url: Url
       event_types: optional<events.EventTypes>
       pod_ids: optional<events.PodIds>
@@ -110,6 +115,7 @@ types:
       url: Url
       event_types: CreateWebhookEventTypes
       client_id: optional<ClientId>
+      description: optional<WebhookDescription>
       headers: optional<WebhookHeaders>
 
   CreatePodWebhookRequest:
@@ -135,13 +141,19 @@ types:
           `403` with `limit_exceeded`. The webhook receives an event that matches any listed pod or inbox, so a
           listed pod already covers every inbox in it.
 
-  # Update requests. `event_types` and `enabled` are editable at every scope; wider scopes can
-  # additionally change which channels (inboxes, then pods) the webhook is subscribed to.
+  # Update requests. `url`, `description`, `event_types` and `enabled` are editable at every scope;
+  # wider scopes can additionally change which channels (inboxes, then pods) the webhook is subscribed to.
   UpdateInboxWebhookRequest:
     docs: |
-      Update an inbox-scoped webhook. It is fixed to its inbox, so only `event_types` and `enabled` can
-      change.
+      Update an inbox-scoped webhook. It is fixed to its inbox, so only `url`, `description`,
+      `event_types` and `enabled` can change.
     properties:
+      url:
+        type: optional<Url>
+        docs: New URL to deliver events to. The webhook keeps its ID and signing secret.
+      description:
+        type: optional<nullable<WebhookDescription>>
+        docs: New description of the webhook. Send `null` to remove it.
       event_types: optional<UpdateWebhookEventTypes>
       enabled:
         type: optional<boolean>
@@ -157,7 +169,8 @@ types:
   UpdatePodWebhookRequest:
     docs: |
       Update a pod-scoped webhook. You can adjust which inboxes within the pod it listens to, replace
-      its `event_types`, and set `enabled`, but not change the pod scope itself.
+      its `event_types`, change its `url` and `description`, and set `enabled`, but not change the pod
+      scope itself.
     extends: UpdateInboxWebhookRequest
     properties:
       add_inbox_ids:
@@ -192,6 +205,14 @@ types:
       remove_headers:
         type: optional<list<string>>
         docs: Names of custom delivery headers to remove.
+
+  RotateWebhookSecretOptions:
+    properties:
+      grace_period_seconds:
+        type: optional<integer>
+        docs: |
+          How long the previous secret also signs deliveries, in seconds, from `0` to `604800` (7 days).
+          Defaults to `86400` (24 hours).
 
 service:
   url: Http
@@ -293,6 +314,30 @@ service:
       errors:
         - global.NotFoundError
         - global.ValidationError
+
+    rotateSecret:
+      method: POST
+      path: /{webhook_id}/rotate-secret
+      display-name: Rotate Webhook Secret
+      docs: |
+        Replace the webhook's signing secret and return the webhook with the new one. The previous secret
+        also signs deliveries for `grace_period_seconds` (24 hours by default).
+      path-parameters:
+        webhook_id: WebhookId
+      request:
+        name: RotateWebhookSecretRequest
+        headers:
+          Idempotency-Key:
+            type: optional<string>
+            docs: A retry with the same key returns the first attempt's secret instead of rotating again.
+        body:
+          extends: RotateWebhookSecretOptions
+          properties: {}
+      response: Webhook
+      errors:
+        - global.ValidationError
+        - global.NotFoundError
+        - global.ConflictError
 
     delete:
       method: DELETE

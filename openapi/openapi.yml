@@ -810,6 +810,73 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/webhooksUpdateWebhookHeadersRequest'
+  /v0/webhooks/{webhook_id}/rotate-secret:
+    post:
+      description: >-
+        Replace the webhook's signing secret and return the webhook with the new
+        one. The previous secret
+
+        also signs deliveries for `grace_period_seconds` (24 hours by default).
+      operationId: webhooks_rotateSecret
+      tags:
+        - Webhooks
+      parameters:
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/webhooksWebhookId'
+        - name: Idempotency-Key
+          in: header
+          description: >-
+            A retry with the same key returns the first attempt's secret instead
+            of rotating again.
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/webhooksWebhook'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate Webhook Secret
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              allOf:
+                - $ref: '#/components/schemas/webhooksRotateWebhookSecretOptions'
   /v0/accounts:
     get:
       description: |-
@@ -9919,6 +9986,79 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/webhooksUpdateWebhookHeadersRequest'
+  /v0/inboxes/{inbox_id}/webhooks/{webhook_id}/rotate-secret:
+    post:
+      description: >-
+        Replace the inbox-scoped webhook's signing secret and return the webhook
+        with the new one.
+
+        The previous secret also signs deliveries for `grace_period_seconds` (24
+        hours by default).
+      operationId: inboxes_webhooks_rotateSecret
+      tags:
+        - InboxesWebhooks
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/webhooksWebhookId'
+        - name: Idempotency-Key
+          in: header
+          description: >-
+            A retry with the same key returns the first attempt's secret instead
+            of rotating again.
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/webhooksWebhook'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate Webhook Secret
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              allOf:
+                - $ref: '#/components/schemas/webhooksRotateWebhookSecretOptions'
   /v0/inboxes/{inbox_id}/webhooks/polling:
     get:
       description: |-
@@ -14382,6 +14522,79 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/webhooksUpdateWebhookHeadersRequest'
+  /v0/pods/{pod_id}/webhooks/{webhook_id}/rotate-secret:
+    post:
+      description: >-
+        Replace the pod-scoped webhook's signing secret and return the webhook
+        with the new one.
+
+        The previous secret also signs deliveries for `grace_period_seconds` (24
+        hours by default).
+      operationId: pods_webhooks_rotateSecret
+      tags:
+        - PodsWebhooks
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/webhooksWebhookId'
+        - name: Idempotency-Key
+          in: header
+          description: >-
+            A retry with the same key returns the first attempt's secret instead
+            of rotating again.
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/webhooksWebhook'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate Webhook Secret
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              allOf:
+                - $ref: '#/components/schemas/webhooksRotateWebhookSecretOptions'
   /v0/pods/{pod_id}/webhooks/polling:
     get:
       description: |-
@@ -15956,6 +16169,10 @@ components:
       title: webhooksUrl
       type: string
       description: URL of webhook endpoint.
+    webhooksWebhookDescription:
+      title: webhooksWebhookDescription
+      type: string
+      description: Description of the webhook, up to 256 characters.
     webhooksWebhookHeaders:
       title: webhooksWebhookHeaders
       type: object
@@ -15988,6 +16205,9 @@ components:
       properties:
         webhook_id:
           $ref: '#/components/schemas/webhooksWebhookId'
+        description:
+          $ref: '#/components/schemas/webhooksWebhookDescription'
+          nullable: true
         url:
           $ref: '#/components/schemas/webhooksUrl'
         event_types:
@@ -16120,6 +16340,9 @@ components:
         client_id:
           $ref: '#/components/schemas/webhooksClientId'
           nullable: true
+        description:
+          $ref: '#/components/schemas/webhooksWebhookDescription'
+          nullable: true
         headers:
           $ref: '#/components/schemas/webhooksWebhookHeaders'
           nullable: true
@@ -16169,11 +16392,21 @@ components:
       title: webhooksUpdateInboxWebhookRequest
       type: object
       description: >-
-        Update an inbox-scoped webhook. It is fixed to its inbox, so only
-        `event_types` and `enabled` can
+        Update an inbox-scoped webhook. It is fixed to its inbox, so only `url`,
+        `description`,
 
-        change.
+        `event_types` and `enabled` can change.
       properties:
+        url:
+          $ref: '#/components/schemas/webhooksUrl'
+          nullable: true
+          description: >-
+            New URL to deliver events to. The webhook keeps its ID and signing
+            secret.
+        description:
+          $ref: '#/components/schemas/webhooksWebhookDescription'
+          nullable: true
+          description: New description of the webhook. Send `null` to remove it.
         event_types:
           $ref: '#/components/schemas/webhooksUpdateWebhookEventTypes'
           nullable: true
@@ -16208,8 +16441,10 @@ components:
         Update a pod-scoped webhook. You can adjust which inboxes within the pod
         it listens to, replace
 
-        its `event_types`, and set `enabled`, but not change the pod scope
-        itself.
+        its `event_types`, change its `url` and `description`, and set
+        `enabled`, but not change the pod
+
+        scope itself.
       properties:
         add_inbox_ids:
           $ref: '#/components/schemas/InboxIds'
@@ -16268,6 +16503,18 @@ components:
             type: string
           nullable: true
           description: Names of custom delivery headers to remove.
+    webhooksRotateWebhookSecretOptions:
+      title: webhooksRotateWebhookSecretOptions
+      type: object
+      properties:
+        grace_period_seconds:
+          type: integer
+          nullable: true
+          description: >-
+            How long the previous secret also signs deliveries, in seconds, from
+            `0` to `604800` (7 days).
+
+            Defaults to `86400` (24 hours).
     AccountId:
       title: AccountId
       type: string
