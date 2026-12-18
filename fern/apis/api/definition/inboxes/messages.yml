@@ -306,7 +306,7 @@ service:
         ```
       path-parameters:
         message_id: messages.MessageId
-      request: messages.SendMessageRequest
+      request: messages.ForwardMessageRequest
       response: messages.SendMessageResponse
       errors:
         - global.ValidationError
