@@ -44,7 +44,24 @@ If a payment fails, the Billing page shows a banner. Paid access continues while
 
 ## Add-ons
 
-On Developer and Startup, you can buy extra inboxes, domains, monthly sends, or seats instead of changing plans. Add or remove them in the **Add-ons** section of the Billing page. Increases are prorated for the rest of the billing period, and reductions take effect at renewal. See the [pricing page](https://www.agentmail.to/pricing) for prices.
+On Developer and Startup, you can buy extra inboxes, domains, monthly sends, or seats instead of changing plans. Add or remove them in the **Add-ons** section of the Billing page. Increases are prorated for the rest of the billing period, and reductions take effect at renewal.
+
+| Add-on | Monthly price |
+| --- | --- |
+| Extra inbox | $1 per inbox |
+| Extra domain | $2 per domain |
+| Extra sends | $2 per block of 1,000 monthly sends |
+| Extra seat | $5 per seat |
+
+On annual Developer and Startup plans, each extra inbox costs $9.60 per year. See the [pricing page](https://www.agentmail.to/pricing) for full plan details.
+
+### Automatic inbox add-ons
+
+In the AgentMail Console, go to **Plan &amp; Billing** and turn on **Automatic inbox add-ons**. The switch is off by default and is available only on monthly Developer and Startup plans.
+
+With the switch on, AgentMail uses any unused inbox capacity first. If a create request would exceed your current inbox limit, AgentMail buys one extra inbox slot instead of rejecting the request. Automatic purchases stop at your plan's inbox add-on ceiling. The prorated charge appears on your next renewal invoice.
+
+Turning the switch off does not remove slots you already purchased. If AgentMail buys a slot but the inbox create fails, that slot stays available. Retrying the request with the same `client_id` reuses the slot without buying another one.
 
 ## I paid but still see Free
 
