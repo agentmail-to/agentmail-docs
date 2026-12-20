@@ -1,0 +1,59 @@
+---
+tags: ["inboxes-api", "new-feature", "docs"]
+---
+
+## Summary
+
+Extra inboxes now cost $1 a month each on Developer and Startup, down from $2, and your organization can buy them for itself. Turn on automatic inbox add-ons in the console, and an agent that creates an inbox at your limit gets the inbox instead of a `limit_exceeded` error.
+
+### What's new?
+
+**New prices:**
+
+- The inbox add-on is $1 per month, or $9.60 per year on yearly plans, on Developer and Startup. Domains, monthly sends and seats are unchanged. The live prices are in the [billing catalog](https://docs.agentmail.to/knowledge-base/change-plan-billing#add-ons).
+
+**New features:**
+
+- **Automatic inbox add-ons:** an organization admin turns it on under **Settings**, then **Billing**, then **Add-ons**. It is off by default, and it needs a monthly Developer or Startup plan that is paid automatically.
+- **Capacity first:** a create uses a free slot when there is one. Only when every slot is taken does it buy one more inbox add-on, then create the inbox. The prorated charge lands on your next renewal invoice.
+- **Nothing hidden:** turning the switch on or off buys nothing. Turning it off keeps the inbox add-ons you already have.
+- **Safe retries:** if the purchase succeeds but the create fails, the slot stays available. Pass the same `client_id` on the retry and you get one inbox, not two.
+- **At the ceiling:** each plan sells extra inboxes up to a ceiling. Past it, the create returns `limit_exceeded` and `fix` names the next step.
+
+### Use cases
+
+- Build agents that provision an inbox per customer or per task without a person watching the inbox count.
+- Let a fleet grow one inbox at a time instead of jumping to the next plan.
+- Keep onboarding flows running during a launch, when sign-ups outpace the plan's limit.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# with automatic inbox add-ons on, this succeeds at the limit
+inbox = client.inboxes.create(
+    username="customer-4821",
+    client_id="onboard-customer-4821",
+)
+print(inbox.inbox_id)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// with automatic inbox add-ons on, this succeeds at the limit
+const inbox = await client.inboxes.create({
+  username: "customer-4821",
+  clientId: "onboard-customer-4821",
+});
+console.log(inbox.inboxId);
+```
+</CodeBlocks>
+
+<Note>
+  See [How do I upgrade, downgrade, or cancel my plan?](https://docs.agentmail.to/knowledge-base/change-plan-billing#add-ons) for how add-ons are billed and how to turn automatic inbox add-ons on or off.
+</Note>

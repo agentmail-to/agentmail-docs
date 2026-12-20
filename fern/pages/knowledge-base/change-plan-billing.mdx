@@ -44,7 +44,17 @@ If a payment fails, the Billing page shows a banner. Paid access continues while
 
 ## Add-ons
 
-On Developer and Startup, you can buy extra inboxes, domains, monthly sends, or seats instead of changing plans. Add or remove them in the **Add-ons** section of the Billing page. Increases are prorated for the rest of the billing period, and reductions take effect at renewal. See the [pricing page](https://www.agentmail.to/pricing) for prices.
+On Developer and Startup, you can buy extra inboxes, domains, monthly sends, or seats instead of changing plans. Add or remove them in the **Add-ons** section of the Billing page. Increases are prorated for the rest of the billing period, and reductions take effect at renewal. See the [pricing page](https://www.agentmail.to/pricing) for prices. Each plan sells extra inboxes up to a ceiling; when you reach it, the console tells you the next step.
+
+### Automatic inbox add-ons
+
+If your organization is on a monthly Developer or Startup plan that is paid automatically, an admin can turn on **Automatic inbox add-ons** in the same section. It is off by default. With it on, creating an inbox when you are at your limit buys one more inbox add-on and then creates the inbox, instead of failing with `limit_exceeded`. The prorated charge appears on your next renewal invoice.
+
+- Turning the switch on or off buys nothing by itself. Turning it off keeps the inbox add-ons you already bought.
+- Capacity you already have is used first. An add-on is bought only when every slot is taken.
+- Annual plans are not offered automatic purchases. Buy inbox add-ons from the Billing page instead.
+- If the purchase succeeds but the create fails, the slot stays available for your next create. Retry with the same `client_id` to avoid a duplicate.
+- At the plan's inbox add-on ceiling, the create still returns `limit_exceeded` with the reason in `fix`.
 
 ## I paid but still see Free
 
