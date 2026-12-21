@@ -67,10 +67,6 @@ GROUPS = [
     ("Organizations (OAuth sessions only)", "organization"),
 ]
 
-# Tools the server exposes that the docs don't describe yet (Agent Drive). The catalog and its counts leave them out.
-UNLISTED = {"upload_file", "list_files", "get_file", "delete_file"}
-
-
 # Docs-facing copy. The manifest descriptions are written for LLM sessions
 # (schema detail, prompt-injection warnings); these are the human-readable
 # versions. Tools without an entry fall back to the manifest description.
@@ -130,7 +126,7 @@ def table_cell(value):
 
 
 def render(manifest):
-    tools = [tool for tool in manifest["tools"] if tool["name"] not in UNLISTED]
+    tools = manifest["tools"]
     shared_count = sum(not tool["oauthOnly"] for tool in tools)
     oauth_count = len(tools) - shared_count
     names = {tool["name"] for tool in tools}
