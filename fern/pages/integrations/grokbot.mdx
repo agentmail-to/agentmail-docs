@@ -134,7 +134,9 @@ Check the AgentMail Console suppression list for the destination address. Any ad
 </Accordion>
 
 <Accordion title="How do I let a bot work across multiple AgentMail organizations?">
-AgentMail's MCP server exposes `list_organizations` and `select_organization` as tools when your API key has cross-org access. Grok Bot will list the orgs available on your account and pick one for you (usually the one that owns your API key). If you need a specific org, name it in the prompt: "use the App Sumo Testing org, create an inbox called…"
+Each API key belongs to one organization. To switch, use a key from the other organization.
+
+With OAuth, reconnect to change the organization you chose at sign-in. If you belong to multiple organizations and your OAuth token doesn't specify one, ask Grok Bot to call `list_organizations` and then `select_organization` with the name or ID you want. Refresh the tool list after switching.
 </Accordion>
 
 <Accordion title="Is AgentMail an official plugin?">
