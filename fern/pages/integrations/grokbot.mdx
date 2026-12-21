@@ -136,7 +136,7 @@ Check the AgentMail Console suppression list for the destination address. Any ad
 <Accordion title="How do I let a bot work across multiple AgentMail organizations?">
 Each API key belongs to one organization. To switch, use a key from the other organization.
 
-With OAuth, reconnect to change the organization you chose at sign-in. If you belong to multiple organizations and your OAuth token doesn't specify one, ask Grok Bot to call `list_organizations` and then `select_organization` with the name or ID you want. Refresh the tool list after switching.
+If you belong to multiple organizations, check which tools your OAuth connection offers. If you see `list_organizations` and `select_organization`, ask Grok Bot to list your organizations and select one by name or ID. If the tools don't update after switching, reconnect. If your connection is tied to one organization, reconnect and choose another at sign-in.
 </Accordion>
 
 <Accordion title="Is AgentMail an official plugin?">

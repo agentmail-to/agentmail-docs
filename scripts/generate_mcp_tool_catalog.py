@@ -149,7 +149,7 @@ def render(manifest):
             lines += [
                 "These tools appear only if you belong to multiple organizations and your OAuth token doesn't specify one. "
                 "Your choice applies across OAuth sessions that don't specify an organization. "
-                "If you chose an organization during sign-in, reconnect to change it.",
+                "If your token specifies an organization, reconnect to change it.",
                 "",
             ]
         lines += ["| Tool | Description |", "| --- | --- |"]
