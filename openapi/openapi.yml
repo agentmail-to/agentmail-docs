@@ -1833,9 +1833,9 @@ paths:
   /v0/auth/me:
     get:
       description: >-
-        Returns the identity and scope of the authenticated credential. Useful
-        when a client holds a pod-scoped or inbox-scoped API key and needs to
-        discover the parent organization, pod, or inbox without prior knowledge.
+        Returns the identity, scope, and effective permissions of the
+        authenticated credential. Use it to discover which organization, pod,
+        or inbox the credential belongs to and what it can do.
 
 
         **CLI:**
@@ -18281,7 +18281,7 @@ components:
     Identity:
       title: Identity
       type: object
-      description: Identity and scope of the authenticated credential.
+      description: Identity, scope, and effective permissions of the authenticated credential.
       properties:
         scope_type:
           $ref: '#/components/schemas/ScopeType'
@@ -18312,10 +18312,18 @@ components:
           description: >-
             ID of the API key used to authenticate. Absent for JWT and proxy
             credentials.
+        permissions:
+          type: array
+          items:
+            type: string
+          description: >-
+            Granted API permission names after scope and policy restrictions
+            apply. An empty list means no API permissions are granted.
       required:
         - scope_type
         - scope_id
         - organization_id
+        - permissions
     BrowserId:
       title: BrowserId
       type: string

@@ -12,7 +12,7 @@ types:
     docs: The scope tier the authenticated credential is bound to.
 
   Identity:
-    docs: Identity and scope of the authenticated credential.
+    docs: Identity, scope, and effective permissions of the authenticated credential.
     properties:
       scope_type: ScopeType
       scope_id:
@@ -30,6 +30,9 @@ types:
       api_key_id:
         type: optional<string>
         docs: ID of the API key used to authenticate. Absent for JWT and proxy credentials.
+      permissions:
+        type: list<string>
+        docs: Granted API permission names after scope and policy restrictions apply. An empty list means no API permissions are granted.
 
 service:
   url: Http
@@ -42,7 +45,7 @@ service:
       path: /me
       display-name: Who Am I
       docs: |
-        Returns the identity and scope of the authenticated credential. Useful when a client holds a pod-scoped or inbox-scoped API key and needs to discover the parent organization, pod, or inbox without prior knowledge.
+        Returns the identity, scope, and effective permissions of the authenticated credential. Use it to discover which organization, pod, or inbox the credential belongs to and what it can do.
 
         **CLI:**
         ```bash
