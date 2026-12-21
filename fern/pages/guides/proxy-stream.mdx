@@ -17,12 +17,12 @@ Streamed responses, such as a model's tokens, reach your agent as the API sends 
 
 ## Before you start
 
-- An `api_key` credential whose `origin` is the API you want to call. Creating one takes `credential_create`.
+- An `api_key` credential whose first entry in `origins` is the API you want to call. Creating one takes `credential_create`.
 - An AgentMail API key with `credential_use`.
 
 ## Store the API's key
 
-Create the credential with the API's origin, its key, and `auth`, which says where AgentMail puts the key on each request. This one is sent as `Authorization: Bearer sk-...`:
+Put the API you want to stream from first in `origins`. Set `auth` to tell AgentMail where to send the key. This example uses the `Authorization` header with a `Bearer` prefix.
 
 ```bash
 curl https://api.agentmail.to/v0/credentials \
@@ -31,17 +31,19 @@ curl https://api.agentmail.to/v0/credentials \
   -d '{
     "type": "api_key",
     "name": "OpenAI",
-    "origin": "https://api.openai.com",
+    "origins": ["https://api.openai.com"],
     "value": "sk-...",
     "auth": { "in": "header", "name": "Authorization", "prefix": "Bearer " }
   }'
 ```
 
-The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. A credential's `origin` and `auth` can't be changed after it's created.
+The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. The stream uses the first origin. It never retries a request against another origin.
+
+Anyone with `credential_update` for this credential can change which hosts receive the key. To switch streaming to another approved host, send the full `origins` list with that host first in a PATCH request. Use `add_origins` to add a destination without changing the current default. Removing the first entry with `remove_origins` makes the next entry the default.
 
 ## Point the SDK at the stream route
 
-Everything after `/proxy/stream` is the path on the credential's origin. Keep the path the SDK's default base URL already has:
+Everything after `/proxy/stream` is the path on the credential's first origin. Keep the path the SDK's default base URL already has:
 
 | The API's base URL | Base URL through AgentMail |
 | --- | --- |
