@@ -94,6 +94,8 @@ MCP clients discover the live tool catalog from the hosted server. The canonical
 
 To search, pass `q` to `list_inboxes`, `list_messages`, `list_threads` or `list_apps`. Omit `q` to browse. Existing calls to `search_inboxes`, `search_messages`, `search_threads` and `search_apps` still work.
 
+If you use the npm or Python bridge with `--tools`, replace each `search_*` name in the filter with the corresponding `list_*` name. For example, change `--tools search_messages` to `--tools list_messages`. This lets your client discover both browsing and search. Refresh the tool list after changing the filter.
+
 For example, call `list_messages` with `{"inboxId": "agent@example.com", "q": "invoice"}` to search the sender, recipients, subject and body. Message and thread searches support `before`, `after`, `limit` and `pageToken`. Keep the same query when paging. Search excludes spam, trash, blocked and unauthenticated mail. Omit `q` to use labels, address filters, subject filters, sort order or inclusion flags.
 
 <Markdown src="../../snippets/mcp-tool-catalog.mdx" />
