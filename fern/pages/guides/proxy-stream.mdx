@@ -157,7 +157,7 @@ A web app should make the call from its own backend. That also keeps your AgentM
 | **Request** | Your request as the API takes it, sent to `.../proxy/stream/<path>` | A JSON envelope with `method`, `url`, `headers` and `body` |
 | **Answer** | The API's own, streamed as it arrives | A `200` holding the API's status, headers and body as JSON |
 | **Works with an SDK** | Yes, by changing its base URL | No |
-| **Time** | 14 minutes | 24 seconds |
+| **Time** | 14 minutes | 22 seconds |
 | **Answer size** | 100 MB | 5.9 MB, encoded as JSON |
 | **Failure partway** | The answer ends early | An AgentMail error |
 
