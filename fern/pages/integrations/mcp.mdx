@@ -92,6 +92,12 @@ The server publishes a `message.received` event through [MCP Events](/integratio
 
 MCP clients discover the live tool catalog from the hosted server. The canonical repository publishes the same runtime-generated contract in [`mcp-manifest.json`](https://github.com/agentmail-to/agentmail-mcp/blob/main/mcp-manifest.json), so tool names and schemas do not drift between the runtime, bridges, tests, and documentation.
 
+To search, pass `q` to `list_inboxes`, `list_messages`, `list_threads` or `list_apps`. Omit `q` to browse. Existing calls to `search_inboxes`, `search_messages`, `search_threads` and `search_apps` still work.
+
+For example, call `list_messages` with `{"inboxId": "agent@example.com", "q": "invoice"}` to search the sender, recipients, subject and body. Message and thread searches support `before`, `after`, `limit` and `pageToken`. Keep the same query when paging. Search excludes spam, trash, blocked and unauthenticated mail. Omit `q` to use labels, address filters, subject filters, sort order or inclusion flags.
+
+If you use the npm or Python bridge with `--tools`, the filter controls both discovery and direct calls. Add the matching `list_*` name to enable browsing and search. Keep the old `search_*` name while any automation still calls it. For example, use `--tools search_messages,list_messages` during migration. Restart the bridge and refresh the tool list after changing the filter.
+
 <Markdown src="../../snippets/mcp-tool-catalog.mdx" />
 
 ## Troubleshooting
