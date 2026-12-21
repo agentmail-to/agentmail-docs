@@ -156,6 +156,7 @@ A web app should make the call from its own backend. That also keeps your AgentM
 
 | | Stream route | Buffered proxy |
 | --- | --- | --- |
+| **Destination** | The first origin in `origins` | Any listed origin, selected by the required `url` |
 | **Request** | Your request as the API takes it, sent to `.../proxy/stream/<path>` | A JSON envelope with `method`, `url`, `headers` and `body` |
 | **Answer** | The API's own, streamed as it arrives | A `200` holding the API's status, headers and body as JSON |
 | **Works with an SDK** | Yes, by changing its base URL | No |
