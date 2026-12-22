@@ -1522,3 +1522,20 @@ paths:
       - pods
       - webhooks
       x-fern-sdk-method-name: rotate-secret
+  /v0/credentials/search:
+    get:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: search
+  /v0/inboxes/{inbox_id}/credentials/search:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: search
+  /v0/pods/{pod_id}/credentials/search:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: search
