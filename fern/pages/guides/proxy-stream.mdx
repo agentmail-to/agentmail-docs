@@ -37,7 +37,7 @@ curl https://api.agentmail.to/v0/credentials \
   }'
 ```
 
-The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. The stream uses the first origin. It never retries a request against another origin.
+The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. You cannot change `auth` after creation. The stream uses the first origin. It never retries a request against another origin.
 
 Anyone with `credential_update` for this credential can change which hosts receive the key. To switch streaming to another approved host, send the full `origins` list with that host first in a PATCH request. Use `add_origins` to add a destination without changing the current default. Removing the first entry with `remove_origins` makes the next entry the default.
 

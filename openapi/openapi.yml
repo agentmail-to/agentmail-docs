@@ -2069,6 +2069,18 @@ paths:
               $ref: '#/components/schemas/UpdateBrowserRequest'
   /v0/credentials:
     get:
+      description: >-
+        Use one filter at a time. `origin` matches any exact origin on a
+        credential.
+
+        `site` includes subdomains, `name` matches a name prefix and `rp_id`
+        matches a passkey's relying party.
+
+        A new credential may take a moment to appear in search. Use its ID
+        immediately after creation.
+
+        Each page reflects the current index, so changes between pages can move
+        results.
       operationId: credentials_list
       tags:
         - Credentials
@@ -2591,13 +2603,21 @@ paths:
   /v0/credentials/{credential_id}/proxy:
     post:
       description: >-
-        Sends one request to the credential's API with its stored key added, and
-        returns the API's whole answer as JSON.
+        Sends one request with the stored API key and returns the full response
+        as JSON.
+
+        The required `url` can target any origin in the credential's `origins`
+        list.
+
+        The proxy rejects an unlisted origin with HTTP 403 before sending the
+        key.
 
 
-        To stream the answer, or to call the API with its own SDK, use the
-        stream route instead: see [Streaming API Calls With a Stored
-        Key](https://docs.agentmail.to/proxy-stream).
+        Use the [stream route](https://docs.agentmail.to/proxy-stream) for
+        streamed responses
+
+        or to call the API with its own SDK. That route always uses the first
+        origin.
       operationId: credentials_proxy
       tags:
         - Credentials
@@ -5783,6 +5803,18 @@ paths:
                   comment: See you there.
   /v0/inboxes/{inbox_id}/credentials:
     get:
+      description: >-
+        Use one filter at a time. `origin` matches any exact origin on a
+        credential.
+
+        `site` includes subdomains, `name` matches a name prefix and `rp_id`
+        matches a passkey's relying party.
+
+        A new credential may take a moment to appear in search. Use its ID
+        immediately after creation.
+
+        Each page reflects the current index, so changes between pages can move
+        results.
       operationId: inboxes_credentials_list
       tags:
         - InboxesCredentials
@@ -6361,13 +6393,21 @@ paths:
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/proxy:
     post:
       description: >-
-        Sends one request to the credential's API with its stored key added, and
-        returns the API's whole answer as JSON.
+        Sends one request with the stored API key and returns the full response
+        as JSON.
+
+        The required `url` can target any origin in the credential's `origins`
+        list.
+
+        The proxy rejects an unlisted origin with HTTP 403 before sending the
+        key.
 
 
-        To stream the answer, or to call the API with its own SDK, use the
-        stream route instead: see [Streaming API Calls With a Stored
-        Key](https://docs.agentmail.to/proxy-stream).
+        Use the [stream route](https://docs.agentmail.to/proxy-stream) for
+        streamed responses
+
+        or to call the API with its own SDK. That route always uses the first
+        origin.
       operationId: inboxes_credentials_proxy
       tags:
         - InboxesCredentials
@@ -11496,6 +11536,18 @@ paths:
               $ref: '#/components/schemas/UpdateBrowserRequest'
   /v0/pods/{pod_id}/credentials:
     get:
+      description: >-
+        Use one filter at a time. `origin` matches any exact origin on a
+        credential.
+
+        `site` includes subdomains, `name` matches a name prefix and `rp_id`
+        matches a passkey's relying party.
+
+        A new credential may take a moment to appear in search. Use its ID
+        immediately after creation.
+
+        Each page reflects the current index, so changes between pages can move
+        results.
       operationId: pods_credentials_list
       tags:
         - PodsCredentials
@@ -12074,13 +12126,21 @@ paths:
   /v0/pods/{pod_id}/credentials/{credential_id}/proxy:
     post:
       description: >-
-        Sends one request to the credential's API with its stored key added, and
-        returns the API's whole answer as JSON.
+        Sends one request with the stored API key and returns the full response
+        as JSON.
+
+        The required `url` can target any origin in the credential's `origins`
+        list.
+
+        The proxy rejects an unlisted origin with HTTP 403 before sending the
+        key.
 
 
-        To stream the answer, or to call the API with its own SDK, use the
-        stream route instead: see [Streaming API Calls With a Stored
-        Key](https://docs.agentmail.to/proxy-stream).
+        Use the [stream route](https://docs.agentmail.to/proxy-stream) for
+        streamed responses
+
+        or to call the API with its own SDK. That route always uses the first
+        origin.
       operationId: pods_credentials_proxy
       tags:
         - PodsCredentials
@@ -19387,6 +19447,7 @@ components:
     CredentialOrigin:
       title: CredentialOrigin
       type: string
+      description: An HTTPS URL reduced to its origin. Wildcard hosts are invalid.
     CredentialExpiresAt:
       title: CredentialExpiresAt
       type: string
@@ -19525,9 +19586,14 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
-          nullable: true
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          description: >-
+            Ordered canonical HTTPS origins. The first is the default. Passkeys
+            report their registration origin when known and still use the RP ID
+            for sign-in.
         user:
           $ref: '#/components/schemas/CredentialUser'
           nullable: true
@@ -19553,6 +19619,7 @@ components:
         - credential_id
         - organization_id
         - type
+        - origins
         - created_at
         - updated_at
     Credential:
@@ -19601,8 +19668,11 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          description: At least one origin is required.
         user:
           $ref: '#/components/schemas/PasswordUser'
         password:
@@ -19612,7 +19682,7 @@ components:
           $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
       required:
-        - origin
+        - origins
         - user
     PasswordUser:
       title: PasswordUser
@@ -19645,8 +19715,11 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          description: At least one origin is required.
         seed:
           type: string
           nullable: true
@@ -19660,7 +19733,7 @@ components:
           $ref: '#/components/schemas/TotpUser'
           nullable: true
       required:
-        - origin
+        - origins
     CreateSecretCredential:
       title: CreateSecretCredential
       type: object
@@ -19671,9 +19744,12 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
           nullable: true
+          description: Omit the list or pass an empty list for an unrestricted secret.
         value:
           type: string
         expires_at:
@@ -19691,6 +19767,12 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+          description: Origins label this key and do not restrict signing.
         algorithm:
           $ref: '#/components/schemas/SigningAlgorithm'
         private_key:
@@ -19711,8 +19793,13 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          description: >-
+            Provide at least one HTTPS hostname on port 443. IP addresses are
+            invalid.
         value:
           type: string
         auth:
@@ -19721,7 +19808,7 @@ components:
           $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
       required:
-        - origin
+        - origins
         - value
         - auth
     CreateCredentialRequest:
@@ -19782,6 +19869,9 @@ components:
             - $ref: '#/components/schemas/CreateApiKeyCredential'
           required:
             - type
+      description: >-
+        Supply up to 32 origins in order. The first is the default. Only the
+        first occurrence of each canonical origin is kept.
     UpdateCredentialUser:
       title: UpdateCredentialUser
       type: object
@@ -19809,7 +19899,48 @@ components:
     UpdateCredentialRequest:
       title: UpdateCredentialRequest
       type: object
+      description: >-
+        Edit origins with `credential_update`. A caller with this permission on
+        an API key can
+
+        redirect future streaming requests, including the stored key, to a new
+        default host.
+
+        The first origin is the default. Use either replacement or incremental
+        edits in a single request.
+
+        All changes apply together. Passkey origins are read-only. Passwords,
+        TOTP credentials,
+
+        API keys and already restricted secrets must keep at least one origin.
+
+        Lists accept up to 32 entries. API key origins require hostnames on the
+        default HTTPS port (443).
+
+        IP addresses and wildcard hosts are invalid for API keys.
       properties:
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+          description: >-
+            Replace or reorder the entire list. Omit both incremental fields
+            when using this field.
+        add_origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+          description: Append new origins in order. Existing origins keep their positions.
+        remove_origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+          description: >-
+            Remove matches after additions. A removal wins if an origin appears
+            in both lists. Missing origins are ignored.
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
@@ -20056,6 +20187,9 @@ components:
           nullable: true
         url:
           type: string
+          description: >-
+            Full HTTPS URL. Its origin must exactly match one of the API key's
+            listed origins.
         headers:
           type: object
           additionalProperties:
