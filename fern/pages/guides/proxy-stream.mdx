@@ -17,7 +17,7 @@ Streamed responses, such as a model's tokens, reach your agent as the API sends 
 
 ## Before you start
 
-- An `api_key` credential whose `origin` is the API you want to call. Creating one takes `credential_create`.
+- An `api_key` credential whose first entry in `origins` is the API you want to call. Creating one takes `credential_create`.
 - An AgentMail API key with `credential_use`.
 
 ## Store the API's key
@@ -31,13 +31,13 @@ curl https://api.agentmail.to/v0/credentials \
   -d '{
     "type": "api_key",
     "name": "OpenAI",
-    "origin": "https://api.openai.com",
+    "origins": ["https://api.openai.com"],
     "value": "sk-...",
     "auth": { "in": "header", "name": "Authorization", "prefix": "Bearer " }
   }'
 ```
 
-The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. A credential's `origin` and `auth` can't be changed after it's created.
+The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. A credential's `auth` can't be changed after it's created.
 
 ## Point the SDK at the stream route
 

@@ -19525,9 +19525,10 @@ components:
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
-          nullable: true
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
         user:
           $ref: '#/components/schemas/CredentialUser'
           nullable: true
@@ -19553,6 +19554,7 @@ components:
         - credential_id
         - organization_id
         - type
+        - origins
         - created_at
         - updated_at
     Credential:
@@ -19601,8 +19603,10 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
         user:
           $ref: '#/components/schemas/PasswordUser'
         password:
@@ -19612,7 +19616,7 @@ components:
           $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
       required:
-        - origin
+        - origins
         - user
     PasswordUser:
       title: PasswordUser
@@ -19645,8 +19649,10 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
         seed:
           type: string
           nullable: true
@@ -19660,7 +19666,7 @@ components:
           $ref: '#/components/schemas/TotpUser'
           nullable: true
       required:
-        - origin
+        - origins
     CreateSecretCredential:
       title: CreateSecretCredential
       type: object
@@ -19671,8 +19677,10 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
           nullable: true
         value:
           type: string
@@ -19690,6 +19698,11 @@ components:
           nullable: true
         key:
           $ref: '#/components/schemas/CredentialKey'
+          nullable: true
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
           nullable: true
         algorithm:
           $ref: '#/components/schemas/SigningAlgorithm'
@@ -19711,8 +19724,10 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
-        origin:
-          $ref: '#/components/schemas/CredentialOrigin'
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
         value:
           type: string
         auth:
@@ -19721,7 +19736,7 @@ components:
           $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
       required:
-        - origin
+        - origins
         - value
         - auth
     CreateCredentialRequest:
@@ -19810,6 +19825,21 @@ components:
       title: UpdateCredentialRequest
       type: object
       properties:
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+        add_origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
+        remove_origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+          nullable: true
         name:
           $ref: '#/components/schemas/CredentialName'
           nullable: true
