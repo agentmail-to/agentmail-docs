@@ -108,7 +108,7 @@ If you use the npm or Python bridge with `--tools`, the filter controls both dis
 
 **OAuth opens `console.agentmail.to` but says you do not have an account.** Sign up at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/mcp) first, then retry the connector flow.
 
-**You picked the wrong organization on the consent screen.** Open **Settings**, then **Connectors**, disconnect the AgentMail connector, and connect again. The consent screen will let you choose a different organization.
+**Your OAuth connection is using the wrong organization.** If your client offers `select_organization`, ask it to switch by name or ID, then refresh the tool list. Otherwise, disconnect the AgentMail connector and reconnect to choose a different organization on the consent screen.
 
 **API key requests return an authentication error.** Verify the key in [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/mcp) under **Settings**, then **API Keys**. Confirm the key has not been revoked and that you copied the full value, including the `am_` prefix.
 
