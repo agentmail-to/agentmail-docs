@@ -22,7 +22,7 @@ Streamed responses, such as a model's tokens, reach your agent as the API sends 
 
 ## Store the API's key
 
-Put the API you want to stream from first in `origins`. Set `auth` to tell AgentMail where to send the key. This example uses the `Authorization` header with a `Bearer` prefix.
+Create the credential with the API's origin, its key, and `auth`, which says where AgentMail puts the key on each request. This one is sent as `Authorization: Bearer sk-...`:
 
 ```bash
 curl https://api.agentmail.to/v0/credentials \
@@ -37,13 +37,11 @@ curl https://api.agentmail.to/v0/credentials \
   }'
 ```
 
-The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. You cannot change `auth` after creation. The stream uses the first origin. It never retries a request against another origin.
-
-Anyone with `credential_update` for this credential can change which hosts receive the key. To switch streaming to another approved host, send the full `origins` list with that host first in a PATCH request. Use `add_origins` to add a destination without changing the current default. Removing the first entry with `remove_origins` makes the next entry the default.
+The response's `credential_id` goes in the stream route. For an API that takes its key in another header, set that header's `name`. For one that takes it in the query string, use `{ "in": "query", "name": "<parameter>" }`. A credential's `auth` can't be changed after it's created.
 
 ## Point the SDK at the stream route
 
-Everything after `/proxy/stream` is the path on the credential's first origin. Keep the path the SDK's default base URL already has:
+Everything after `/proxy/stream` is the path on the credential's origin. Keep the path the SDK's default base URL already has:
 
 | The API's base URL | Base URL through AgentMail |
 | --- | --- |
@@ -156,7 +154,6 @@ A web app should make the call from its own backend. That also keeps your AgentM
 
 | | Stream route | Buffered proxy |
 | --- | --- | --- |
-| **Destination** | The first origin in `origins` | Any listed origin, selected by the required `url` |
 | **Request** | Your request as the API takes it, sent to `.../proxy/stream/<path>` | A JSON envelope with `method`, `url`, `headers` and `body` |
 | **Answer** | The API's own, streamed as it arrives | A `200` holding the API's status, headers and body as JSON |
 | **Works with an SDK** | Yes, by changing its base URL | No |
