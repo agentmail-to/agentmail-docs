@@ -373,6 +373,8 @@ paths:
   /v0/pods:
     get:
       description: |-
+        Ordered by `created_at` descending by default.
+
         **CLI:**
         ```bash
         agentmail pods list
@@ -2765,6 +2767,8 @@ paths:
   /v0/domains:
     get:
       description: |-
+        Ordered by `created_at` descending by default.
+
         **CLI:**
         ```bash
         agentmail domains list
@@ -12440,6 +12444,8 @@ paths:
   /v0/pods/{pod_id}/domains:
     get:
       description: |-
+        Ordered by `created_at` descending by default.
+
         **CLI:**
         ```bash
         agentmail pods domains list --pod-id <pod_id>
@@ -21086,6 +21092,9 @@ components:
       properties:
         domain:
           $ref: '#/components/schemas/DomainName'
+        client_id:
+          $ref: '#/components/schemas/ClientId'
+          nullable: true
         allow_conflicting_provider:
           type: boolean
           nullable: true

@@ -232,6 +232,7 @@ types:
   CreateDomainRequest:
     properties:
       domain: DomainName
+      client_id: optional<ClientId>
       allow_conflicting_provider:
         type: optional<boolean>
         docs: |
@@ -272,6 +273,8 @@ service:
       path: ""
       display-name: List Domains
       docs: |
+        Ordered by `created_at` descending by default.
+
         **CLI:**
         ```bash
         agentmail domains list
