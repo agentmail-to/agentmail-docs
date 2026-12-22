@@ -373,8 +373,6 @@ paths:
   /v0/pods:
     get:
       description: |-
-        Ordered by `created_at` descending by default.
-
         **CLI:**
         ```bash
         agentmail pods list
@@ -455,12 +453,6 @@ paths:
               $ref: '#/components/schemas/podsCreatePodRequest'
   /v0/pods/search:
     get:
-      description: >-
-        Matches any part of the pod name, pod ID, or client ID, ignoring case.
-        Exact matches rank first, followed by prefixes.
-
-        Use 2 to 256 characters and a limit of up to 100. Follow
-        `next_page_token` even if a page is empty.
       operationId: pods_search
       tags:
         - Pods
@@ -2767,8 +2759,6 @@ paths:
   /v0/domains:
     get:
       description: |-
-        Ordered by `created_at` descending by default.
-
         **CLI:**
         ```bash
         agentmail domains list
@@ -2855,12 +2845,6 @@ paths:
               $ref: '#/components/schemas/CreateDomainRequest'
   /v0/domains/search:
     get:
-      description: >-
-        Matches any part of the domain name or client ID, ignoring case. Exact
-        matches rank first, followed by prefixes.
-
-        Use 2 to 256 characters and a limit of up to 100. Follow
-        `next_page_token` even if a page is empty.
       operationId: domains_search
       tags:
         - Domains
@@ -2911,19 +2895,10 @@ paths:
         - BearerAuth: []
   /v0/domains/{domain_id}:
     get:
-      description: >-
-        Pass the domain name or its exact, case-sensitive client ID as
-        `domain_id`.
-
-        A matching domain name takes precedence.
-
-
+      description: |-
         **CLI:**
-
         ```bash
-
         agentmail domains get --domain-id <domain_id>
-
         ```
       operationId: domains_get
       tags:
@@ -12444,8 +12419,6 @@ paths:
   /v0/pods/{pod_id}/domains:
     get:
       description: |-
-        Ordered by `created_at` descending by default.
-
         **CLI:**
         ```bash
         agentmail pods domains list --pod-id <pod_id>
@@ -12548,12 +12521,6 @@ paths:
               $ref: '#/components/schemas/CreateDomainRequest'
   /v0/pods/{pod_id}/domains/search:
     get:
-      description: >-
-        Matches any part of the domain name or client ID, ignoring case. Exact
-        matches rank first, followed by prefixes.
-
-        Use 2 to 256 characters and a limit of up to 100. Follow
-        `next_page_token` even if a page is empty.
       operationId: pods_domains_search
       tags:
         - PodsDomains
@@ -12615,19 +12582,10 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/domains/{domain_id}:
     get:
-      description: >-
-        Pass the domain name or its exact, case-sensitive client ID as
-        `domain_id`.
-
-        A matching domain name takes precedence.
-
-
+      description: |-
         **CLI:**
-
         ```bash
-
         agentmail pods domains get --pod-id <pod_id> --domain-id <domain_id>
-
         ```
       operationId: pods_domains_get
       tags:
@@ -16159,7 +16117,7 @@ components:
     inboxesClientId:
       title: inboxesClientId
       type: string
-      description: Client ID of inbox. The value `search` is reserved on creation.
+      description: Client ID of inbox.
     inboxesMetadataValue:
       title: inboxesMetadataValue
       oneOf:
@@ -16474,7 +16432,7 @@ components:
     podsClientId:
       title: podsClientId
       type: string
-      description: Client ID of pod. The value `search` is reserved on creation.
+      description: Client ID of pod.
     podsPod:
       title: podsPod
       type: object
@@ -20868,7 +20826,7 @@ components:
     ClientId:
       title: ClientId
       type: string
-      description: Client ID of domain. The value `search` is reserved on creation.
+      description: Client ID of domain.
     Domain:
       title: Domain
       type: object

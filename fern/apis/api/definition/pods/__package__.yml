@@ -30,7 +30,7 @@ types:
 
   ClientId:
     type: string
-    docs: Client ID of pod. The value `search` is reserved on creation.
+    docs: Client ID of pod.
 
   Pod:
     properties:
@@ -68,8 +68,6 @@ service:
       path: ""
       display-name: List Pods
       docs: |
-        Ordered by `created_at` descending by default.
-
         **CLI:**
         ```bash
         agentmail pods list
@@ -86,9 +84,6 @@ service:
       method: GET
       path: /search
       display-name: Search Pods
-      docs: |
-        Matches any part of the pod name, pod ID, or client ID, ignoring case. Exact matches rank first, followed by prefixes.
-        Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
       request:
         name: SearchPodsRequest
         query-parameters:

@@ -18,8 +18,6 @@ service:
       path: ""
       display-name: List Domains
       docs: |
-        Ordered by `created_at` descending by default.
-
         **CLI:**
         ```bash
         agentmail pods domains list --pod-id <pod_id>
@@ -39,9 +37,6 @@ service:
       method: GET
       path: /search
       display-name: Search Domains
-      docs: |
-        Matches any part of the domain name or client ID, ignoring case. Exact matches rank first, followed by prefixes.
-        Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
       request:
         name: SearchDomainsRequest
         query-parameters:
@@ -59,9 +54,6 @@ service:
       path: /{domain_id}
       display-name: Get Domain
       docs: |
-        Pass the domain name or its exact, case-sensitive client ID as `domain_id`.
-        A matching domain name takes precedence.
-
         **CLI:**
         ```bash
         agentmail pods domains get --pod-id <pod_id> --domain-id <domain_id>
