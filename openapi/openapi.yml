@@ -97,12 +97,16 @@ paths:
               nullable: true
   /v0/inboxes/search:
     get:
-      description: |-
-        Searches inboxes in the organization by address or display name, ranked
-        by relevance. Each word in the query matches the start of a word in the
-        address or display name, so `sup` matches `support@example.com` but
-        `port` does not. An exact address match always ranks first. `limit`
+      description: >-
+        Searches inboxes in the organization by address, display name or client
+        ID.
+
+        Address and display name match word prefixes. Client IDs match any
+
+        substring, ignoring case. Exact addresses rank first. `limit`
+
         cannot exceed 100. A page can be empty and still carry a
+
         `next_page_token`; keep paging until the token is absent.
       operationId: inboxes_search
       tags:
@@ -111,8 +115,8 @@ paths:
         - name: q
           in: query
           description: >-
-            Address or display name to search for. Matches word prefixes. Must
-            be 2 to 256 characters.
+            Address, display name or client ID to search for. Must be 2 to 256
+            characters.
           required: true
           schema:
             type: string
@@ -2845,11 +2849,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
-  /v0/domains/search:
+  /v0/search/domains:
     get:
       description: >-
-        Matches any part of the domain name, including subdomains. Exact matches
-        rank first, followed by prefixes.
+        Matches any part of the domain name or client ID, ignoring case. Exact
+        matches rank first, followed by prefixes.
 
         Use 2 to 256 characters and a limit of up to 100. Follow
         `next_page_token` even if a page is empty.
@@ -2903,10 +2907,19 @@ paths:
         - BearerAuth: []
   /v0/domains/{domain_id}:
     get:
-      description: |-
+      description: >-
+        Pass the domain name or its exact, case-sensitive client ID as
+        `domain_id`.
+
+        A matching domain name takes precedence.
+
+
         **CLI:**
+
         ```bash
+
         agentmail domains get --domain-id <domain_id>
+
         ```
       operationId: domains_get
       tags:
@@ -12527,11 +12540,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
-  /v0/pods/{pod_id}/domains/search:
+  /v0/pods/{pod_id}/search/domains:
     get:
       description: >-
-        Matches any part of the domain name, including subdomains. Exact matches
-        rank first, followed by prefixes.
+        Matches any part of the domain name or client ID, ignoring case. Exact
+        matches rank first, followed by prefixes.
 
         Use 2 to 256 characters and a limit of up to 100. Follow
         `next_page_token` even if a page is empty.
@@ -12596,10 +12609,19 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/domains/{domain_id}:
     get:
-      description: |-
+      description: >-
+        Pass the domain name or its exact, case-sensitive client ID as
+        `domain_id`.
+
+        A matching domain name takes precedence.
+
+
         **CLI:**
+
         ```bash
+
         agentmail pods domains get --pod-id <pod_id> --domain-id <domain_id>
+
         ```
       operationId: pods_domains_get
       tags:
@@ -13253,10 +13275,9 @@ paths:
   /v0/pods/{pod_id}/inboxes/search:
     get:
       description: |-
-        Searches inboxes in the pod by address or display name, ranked by
-        relevance. Each word in the query matches the start of a word in the
-        address or display name, so `sup` matches `support@example.com` but
-        `port` does not. An exact address match always ranks first. `limit`
+        Searches inboxes in the pod by address, display name or client ID.
+        Address and display name match word prefixes. Client IDs match any
+        substring, ignoring case. Exact addresses rank first. `limit`
         cannot exceed 100. A page can be empty and still carry a
         `next_page_token`; keep paging until the token is absent.
       operationId: pods_inboxes_search
@@ -13271,8 +13292,8 @@ paths:
         - name: q
           in: query
           description: >-
-            Address or display name to search for. Matches word prefixes. Must
-            be 2 to 256 characters.
+            Address, display name or client ID to search for. Must be 2 to 256
+            characters.
           required: true
           schema:
             type: string

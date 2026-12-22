@@ -7,7 +7,7 @@ imports:
 
 service:
   url: Http
-  base-path: /pods/{pod_id}/domains
+  base-path: /pods/{pod_id}
   path-parameters:
     pod_id: pods.PodId
   auth: true
@@ -15,7 +15,7 @@ service:
   endpoints:
     list:
       method: GET
-      path: ""
+      path: /domains
       display-name: List Domains
       docs: |
         **CLI:**
@@ -35,10 +35,10 @@ service:
 
     search:
       method: GET
-      path: /search
+      path: /search/domains
       display-name: Search Domains
       docs: |
-        Matches any part of the domain name, including subdomains. Exact matches rank first, followed by prefixes.
+        Matches any part of the domain name or client ID, ignoring case. Exact matches rank first, followed by prefixes.
         Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
       request:
         name: SearchDomainsRequest
@@ -54,9 +54,12 @@ service:
 
     get:
       method: GET
-      path: /{domain_id}
+      path: /domains/{domain_id}
       display-name: Get Domain
       docs: |
+        Pass the domain name or its exact, case-sensitive client ID as `domain_id`.
+        A matching domain name takes precedence.
+
         **CLI:**
         ```bash
         agentmail pods domains get --pod-id <pod_id> --domain-id <domain_id>
@@ -69,7 +72,7 @@ service:
 
     getZoneFile:
       method: GET
-      path: /{domain_id}/zone-file
+      path: /domains/{domain_id}/zone-file
       display-name: Get Zone File
       docs: |
         **CLI:**
@@ -84,7 +87,7 @@ service:
 
     create:
       method: POST
-      path: ""
+      path: /domains
       display-name: Create Domain
       docs: |
         **CLI:**
@@ -99,7 +102,7 @@ service:
 
     update:
       method: PATCH
-      path: /{domain_id}
+      path: /domains/{domain_id}
       display-name: Update Domain
       docs: |
         **CLI:**
@@ -115,7 +118,7 @@ service:
 
     delete:
       method: DELETE
-      path: /{domain_id}
+      path: /domains/{domain_id}
       display-name: Delete Domain
       docs: |
         **CLI:**
@@ -129,7 +132,7 @@ service:
 
     verify:
       method: POST
-      path: /{domain_id}/verify
+      path: /domains/{domain_id}/verify
       display-name: Verify Domain
       docs: |
         **CLI:**
