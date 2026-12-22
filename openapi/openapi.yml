@@ -447,6 +447,56 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/podsCreatePodRequest'
+  /v0/search/pods:
+    get:
+      description: >-
+        Matches any part of the pod name, pod ID, or client ID. Exact matches
+        rank first, followed by prefixes.
+
+        Use 2 to 256 characters and a limit of up to 100. Follow
+        `next_page_token` even if a page is empty.
+      operationId: pods_search
+      tags:
+        - Pods
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/podsListPodsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+      summary: Search Pods
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}:
     get:
       description: |-
@@ -2795,6 +2845,62 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
+  /v0/domains/search:
+    get:
+      description: >-
+        Matches any part of the domain name, including subdomains. Exact matches
+        rank first, followed by prefixes.
+
+        Use 2 to 256 characters and a limit of up to 100. Follow
+        `next_page_token` even if a page is empty.
+      operationId: domains_search
+      tags:
+        - Domains
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: include_organization
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IncludeOrganization'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDomainsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+      summary: Search Domains
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/domains/{domain_id}:
     get:
       description: |-
@@ -12421,6 +12527,73 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
+  /v0/pods/{pod_id}/domains/search:
+    get:
+      description: >-
+        Matches any part of the domain name, including subdomains. Exact matches
+        rank first, followed by prefixes.
+
+        Use 2 to 256 characters and a limit of up to 100. Follow
+        `next_page_token` even if a page is empty.
+      operationId: pods_domains_search
+      tags:
+        - PodsDomains
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: include_organization
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IncludeOrganization'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDomainsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Search Domains
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}/domains/{domain_id}:
     get:
       description: |-
@@ -16315,7 +16488,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/podsPod'
-          description: Ordered by `created_at` descending.
       required:
         - count
         - pods
@@ -20812,6 +20984,14 @@ components:
         - tracking_enabled
         - updated_at
         - created_at
+    IncludeOrganization:
+      title: IncludeOrganization
+      type: boolean
+      description: >-
+        In pod scope, set to `true` to include organization domains shared by
+        all pods alongside the current pod's domains. Domains assigned to other
+        pods stay excluded. Defaults to `false`. Has no effect in organization
+        scope.
     ListDomainsResponse:
       title: ListDomainsResponse
       type: object
@@ -20828,7 +21008,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DomainItem'
-          description: Ordered by `created_at` descending.
       required:
         - count
         - domains

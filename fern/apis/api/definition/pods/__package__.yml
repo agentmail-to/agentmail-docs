@@ -51,7 +51,6 @@ types:
       next_page_token: optional<global.PageToken>
       pods:
         type: list<Pod>
-        docs: Ordered by `created_at` descending.
 
   CreatePodRequest:
     properties:
@@ -60,13 +59,13 @@ types:
 
 service:
   url: Http
-  base-path: /pods
+  base-path: ""
   auth: true
 
   endpoints:
     list:
       method: GET
-      path: ""
+      path: /pods
       display-name: List Pods
       docs: |
         **CLI:**
@@ -81,9 +80,26 @@ service:
           ascending: optional<global.Ascending>
       response: ListPodsResponse
 
+    search:
+      method: GET
+      path: /search/pods
+      display-name: Search Pods
+      docs: |
+        Matches any part of the pod name, pod ID, or client ID. Exact matches rank first, followed by prefixes.
+        Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
+      request:
+        name: SearchPodsRequest
+        query-parameters:
+          q: string
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+      response: ListPodsResponse
+      errors:
+        - global.ValidationError
+
     get:
       method: GET
-      path: /{pod_id}
+      path: /pods/{pod_id}
       display-name: Get Pod
       docs: |
         **CLI:**
@@ -98,7 +114,7 @@ service:
 
     create:
       method: POST
-      path: ""
+      path: /pods
       display-name: Create Pod
       docs: |
         **CLI:**
@@ -112,7 +128,7 @@ service:
 
     delete:
       method: DELETE
-      path: /{pod_id}
+      path: /pods/{pod_id}
       display-name: Delete Pod
       docs: |
         **CLI:**

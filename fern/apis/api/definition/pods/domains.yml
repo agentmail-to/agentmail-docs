@@ -33,6 +33,25 @@ service:
       errors:
         - global.NotFoundError
 
+    search:
+      method: GET
+      path: /search
+      display-name: Search Domains
+      docs: |
+        Matches any part of the domain name, including subdomains. Exact matches rank first, followed by prefixes.
+        Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
+      request:
+        name: SearchDomainsRequest
+        query-parameters:
+          q: string
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          include_organization: optional<domains.IncludeOrganization>
+      response: domains.ListDomainsResponse
+      errors:
+        - global.ValidationError
+        - global.NotFoundError
+
     get:
       method: GET
       path: /{domain_id}

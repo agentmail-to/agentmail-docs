@@ -195,7 +195,6 @@ types:
       next_page_token: optional<global.PageToken>
       domains:
         type: list<DomainItem>
-        docs: Ordered by `created_at` descending.
 
   GetSetupLinkResponse:
     properties:
@@ -285,6 +284,24 @@ service:
           ascending: optional<global.Ascending>
           include_organization: optional<IncludeOrganization>
       response: ListDomainsResponse
+
+    search:
+      method: GET
+      path: /search
+      display-name: Search Domains
+      docs: |
+        Matches any part of the domain name, including subdomains. Exact matches rank first, followed by prefixes.
+        Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
+      request:
+        name: SearchDomainsRequest
+        query-parameters:
+          q: string
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          include_organization: optional<IncludeOrganization>
+      response: ListDomainsResponse
+      errors:
+        - global.ValidationError
 
     get:
       method: GET
