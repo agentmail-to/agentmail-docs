@@ -129,8 +129,7 @@ errors:
     docs: |
       The credential can't do this. For Get Labs, `code` is `missing_permission` when the API key
       is inbox- or pod-scoped. For Join Labs, `code` is `unrestricted_key_required` when the
-      credential isn't an organization-scoped API key with no permissions restriction. Other Join
-      Labs refusals (an unverified or suspended organization, a deployment without Labs, or an
-      organization whose content access policy keeps API keys from joining) have `code`
-      `forbidden` or `account_suspended`. Every refusal except a deployment without Labs has a
-      `fix` that says what to do.
+      credential isn't an organization-scoped API key with no permissions restriction.
+      An unverified organization or a deployment without Labs returns `forbidden`. A suspended
+      organization returns `account_suspended`. Every refusal except a deployment without Labs
+      has a `fix` that says what to do.
