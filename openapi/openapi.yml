@@ -451,11 +451,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/podsCreatePodRequest'
-  /v0/search/pods:
+  /v0/pods/search:
     get:
       description: >-
-        Matches any part of the pod name, pod ID, or client ID. Exact matches
-        rank first, followed by prefixes.
+        Matches any part of the pod name, pod ID, or client ID, ignoring case.
+        Exact matches rank first, followed by prefixes.
 
         Use 2 to 256 characters and a limit of up to 100. Follow
         `next_page_token` even if a page is empty.
@@ -2849,7 +2849,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
-  /v0/search/domains:
+  /v0/domains/search:
     get:
       description: >-
         Matches any part of the domain name or client ID, ignoring case. Exact
@@ -12540,7 +12540,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
-  /v0/pods/{pod_id}/search/domains:
+  /v0/pods/{pod_id}/domains/search:
     get:
       description: >-
         Matches any part of the domain name or client ID, ignoring case. Exact
@@ -16153,7 +16153,7 @@ components:
     inboxesClientId:
       title: inboxesClientId
       type: string
-      description: Client ID of inbox.
+      description: Client ID of inbox. The value `search` is reserved on creation.
     inboxesMetadataValue:
       title: inboxesMetadataValue
       oneOf:
@@ -16468,7 +16468,7 @@ components:
     podsClientId:
       title: podsClientId
       type: string
-      description: Client ID of pod.
+      description: Client ID of pod. The value `search` is reserved on creation.
     podsPod:
       title: podsPod
       type: object
@@ -20862,7 +20862,7 @@ components:
     ClientId:
       title: ClientId
       type: string
-      description: Client ID of domain.
+      description: Client ID of domain. The value `search` is reserved on creation.
     Domain:
       title: Domain
       type: object

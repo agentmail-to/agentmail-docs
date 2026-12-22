@@ -911,17 +911,17 @@ paths:
       x-fern-sdk-group-name:
       - inboxes
       x-fern-sdk-method-name: authorize
-  /v0/search/pods:
+  /v0/pods/search:
     get:
       x-fern-sdk-group-name:
       - pods
       x-fern-sdk-method-name: search
-  /v0/search/domains:
+  /v0/domains/search:
     get:
       x-fern-sdk-group-name:
       - domains
       x-fern-sdk-method-name: search
-  /v0/pods/{pod_id}/search/domains:
+  /v0/pods/{pod_id}/domains/search:
     get:
       x-fern-sdk-group-name:
       - pods

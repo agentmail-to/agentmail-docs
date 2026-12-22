@@ -111,7 +111,7 @@ types:
 
   ClientId:
     type: string
-    docs: Client ID of domain.
+    docs: Client ID of domain. The value `search` is reserved on creation.
 
   Domain:
     properties:
@@ -263,13 +263,13 @@ types:
 
 service:
   url: Http
-  base-path: ""
+  base-path: /domains
   auth: true
 
   endpoints:
     list:
       method: GET
-      path: /domains
+      path: ""
       display-name: List Domains
       docs: |
         **CLI:**
@@ -287,7 +287,7 @@ service:
 
     search:
       method: GET
-      path: /search/domains
+      path: /search
       display-name: Search Domains
       docs: |
         Matches any part of the domain name or client ID, ignoring case. Exact matches rank first, followed by prefixes.
@@ -305,7 +305,7 @@ service:
 
     get:
       method: GET
-      path: /domains/{domain_id}
+      path: /{domain_id}
       display-name: Get Domain
       docs: |
         Pass the domain name or its exact, case-sensitive client ID as `domain_id`.
@@ -323,7 +323,7 @@ service:
 
     getZoneFile:
       method: GET
-      path: /domains/{domain_id}/zone-file
+      path: /{domain_id}/zone-file
       display-name: Get Zone File
       docs: |
         **CLI:**
@@ -338,7 +338,7 @@ service:
 
     create:
       method: POST
-      path: /domains
+      path: ""
       display-name: Create Domain
       docs: |
         **CLI:**
@@ -353,7 +353,7 @@ service:
 
     update:
       method: PATCH
-      path: /domains/{domain_id}
+      path: /{domain_id}
       display-name: Update Domain
       docs: |
         **CLI:**
@@ -369,7 +369,7 @@ service:
 
     delete:
       method: DELETE
-      path: /domains/{domain_id}
+      path: /{domain_id}
       display-name: Delete Domain
       docs: |
         **CLI:**
@@ -383,7 +383,7 @@ service:
 
     verify:
       method: POST
-      path: /domains/{domain_id}/verify
+      path: /{domain_id}/verify
       display-name: Verify Domain
       docs: |
         **CLI:**
@@ -399,7 +399,7 @@ service:
 
     getSetupLink:
       method: GET
-      path: /domains/{domain_id}/setup-link
+      path: /{domain_id}/setup-link
       display-name: Get Setup Link
       docs: >-
         Build a one-click DNS setup link for the domain via the Domain Connect standard. When the

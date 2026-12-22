@@ -30,7 +30,7 @@ types:
 
   ClientId:
     type: string
-    docs: Client ID of pod.
+    docs: Client ID of pod. The value `search` is reserved on creation.
 
   Pod:
     properties:
@@ -59,13 +59,13 @@ types:
 
 service:
   url: Http
-  base-path: ""
+  base-path: /pods
   auth: true
 
   endpoints:
     list:
       method: GET
-      path: /pods
+      path: ""
       display-name: List Pods
       docs: |
         **CLI:**
@@ -82,10 +82,10 @@ service:
 
     search:
       method: GET
-      path: /search/pods
+      path: /search
       display-name: Search Pods
       docs: |
-        Matches any part of the pod name, pod ID, or client ID. Exact matches rank first, followed by prefixes.
+        Matches any part of the pod name, pod ID, or client ID, ignoring case. Exact matches rank first, followed by prefixes.
         Use 2 to 256 characters and a limit of up to 100. Follow `next_page_token` even if a page is empty.
       request:
         name: SearchPodsRequest
@@ -99,7 +99,7 @@ service:
 
     get:
       method: GET
-      path: /pods/{pod_id}
+      path: /{pod_id}
       display-name: Get Pod
       docs: |
         **CLI:**
@@ -114,7 +114,7 @@ service:
 
     create:
       method: POST
-      path: /pods
+      path: ""
       display-name: Create Pod
       docs: |
         **CLI:**
@@ -128,7 +128,7 @@ service:
 
     delete:
       method: DELETE
-      path: /pods/{pod_id}
+      path: /{pod_id}
       display-name: Delete Pod
       docs: |
         **CLI:**
