@@ -2614,10 +2614,8 @@ paths:
 
 
         Use the [stream route](https://docs.agentmail.to/proxy-stream) for
-        streamed responses
-
-        or to call the API with its own SDK. That route always uses the first
-        origin.
+        streamed responses or to call the API with its own SDK. That route
+        always uses the first origin.
       operationId: credentials_proxy
       tags:
         - Credentials
@@ -6404,10 +6402,8 @@ paths:
 
 
         Use the [stream route](https://docs.agentmail.to/proxy-stream) for
-        streamed responses
-
-        or to call the API with its own SDK. That route always uses the first
-        origin.
+        streamed responses or to call the API with its own SDK. That route
+        always uses the first origin.
       operationId: inboxes_credentials_proxy
       tags:
         - InboxesCredentials
@@ -12137,10 +12133,8 @@ paths:
 
 
         Use the [stream route](https://docs.agentmail.to/proxy-stream) for
-        streamed responses
-
-        or to call the API with its own SDK. That route always uses the first
-        origin.
+        streamed responses or to call the API with its own SDK. That route
+        always uses the first origin.
       operationId: pods_credentials_proxy
       tags:
         - PodsCredentials
@@ -19447,7 +19441,7 @@ components:
     CredentialOrigin:
       title: CredentialOrigin
       type: string
-      description: An HTTPS URL reduced to its origin. Wildcard hosts are invalid.
+      description: An HTTPS URL reduced to its origin.
     CredentialExpiresAt:
       title: CredentialExpiresAt
       type: string
@@ -19870,8 +19864,9 @@ components:
           required:
             - type
       description: >-
-        Supply up to 32 origins in order. The first is the default. Only the
-        first occurrence of each canonical origin is kept.
+        Supply up to 32 origins in order. Wildcard hosts are invalid. The first
+        is the default. Only the first occurrence of each canonical origin is
+        kept.
     UpdateCredentialUser:
       title: UpdateCredentialUser
       type: object
@@ -19901,23 +19896,19 @@ components:
       type: object
       description: >-
         Edit origins with `credential_update`. A caller with this permission on
-        an API key can
+        an API key can redirect future streaming requests, including the stored
+        key, to a new default host.
 
-        redirect future streaming requests, including the stored key, to a new
-        default host.
 
-        The first origin is the default. Use either replacement or incremental
-        edits in a single request.
+        The first origin is the default. Choose either replacement or
+        incremental edits in one request. All changes apply together.
 
-        All changes apply together. Passkey origins are read-only. Passwords,
-        TOTP credentials,
 
-        API keys and already restricted secrets must keep at least one origin.
-
-        Lists accept up to 32 entries. API key origins require hostnames on the
-        default HTTPS port (443).
-
-        IP addresses and wildcard hosts are invalid for API keys.
+        Passkey origins are read-only. Passwords, TOTP credentials, API keys and
+        already restricted secrets must keep at least one origin. Lists accept
+        up to 32 entries. Wildcard hosts are invalid. API key origins require
+        hostnames on the default HTTPS port (443). IP addresses are invalid for
+        API keys.
       properties:
         origins:
           type: array
