@@ -96,7 +96,9 @@ To search, pass `q` to `list_inboxes`, `list_messages`, `list_threads` or `list_
 
 For example, call `list_messages` with `{"inboxId": "agent@example.com", "q": "invoice"}` to search the sender, recipients, subject and body. Message and thread searches support `before`, `after`, `limit` and `pageToken`. Keep the same query when paging. Search excludes spam, trash, blocked and unauthenticated mail. Omit `q` to use labels, address filters, subject filters, sort order or inclusion flags.
 
-If you use the npm or Python bridge with `--tools`, the filter controls both discovery and direct calls. Add the matching `list_*` name to enable browsing and search. Keep the old `search_*` name while any automation still calls it. For example, use `--tools search_messages,list_messages` during migration. Restart the bridge and refresh the tool list after changing the filter.
+Use `list_events` to see what's on an inbox's calendar. It calls `GET /v0/inboxes/{inbox_id}/calendar/agenda`, which expands recurring events into individual dates. The separate REST endpoint `GET /v0/inboxes/{inbox_id}/calendar/events` lists stored records by last update. Existing calls to `get_agenda` still work with the same arguments and results.
+
+If you use the npm or Python bridge with `--tools`, the filter controls both discovery and direct calls. Add the matching `list_*` name and keep the old name while any automation still calls it. For example, use `--tools get_agenda,list_events` for calendar access or `--tools search_messages,list_messages` for message search during migration. Restart the bridge and refresh the tool list after changing the filter.
 
 <Markdown src="../../snippets/mcp-tool-catalog.mdx" />
 
