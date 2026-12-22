@@ -136,9 +136,8 @@ errors:
     status-code: 403
     type: global.ErrorResponse
     docs: |
-      `code` says why: `forbidden` when the organization hasn't joined AgentMail Labs; `missing_permission` when the
-      credential lacks the file permission the endpoint needs, including `file_create` in an organization that hasn't
-      completed agent verification, and every file permission for an organization- or pod-scoped key under a
-      content-access policy; `account_suspended`, `pod_suspended` or `inbox_suspended` when the organization, pod or
-      inbox is suspended; and, for Create File only, `limit_exceeded` when the file doesn't fit the organization's
-      Drive quota.
+      `forbidden` means the organization hasn't joined AgentMail Labs. `missing_permission` means the
+      credential lacks the file permission the endpoint needs. This includes `file_create` when the
+      organization hasn't completed agent verification. Suspensions return `account_suspended`,
+      `pod_suspended` or `inbox_suspended`. Create File also returns `limit_exceeded` when the file
+      doesn't fit the organization's Drive quota.
