@@ -33,6 +33,22 @@ service:
       errors:
         - global.NotFoundError
 
+    search:
+      method: GET
+      path: /search
+      display-name: Search Domains
+      request:
+        name: SearchDomainsRequest
+        query-parameters:
+          q: string
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          include_organization: optional<domains.IncludeOrganization>
+      response: domains.ListDomainsResponse
+      errors:
+        - global.ValidationError
+        - global.NotFoundError
+
     get:
       method: GET
       path: /{domain_id}

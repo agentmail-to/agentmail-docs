@@ -51,7 +51,6 @@ types:
       next_page_token: optional<global.PageToken>
       pods:
         type: list<Pod>
-        docs: Ordered by `created_at` descending.
 
   CreatePodRequest:
     properties:
@@ -80,6 +79,20 @@ service:
           page_token: optional<global.PageToken>
           ascending: optional<global.Ascending>
       response: ListPodsResponse
+
+    search:
+      method: GET
+      path: /search
+      display-name: Search Pods
+      request:
+        name: SearchPodsRequest
+        query-parameters:
+          q: string
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+      response: ListPodsResponse
+      errors:
+        - global.ValidationError
 
     get:
       method: GET

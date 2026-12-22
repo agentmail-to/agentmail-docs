@@ -195,7 +195,6 @@ types:
       next_page_token: optional<global.PageToken>
       domains:
         type: list<DomainItem>
-        docs: Ordered by `created_at` descending.
 
   GetSetupLinkResponse:
     properties:
@@ -233,6 +232,7 @@ types:
   CreateDomainRequest:
     properties:
       domain: DomainName
+      client_id: optional<ClientId>
       allow_conflicting_provider:
         type: optional<boolean>
         docs: |
@@ -285,6 +285,21 @@ service:
           ascending: optional<global.Ascending>
           include_organization: optional<IncludeOrganization>
       response: ListDomainsResponse
+
+    search:
+      method: GET
+      path: /search
+      display-name: Search Domains
+      request:
+        name: SearchDomainsRequest
+        query-parameters:
+          q: string
+          limit: optional<global.Limit>
+          page_token: optional<global.PageToken>
+          include_organization: optional<IncludeOrganization>
+      response: ListDomainsResponse
+      errors:
+        - global.ValidationError
 
     get:
       method: GET

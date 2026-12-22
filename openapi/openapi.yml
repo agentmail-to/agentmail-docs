@@ -97,12 +97,16 @@ paths:
               nullable: true
   /v0/inboxes/search:
     get:
-      description: |-
-        Searches inboxes in the organization by address or display name, ranked
-        by relevance. Each word in the query matches the start of a word in the
-        address or display name, so `sup` matches `support@example.com` but
-        `port` does not. An exact address match always ranks first. `limit`
+      description: >-
+        Searches inboxes in the organization by address, display name or client
+        ID.
+
+        Address and display name match word prefixes. Client IDs match any
+
+        substring, ignoring case. Exact addresses rank first. `limit`
+
         cannot exceed 100. A page can be empty and still carry a
+
         `next_page_token`; keep paging until the token is absent.
       operationId: inboxes_search
       tags:
@@ -111,8 +115,8 @@ paths:
         - name: q
           in: query
           description: >-
-            Address or display name to search for. Matches word prefixes. Must
-            be 2 to 256 characters.
+            Address, display name or client ID to search for. Must be 2 to 256
+            characters.
           required: true
           schema:
             type: string
@@ -447,6 +451,50 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/podsCreatePodRequest'
+  /v0/pods/search:
+    get:
+      operationId: pods_search
+      tags:
+        - Pods
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/podsListPodsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+      summary: Search Pods
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}:
     get:
       description: |-
@@ -2795,6 +2843,56 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
+  /v0/domains/search:
+    get:
+      operationId: domains_search
+      tags:
+        - Domains
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: include_organization
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IncludeOrganization'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDomainsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+      summary: Search Domains
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/domains/{domain_id}:
     get:
       description: |-
@@ -12421,6 +12519,67 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDomainRequest'
+  /v0/pods/{pod_id}/domains/search:
+    get:
+      operationId: pods_domains_search
+      tags:
+        - PodsDomains
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Limit'
+            nullable: true
+        - name: page_token
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PageToken'
+            nullable: true
+        - name: include_organization
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IncludeOrganization'
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDomainsResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Search Domains
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}/domains/{domain_id}:
     get:
       description: |-
@@ -13080,10 +13239,9 @@ paths:
   /v0/pods/{pod_id}/inboxes/search:
     get:
       description: |-
-        Searches inboxes in the pod by address or display name, ranked by
-        relevance. Each word in the query matches the start of a word in the
-        address or display name, so `sup` matches `support@example.com` but
-        `port` does not. An exact address match always ranks first. `limit`
+        Searches inboxes in the pod by address, display name or client ID.
+        Address and display name match word prefixes. Client IDs match any
+        substring, ignoring case. Exact addresses rank first. `limit`
         cannot exceed 100. A page can be empty and still carry a
         `next_page_token`; keep paging until the token is absent.
       operationId: pods_inboxes_search
@@ -13098,8 +13256,8 @@ paths:
         - name: q
           in: query
           description: >-
-            Address or display name to search for. Matches word prefixes. Must
-            be 2 to 256 characters.
+            Address, display name or client ID to search for. Must be 2 to 256
+            characters.
           required: true
           schema:
             type: string
@@ -16315,7 +16473,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/podsPod'
-          description: Ordered by `created_at` descending.
       required:
         - count
         - pods
@@ -20812,6 +20969,14 @@ components:
         - tracking_enabled
         - updated_at
         - created_at
+    IncludeOrganization:
+      title: IncludeOrganization
+      type: boolean
+      description: >-
+        In pod scope, set to `true` to include organization domains shared by
+        all pods alongside the current pod's domains. Domains assigned to other
+        pods stay excluded. Defaults to `false`. Has no effect in organization
+        scope.
     ListDomainsResponse:
       title: ListDomainsResponse
       type: object
@@ -20828,7 +20993,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DomainItem'
-          description: Ordered by `created_at` descending.
       required:
         - count
         - domains
@@ -20886,6 +21050,9 @@ components:
       properties:
         domain:
           $ref: '#/components/schemas/DomainName'
+        client_id:
+          $ref: '#/components/schemas/ClientId'
+          nullable: true
         allow_conflicting_provider:
           type: boolean
           nullable: true
