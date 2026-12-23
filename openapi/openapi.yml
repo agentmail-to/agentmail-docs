@@ -17894,14 +17894,17 @@ components:
     ApiKeyCreator:
       title: ApiKeyCreator
       type: object
-      description: >-
-        The bearer API key that created the credential. Provenance only; the
-        credential outlives it.
+      description: |
+        Identifies the creator of a signing key. A key created by an API key has
+        `api_key_id`. A signing key created by a browser session without a parent API key has `browser_id`
+        instead. Exactly one field is present.
       properties:
         api_key_id:
           $ref: '#/components/schemas/ApiKeyId'
-      required:
-        - api_key_id
+          nullable: true
+        browser_id:
+          type: string
+          nullable: true
     PublicKeyStatus:
       title: PublicKeyStatus
       type: string
