@@ -146,7 +146,9 @@ MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
 
 #### Browser sessions
 
-Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Starting a session with `create_browser` requires a verified account and `browser_create`. Use `stop_browser` with `browser_update` to end it.
+Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Starting a session with `create_browser` requires a verified account and `browser_create`.
+
+To end a session, call `update_browser` with its `browserId` and `status` set to `"stopped"`. This requires `browser_update`. The only supported update is stopping the session, which disconnects everyone using it and cannot be undone.
 
 <Warning>
   `create_browser` and `get_browser` return available links by default. Anyone with `liveUrl` (interactive access) or `cdpUrl` (automation) can control the browser. Treat both links as private, including in chat history and logs. When installed, the AgentMail extension is accessible inside the browser at `extensionUrl`. Use `list_browsers` for metadata only and stop the session when finished.

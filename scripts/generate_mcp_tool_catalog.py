@@ -121,7 +121,7 @@ DESCRIPTIONS = {
     "list_browsers": "List sessions without control links. Pass `status` to filter by one or more states.",
     "get_browser": "Get session details, including private control links when available.",
     "create_browser": "Start a hosted session for 1 to 60 minutes (default 15) and return its connection links. Sessions and optional proxy traffic can incur charges.",
-    "stop_browser": "End a session and disconnect everyone using it. A stopped session cannot restart.",
+    "update_browser": 'Pass `browserId` and `status: "stopped"` to end a session. A stopped session cannot restart.',
     "list_apps": "Browse apps by popularity or category. Pass `q` to find apps by name prefix, up to 50 results without pagination or category filters.",
     "get_app": "Get one app by ID, including its terms and sign-up limit. Works for registered apps the marketplace does not list.",
     "connect_app": "Create an account at an app as an inbox, or sign an existing one back in. Returns a single-use sign-in link.",
