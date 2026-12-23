@@ -102,7 +102,7 @@ Use `respond_to_event` to RSVP to an invitation the inbox received by email. It 
 
 If you use the npm or Python bridge with `--tools`, the filter controls both discovery and direct calls. Add the new name and keep the old name while any automation still calls it. For example, use `--tools respond_to_invitation,respond_to_event` for RSVPs, `--tools get_agenda,list_events` for calendar listings or `--tools search_messages,list_messages` for message search during migration. Restart the bridge and refresh the tool list after changing the filter.
 
-### Credential and browser scope
+### Credentials and browsers
 
 Pass either `inboxId` or `podId` to target one inbox or pod. Omit both to use the connection's scope. The API checks access on each call.
 
@@ -112,13 +112,13 @@ Pass either `inboxId` or `podId` to target one inbox or pod. Omit both to use th
 | --- | --- |
 | `q` | Ranked search by name or hostname, 2 to 256 characters. Omit `ascending` and keep `limit` at 100 or less. |
 | `origin` | Exact origin, including the scheme, such as `https://example.com`. |
-| `site` | A hostname and its subdomains. |
+| `site` | A hostname without a scheme, such as `example.com`. Includes subdomains. |
 | `rpId` | A passkey's relying party ID. |
 | `name` | The start of a credential name. |
 
 A search match alone does not authorize use on a site. Check the exact origin. To continue a list or search, pass `nextPageToken` as `pageToken` with the same scope and filters.
 
-**Browsers.** Use `list_browsers` with `{"status":["active"]}` to find an existing session before starting one. Listing and getting sessions require `browser_read`. Getting an active session can also require `browser_create` and all permissions held by the browser's own key. Use `create_browser` with `browser_create` to start a new session and `stop_browser` with `browser_update` to end one.
+**Browsers.** Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Use `create_browser` with `browser_create` to start a new session and `stop_browser` with `browser_update` to end one.
 
 <Warning>
   By default, MCP returns session metadata only. On `create_browser` or `get_browser`, set `connection` to `live` for an interactive view or `cdp` for automation. Anyone with the returned URL can control the browser. Request a link only in a trusted client. It can be retained in chat history and logs. Stop the session when finished.
