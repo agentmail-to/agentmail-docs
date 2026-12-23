@@ -122,7 +122,7 @@ A search match alone does not authorize use on a site. Check the exact origin. T
 
 #### Create and use credentials
 
-With `credential_create`, use `create_credential` to store a password, TOTP setup, secret, signing key or API key. For example, the following arguments generate a password inside the vault. The result contains the credential ID and metadata. The password stays in the vault.
+Creating credentials and registering passkeys require a verified account and `credential_create`. Use `create_credential` to store a password, TOTP setup, secret, signing key or API key. For example, the following arguments generate a password inside the vault. The result contains the credential ID and metadata. The password stays in the vault.
 
 ```json
 {
