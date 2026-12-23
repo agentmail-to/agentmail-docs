@@ -7,7 +7,7 @@ description: Connect AgentMail to Claude, ChatGPT, Cursor, and other MCP clients
 
 ## Overview
 
-The Model Context Protocol (MCP) is an open standard that lets AI clients call external tools. AgentMail runs a hosted MCP server at `https://mcp.agentmail.to/mcp` that exposes inbox, message, thread, draft, attachment, and calendar tools to any compatible client, plus [AgentID](/agentid-in-assistants) tools that create accounts for your agent at services like Firecrawl. Clients that support [MCP Events](/integrations/mcp-events), such as ChatGPT, can also subscribe to new mail and act on it as it arrives.
+The Model Context Protocol (MCP) is an open standard that lets AI clients call external tools. AgentMail runs a hosted MCP server at `https://mcp.agentmail.to/mcp` that exposes inbox, message, thread, draft, attachment, calendar, credential, and browser tools to any compatible client, plus [AgentID](/agentid-in-assistants) tools that create accounts for your agent at services like Firecrawl. Clients that support [MCP Events](/integrations/mcp-events), such as ChatGPT, can also subscribe to new mail and act on it as it arrives.
 
 The server supports two authentication paths:
 
@@ -92,7 +92,7 @@ The server publishes a `message.received` event through [MCP Events](/integratio
 
 MCP clients discover the live tool catalog from the hosted server. The canonical repository publishes the same runtime-generated contract in [`mcp-manifest.json`](https://github.com/agentmail-to/agentmail-mcp/blob/main/mcp-manifest.json), so tool names and schemas do not drift between the runtime, bridges, tests, and documentation.
 
-To search, pass `q` to `list_inboxes`, `list_messages`, `list_threads` or `list_apps`. Omit `q` to browse. Existing calls to `search_inboxes`, `search_messages`, `search_threads` and `search_apps` still work.
+To search, pass `q` to `list_inboxes`, `list_messages`, `list_threads`, `list_credentials` or `list_apps`. Omit `q` to browse. Existing calls to `search_inboxes`, `search_messages`, `search_threads` and `search_apps` still work.
 
 For example, call `list_messages` with `{"inboxId": "agent@example.com", "q": "invoice"}` to search the sender, recipients, subject and body. Message and thread searches support `before`, `after`, `limit` and `pageToken`. Keep the same query when paging. Search excludes spam, trash, blocked and unauthenticated mail. Omit `q` to use labels, address filters, subject filters, sort order or inclusion flags.
 
@@ -101,6 +101,58 @@ Use `list_events` to see what's on an inbox's calendar. It calls `GET /v0/inboxe
 Use `respond_to_event` to RSVP to an invitation the inbox received by email. It emails the organizer by default. Set `sendReply` to `false` to record the response only on the calendar. Existing calls to `respond_to_invitation` still work.
 
 If you use the npm or Python bridge with `--tools`, the filter controls both discovery and direct calls. Add the new name and keep the old name while any automation still calls it. For example, use `--tools respond_to_invitation,respond_to_event` for RSVPs, `--tools get_agenda,list_events` for calendar listings or `--tools search_messages,list_messages` for message search during migration. Restart the bridge and refresh the tool list after changing the filter.
+
+### Credentials and browsers
+
+Pass either `inboxId` or `podId` to target one inbox or pod. Omit both to use the connection's scope. The API checks access on each call.
+
+#### Find credentials
+
+With `credential_read`, use `list_credentials` and `get_credential` to inspect metadata. These tools never retrieve passwords, API key values or one-time codes. The `key` field is a lookup alias. To find a credential, use one filter per call.
+
+| Filter | Match |
+| --- | --- |
+| `q` | Ranked search by name or hostname, 2 to 256 characters. Omit `ascending` and keep `limit` at 100 or less. |
+| `origin` | Exact origin, including the scheme, such as `https://example.com`. |
+| `site` | A hostname without a scheme, such as `example.com`. Includes subdomains. |
+| `rpId` | A passkey's relying party ID. |
+| `name` | The start of a credential name. |
+
+A search match alone does not authorize use on a site. Check the exact origin. To continue a list or search, pass `nextPageToken` as `pageToken` with the same scope and filters.
+
+#### Create and use credentials
+
+Creating a credential requires a verified account and `credential_create`. Use `create_credential` to store a password, TOTP setup, secret, signing key or API key. For example, the following arguments generate a password inside the vault. The result contains the credential ID and metadata. The password stays in the vault.
+
+```json
+{
+  "inboxId": "agent@example.com",
+  "name": "Example account",
+  "credential": {
+    "type": "password",
+    "origins": ["https://example.com"],
+    "user": { "name": "agent@example.com" }
+  }
+}
+```
+
+<Warning>
+  MCP clients and gateways may retain tool inputs and outputs. Prefer vault-generated passwords and signing keys. Never paste existing secrets into chat. To import a sensitive value, use a trusted client that protects tool arguments or store it directly through the API.
+</Warning>
+
+Use `proxy_with_credential` to send an HTTPS request with a stored API key. This requires `credential_use`. Pass the key's `credentialId`, the destination `url` and optionally a `method`, `headers` and text `body`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
+
+MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
+
+#### Browser sessions
+
+Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Starting a session with `create_browser` requires a verified account and `browser_create`.
+
+To end a session, call `update_browser` with its `browserId` and `status` set to `"stopped"`. This requires `browser_update`. The only supported update is stopping the session, which disconnects everyone using it and cannot be undone.
+
+<Warning>
+  `create_browser` and `get_browser` return available links by default. Anyone with `liveUrl` (interactive access) or `cdpUrl` (automation) can control the browser. Treat both links as private, including in chat history and logs. When installed, the AgentMail extension is accessible inside the browser at `extensionUrl`. Use `list_browsers` for metadata only and stop the session when finished.
+</Warning>
 
 <Markdown src="../../snippets/mcp-tool-catalog.mdx" />
 
