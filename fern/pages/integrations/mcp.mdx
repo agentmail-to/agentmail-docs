@@ -122,7 +122,7 @@ A search match alone does not authorize use on a site. Check the exact origin. T
 
 #### Create and use credentials
 
-Creating credentials and registering passkeys require a verified account and `credential_create`. Use `create_credential` to store a password, TOTP setup, secret, signing key or API key. For example, the following arguments generate a password inside the vault. The result contains the credential ID and metadata. The password stays in the vault.
+Creating a credential requires a verified account and `credential_create`. Use `create_credential` to store a password, TOTP setup, secret, signing key or API key. For example, the following arguments generate a password inside the vault. The result contains the credential ID and metadata. The password stays in the vault.
 
 ```json
 {
@@ -140,9 +140,9 @@ Creating credentials and registering passkeys require a verified account and `cr
   MCP clients and gateways may retain tool inputs and outputs. Prefer vault-generated passwords and signing keys. Never paste existing secrets into chat. To import a sensitive value, use a trusted client that protects tool arguments or store it directly through the API.
 </Warning>
 
-With `credential_use`, call `sign_with_credential` with a signing key's `credentialId` and the original message encoded as base64 in `data`. To make an API request, pass an API key's `credentialId`, the HTTPS `url` and optional `method`, `headers` and text `body` to `proxy_with_credential`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
+Use `proxy_request` to send an HTTPS request with a stored API key. This requires `credential_use`. Pass the key's `credentialId`, the destination `url` and optionally a `method`, `headers` and text `body`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
 
-For passkeys, pass the verified page's `origin` and the site's WebAuthn `publicKey` options as `options`. Use `register_passkey` with `credential_create` to enroll, or `assert_passkey` with `credential_use` to sign in. Send the returned `registration` or `assertion` only to the initiating site. MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
+MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
 
 #### Browser sessions
 
