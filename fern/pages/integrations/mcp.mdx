@@ -140,7 +140,7 @@ Creating a credential requires a verified account and `credential_create`. Use `
   MCP clients and gateways may retain tool inputs and outputs. Prefer vault-generated passwords and signing keys. Never paste existing secrets into chat. To import a sensitive value, use a trusted client that protects tool arguments or store it directly through the API.
 </Warning>
 
-Use `proxy_request` to send an HTTPS request with a stored API key. This requires `credential_use`. Pass the key's `credentialId`, the destination `url` and optionally a `method`, `headers` and text `body`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
+Use `proxy_with_credential` to send an HTTPS request with a stored API key. This requires `credential_use`. Pass the key's `credentialId`, the destination `url` and optionally a `method`, `headers` and text `body`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
 
 MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
 
