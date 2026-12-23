@@ -106,7 +106,9 @@ If you use the npm or Python bridge with `--tools`, the filter controls both dis
 
 Pass either `inboxId` or `podId` to target one inbox or pod. Omit both to use the connection's scope. The API checks access on each call.
 
-**Credentials.** With `credential_read`, use `list_credentials` and `get_credential` to inspect metadata. These tools never retrieve passwords, API key values or one-time codes. The `key` field is a lookup alias. To find a credential, use one filter per call.
+#### Find credentials
+
+With `credential_read`, use `list_credentials` and `get_credential` to inspect metadata. These tools never retrieve passwords, API key values or one-time codes. The `key` field is a lookup alias. To find a credential, use one filter per call.
 
 | Filter | Match |
 | --- | --- |
@@ -118,10 +120,36 @@ Pass either `inboxId` or `podId` to target one inbox or pod. Omit both to use th
 
 A search match alone does not authorize use on a site. Check the exact origin. To continue a list or search, pass `nextPageToken` as `pageToken` with the same scope and filters.
 
-**Browsers.** Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Starting a session with `create_browser` requires a verified account and `browser_create`. Use `stop_browser` with `browser_update` to end it.
+#### Create and use credentials
+
+With `credential_create`, use `create_credential` to store a password, TOTP setup, secret, signing key or API key. For example, the following arguments generate a password inside the vault. The result contains the credential ID and metadata. The password stays in the vault.
+
+```json
+{
+  "inboxId": "agent@example.com",
+  "name": "Example account",
+  "credential": {
+    "type": "password",
+    "origins": ["https://example.com"],
+    "user": { "name": "agent@example.com" }
+  }
+}
+```
 
 <Warning>
-  By default, MCP returns session metadata only. On `create_browser` or `get_browser`, set `connection` to `live` for an interactive view or `cdp` for automation. Anyone with the returned URL can control the browser. Request a link only in a trusted client. It can be retained in chat history and logs. Stop the session when finished.
+  MCP clients and gateways may retain tool inputs and outputs. Prefer vault-generated passwords and signing keys. Never paste existing secrets into chat. To import a sensitive value, use a trusted client that protects tool arguments or store it directly through the API.
+</Warning>
+
+With `credential_use`, call `sign_with_credential` with a signing key's `credentialId` and the original message encoded as base64 in `data`. To make an API request, pass an API key's `credentialId`, the HTTPS `url` and optional `method`, `headers` and text `body` to `proxy_with_credential`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
+
+For passkeys, pass the verified page's `origin` and the site's WebAuthn `publicKey` options as `options`. Use `register_passkey` with `credential_create` to enroll, or `assert_passkey` with `credential_use` to sign in. Send the returned `registration` or `assertion` only to the initiating site. MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
+
+#### Browser sessions
+
+Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Starting a session with `create_browser` requires a verified account and `browser_create`. Use `stop_browser` with `browser_update` to end it.
+
+<Warning>
+  `create_browser` and `get_browser` return available links by default. Anyone with `liveUrl` (interactive access) or `cdpUrl` (automation) can control the browser. Treat both links as private, including in chat history and logs. When installed, the AgentMail extension is accessible inside the browser at `extensionUrl`. Use `list_browsers` for metadata only and stop the session when finished.
 </Warning>
 
 <Markdown src="../../snippets/mcp-tool-catalog.mdx" />
