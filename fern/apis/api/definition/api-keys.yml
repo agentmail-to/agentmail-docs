@@ -351,9 +351,13 @@ types:
       expires_at: optional<ExpiresAt>
 
   ApiKeyCreator:
-    docs: The bearer API key that created the credential. Provenance only; the credential outlives it.
+    docs: |
+      Identifies the creator of a signing key. A key created by an API key has
+      `api_key_id`. A hosted browser started through MCP OAuth has `browser_id`
+      instead. Exactly one field is present.
     properties:
-      api_key_id: ApiKeyId
+      api_key_id: optional<ApiKeyId>
+      browser_id: optional<string>
 
   PublicKeyStatus:
     enum:
