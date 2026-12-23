@@ -304,7 +304,7 @@ service:
       method: PATCH
       path: /{thread_id}
       display-name: Update Thread
-      docs: Updates thread labels. Cannot add or remove system labels (sent, received, bounced, etc.). Rejects requests with a `422` for threads with 100 or more messages.
+      docs: Updates thread labels. Cannot add or remove system labels (sent, received, bounced, etc.). Only messages whose labels change count toward the limit of 99 per request. If 100 or more would change, the API returns `422` and makes no changes.
       path-parameters:
         thread_id: ThreadId
       request: UpdateThreadRequest
