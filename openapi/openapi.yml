@@ -17896,7 +17896,7 @@ components:
       type: object
       description: |
         Identifies the creator of a signing key. A key created by an API key has
-        `api_key_id`. A hosted browser started through MCP OAuth has `browser_id`
+        `api_key_id`. A browser created by a session without a parent key has `browser_id`
         instead. Exactly one field is present.
       properties:
         api_key_id:
