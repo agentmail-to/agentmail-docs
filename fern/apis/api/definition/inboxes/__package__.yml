@@ -12,6 +12,7 @@ navigation:
   - smart-labels.yml
   - metrics.yml
   - events.yml
+  - aliases.yml
   - api-keys.yml
   - accounts.yml
   - calendar.yml
@@ -26,11 +27,13 @@ imports:
 types:
   InboxId:
     type: string
-    docs: The ID of the inbox.
+    docs: |
+      The ID of the inbox: the address it was created with. It stays the same when the inbox's address
+      changes. Requests also accept any address the inbox has now.
 
   Email:
     type: string
-    docs: Email address of the inbox.
+    docs: The inbox's main address, which it sends from.
 
   DisplayName:
     type: string
@@ -108,6 +111,11 @@ types:
       pod_id: pods.PodId
       inbox_id: InboxId
       email: Email
+      aliases:
+        type: list<string>
+        docs: |
+          The inbox's other addresses. Mail to any of them arrives in the inbox. Empty when there are
+          none.
       display_name: optional<DisplayName>
       client_id: optional<ClientId>
       status:
@@ -181,6 +189,13 @@ types:
 
   UpdateInboxRequest:
     properties:
+      email:
+        type: optional<Email>
+        docs: |
+          New main address, on `agentmail.to` or on a verified domain of yours. The old one stays as an
+          alias, and `inbox_id` does not change. To switch between addresses the inbox already has, send
+          one of its aliases. Only an organization- or pod-scoped API key can change it; an inbox-scoped
+          key gets `403`.
       display_name: optional<DisplayName>
       status:
         type: optional<InboxStatus>
@@ -204,8 +219,8 @@ types:
           are added or overwritten; keys you omit are left unchanged. To remove a
           single key, send it with a null value. To clear all metadata, send
           `metadata` as null. Sending an empty object is rejected; use null to
-          clear. Each update must include at least one of `display_name`,
-          `status`, `deactivate_at`, `signature`, or `metadata`.
+          clear. Each update must include at least one of `email`,
+          `display_name`, `status`, `deactivate_at`, `signature`, or `metadata`.
 
   AuthorizeInboxRequest:
     docs: |
@@ -316,12 +331,16 @@ service:
         To deactivate an inbox, set `status` to `deactivated`; set it back to
         `active` to reactivate it. To deactivate it later, set `deactivate_at`.
         See [Deactivating an inbox](/inboxes#deactivating-an-inbox).
+
+        To change the inbox's address, set `email`. An address that is already in use returns `403`
+        with code `resource_taken` or `already_exists`. See
+        [Changing the main address](/inboxes#changing-the-main-address).
       path-parameters:
         inbox_id: InboxId
       request:
         body:
           type: UpdateInboxRequest
-          docs: Expects an object; provide at least one of `display_name`, `status`, `deactivate_at`, `signature`, or `metadata`.
+          docs: Expects an object; provide at least one of `email`, `display_name`, `status`, `deactivate_at`, `signature`, or `metadata`.
       response: Inbox
       errors:
         - global.NotFoundError

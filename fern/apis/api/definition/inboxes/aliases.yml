@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  inboxes: __package__.yml
+
+types:
+  CreateAliasRequest:
+    properties:
+      address:
+        type: string
+        docs: |
+          Address to add, on `agentmail.to` or on a verified domain of yours that receives mail. It
+          cannot contain a `+`.
+
+service:
+  url: Http
+  base-path: /inboxes/{inbox_id}/aliases
+  path-parameters:
+    inbox_id: inboxes.InboxId
+  auth: true
+
+  endpoints:
+    create:
+      method: POST
+      path: ""
+      display-name: Create Alias
+      docs: |
+        Adds an address the inbox receives mail at, and returns the inbox. The inbox keeps sending from
+        its main address, `email`. An inbox can have at most 5 aliases, and adding one on `agentmail.to`
+        needs a paid plan. Adding an address the inbox already has changes nothing. Needs an
+        organization- or pod-scoped API key with `inbox_update`. See
+        [Addresses and aliases](/inboxes#addresses-and-aliases).
+
+        **CLI:**
+        ```bash
+        agentmail inboxes aliases create --inbox-id <inbox_id> --address sales@example.com
+        ```
+      request: CreateAliasRequest
+      response: inboxes.Inbox
+      errors:
+        - global.ValidationError
+        - AliasForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - global.UnprocessableError
+
+    delete:
+      method: DELETE
+      path: /{address}
+      display-name: Delete Alias
+      docs: |
+        Removes an alias, and returns the inbox. Mail sent to the address no longer arrives. The main
+        address and the address the inbox was created with cannot be removed. Removing an address the
+        inbox does not have changes nothing. Needs an organization- or pod-scoped API key with
+        `inbox_update`.
+
+        **CLI:**
+        ```bash
+        agentmail inboxes aliases delete --inbox-id <inbox_id> --address sales@example.com
+        ```
+      path-parameters:
+        address:
+          type: string
+          docs: The alias to remove.
+      response: inboxes.Inbox
+      errors:
+        - global.ValidationError
+        - AliasForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - global.UnprocessableError
+
+errors:
+  AliasForbiddenError:
+    status-code: 403
+    type: global.ErrorResponse
+    docs: |
+      `code` says why. `missing_permission` when the API key lacks `inbox_update`, and `forbidden` when it
+      is inbox-scoped. For a new alias: `resource_taken` or `already_exists` when the address is in use,
+      `limit_exceeded` when the inbox already has 5 aliases or the plan does not include one on
+      `agentmail.to`, `domain_not_verified` when its domain is not verified, and `account_suspended`
+      when the organization is suspended.
