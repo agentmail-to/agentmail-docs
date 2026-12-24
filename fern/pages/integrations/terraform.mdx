@@ -1,0 +1,374 @@
+---
+title: Terraform
+subtitle: Manage AgentMail domains, inboxes, webhooks, and API keys as code
+slug: integrations/terraform
+description: Use the official AgentMail Terraform provider to create and manage custom domains, DNS verification, inboxes, webhooks, and API keys with Terraform or OpenTofu.
+---
+
+The official [AgentMail Terraform provider](https://registry.terraform.io/providers/agentmail-to/agentmail/latest/docs) lets you manage an AgentMail organization's configuration with Terraform or OpenTofu. Declare your custom domain, its DNS records, inboxes, webhooks, and API keys in version-controlled HCL, review changes in a plan, and apply them the same way you manage the rest of your infrastructure.
+
+Source code and issues live in the [terraform-provider-agentmail repository](https://github.com/agentmail-to/terraform-provider-agentmail).
+
+## What you can manage
+
+| Type | Name | Purpose |
+| --- | --- | --- |
+| Resource | `agentmail_domain` | A custom domain for sending and receiving email, with the DNS records to publish |
+| Resource | `agentmail_domain_verification` | Waits until a domain is verified after its DNS records are published |
+| Resource | `agentmail_inbox` | An inbox with a fixed address, such as a support or billing inbox |
+| Resource | `agentmail_webhook` | An organization webhook that delivers events to an HTTPS endpoint |
+| Resource | `agentmail_api_key` | A bearer API key, such as the key an application uses |
+| Data source | `agentmail_domain` | Looks up a domain by name, with its DNS records |
+| Data source | `agentmail_pod` | Looks up a [pod](/pods) by `pod_id` or `client_id` |
+| Data source | `agentmail_webhooks` | Lists the organization's webhooks, newest first |
+
+<Note>
+The provider is meant for long-lived organization configuration. Pods and inboxes that an application creates at runtime, such as one pod per tenant, are better left to the application.
+</Note>
+
+## Installation
+
+Add the provider to your Terraform configuration. The latest release is `0.4.0`, and `~> 0.4` accepts patch releases in the `0.4` line:
+
+```hcl
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    agentmail = {
+      source  = "agentmail-to/agentmail"
+      version = "~> 0.4"
+    }
+  }
+}
+```
+
+Then run `terraform init` (or `tofu init`) to download it from the registry.
+
+## Authentication
+
+The provider authenticates with an AgentMail API key. Set it as an environment variable rather than writing it into configuration:
+
+```bash
+export AGENTMAIL_API_KEY=am_us_xxx
+```
+
+```hcl
+provider "agentmail" {}
+```
+
+You can also set `api_key` in the provider block, for example from a sensitive variable:
+
+```hcl
+variable "agentmail_api_key" {
+  type      = string
+  sensitive = true
+}
+
+provider "agentmail" {
+  api_key = var.agentmail_api_key
+}
+```
+
+The key needs only the [permissions](/permissions) for the objects it manages. A key can only create keys with permissions it holds itself, so the provider's key needs every permission you grant through `agentmail_api_key`.
+
+| Setting | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `api_key` | `AGENTMAIL_API_KEY` | None | API key of the organization to manage (sensitive) |
+| `base_url` | `AGENTMAIL_BASE_URL` | `https://api.agentmail.to` | Base URL of the AgentMail API |
+
+### Multiple organizations and the EU region
+
+Each provider configuration manages one organization, with that organization's API key. To manage several organizations, such as production and staging, or US and EU organizations, declare one provider alias for each:
+
+```hcl
+provider "agentmail" {
+  alias   = "prod"
+  api_key = var.agentmail_prod_api_key
+}
+
+provider "agentmail" {
+  alias   = "staging"
+  api_key = var.agentmail_staging_api_key
+}
+
+# An EU organization uses the EU API base URL.
+provider "agentmail" {
+  alias    = "eu"
+  api_key  = var.agentmail_eu_api_key
+  base_url = "https://api.agentmail.eu"
+}
+```
+
+Select an alias on each resource or data source with `provider = agentmail.eu`, or pass `providers` when calling a module. See [EU and US environments](/knowledge-base/security-compliance) for how the regions differ.
+
+## Complete example
+
+This stack sets up a custom domain in Route 53, waits for verification, creates a support inbox, subscribes a webhook to that inbox, and mints a least-privilege API key for the application. Secrets are written to AWS Secrets Manager instead of being printed as outputs.
+
+<Steps>
+<Step title="Declare the domain">
+`agentmail_domain` creates the domain and returns the DNS records to publish in its `records` map, keyed by purpose: `dkim`, `feedback_mx`, `spf`, and `dmarc` always, `inbound_mx` unless `inbound_enabled = false`, and `subdomain_mx` when `subdomains_enabled = true`.
+</Step>
+<Step title="Publish the DNS records">
+The keys of `records` are known before the domain exists, so a `for_each` over them publishes every record in the same apply.
+</Step>
+<Step title="Wait for verification">
+`agentmail_domain_verification` asks AgentMail to verify the domain and polls until it is `VERIFIED`. It depends on the DNS records so it starts only after they exist.
+</Step>
+<Step title="Create the inbox, webhook, and API key">
+The inbox waits for verification, and the webhook and API key are scoped to that inbox.
+</Step>
+</Steps>
+
+```hcl
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    agentmail = {
+      source  = "agentmail-to/agentmail"
+      version = "~> 0.4"
+    }
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+# Reads AGENTMAIL_API_KEY from the environment.
+provider "agentmail" {}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+data "aws_route53_zone" "example" {
+  name = "example.com"
+}
+
+# 1. Create the domain.
+resource "agentmail_domain" "mail" {
+  domain = "mail.example.com"
+}
+
+# 2. Publish every record AgentMail asks for.
+resource "aws_route53_record" "agentmail" {
+  for_each = agentmail_domain.mail.records
+
+  zone_id = data.aws_route53_zone.example.zone_id
+  name    = each.value.fqdn
+  type    = each.value.type
+  ttl     = 300
+  records = [
+    each.value.type == "MX" ? "${each.value.priority} ${each.value.value}" :
+    # Route 53 takes at most 255 characters per string. A new domain's DKIM value fits in one;
+    # an older domain's longer DKIM value is split into strings.
+    each.value.type == "TXT" ? join("\"\"", regexall(".{1,255}", each.value.value)) :
+    each.value.value
+  ]
+}
+
+# 3. Wait until the domain is verified.
+resource "agentmail_domain_verification" "mail" {
+  domain_id  = agentmail_domain.mail.domain_id
+  depends_on = [aws_route53_record.agentmail]
+
+  timeouts = {
+    create = "30m"
+  }
+}
+
+# 4. Create a fixed support inbox on the verified domain.
+resource "agentmail_inbox" "support" {
+  username     = "support"
+  domain       = agentmail_domain.mail.domain
+  display_name = "Example Support"
+
+  metadata = {
+    team = "support"
+  }
+
+  depends_on = [agentmail_domain_verification.mail]
+}
+
+# 5. Send this inbox's events to the application.
+resource "agentmail_webhook" "support" {
+  url         = "https://app.example.com/webhooks/agentmail"
+  description = "Support inbox inbound mail"
+  event_types = ["message.received"]
+  inbox_ids   = [agentmail_inbox.support.inbox_id]
+}
+
+# 6. Give the application a key that can only read and send mail from this inbox.
+resource "agentmail_api_key" "support_app" {
+  name        = "support app"
+  inbox_id    = agentmail_inbox.support.inbox_id
+  permissions = ["inbox_read", "message_read", "message_send"]
+}
+
+# 7. Store the secrets where the application reads them.
+resource "aws_secretsmanager_secret" "webhook_secret" {
+  name = "agentmail/support/webhook-secret"
+}
+
+resource "aws_secretsmanager_secret_version" "webhook_secret" {
+  secret_id     = aws_secretsmanager_secret.webhook_secret.id
+  secret_string = agentmail_webhook.support.secret
+}
+
+resource "aws_secretsmanager_secret" "api_key" {
+  name = "agentmail/support/api-key"
+}
+
+resource "aws_secretsmanager_secret_version" "api_key" {
+  secret_id     = aws_secretsmanager_secret.api_key.id
+  secret_string = agentmail_api_key.support_app.api_key
+}
+
+output "support_inbox" {
+  value = agentmail_inbox.support.email
+}
+
+output "domain_status" {
+  value = agentmail_domain_verification.mail.status
+}
+```
+
+Run `terraform plan` to review the changes, then `terraform apply`. When the apply finishes, the domain is verified, `support@mail.example.com` exists, and the webhook signing secret and API key are in Secrets Manager.
+
+<Warning>
+Terraform state stores `agentmail_webhook.secret` and `agentmail_api_key.api_key` in plain text. Use an encrypted remote backend with restricted access, and never commit state or plan files to version control.
+</Warning>
+
+### DNS notes
+
+- **Cloudflare, Google Cloud DNS, and other providers:** use the same `for_each = agentmail_domain.mail.records` pattern and map `each.value.type`, `each.value.fqdn`, `each.value.value`, and `each.value.priority` to that provider's record resource. MX records need the priority in front of the value.
+- **Route 53 and long DKIM values:** Route 53 caps each TXT string at 255 characters. New domains have a DKIM value that fits in one string; domains created before AgentMail moved to 1024-bit DKIM keys can have a longer one, which the `join` expression splits. See the [Route 53 DNS guide](/knowledge-base/dns-route53).
+- **Records published by hand:** if another team or tool manages DNS, publish the records from `agentmail_domain.mail.records` yourself. Verification still waits up to `timeouts.create`, which defaults to `45m`.
+- **Send-only domains:** set `inbound_enabled = false` so the domain's existing email provider keeps receiving its mail, and no inbound MX record is needed.
+
+## Resource notes
+
+### Domains
+
+`feedback_enabled`, `inbound_enabled`, and `subdomains_enabled` change in place. Changing `domain` or `pod_id` replaces the domain. Set `pod_id` to put the domain in a pod; without it, the domain belongs to the organization and every pod can use it.
+
+### Inboxes
+
+`display_name`, `deactivated`, `signature`, and `metadata` change in place. Changing `username`, `domain`, `pod_id`, or `client_id` replaces the inbox.
+
+<Warning>
+Deleting an `agentmail_inbox` resource deletes the inbox and its mail. Add `lifecycle { prevent_destroy = true }` to inboxes you cannot afford to lose.
+</Warning>
+
+When `metadata` is set, it becomes the inbox's whole metadata, and other keys are removed. Leave it unset to keep metadata the application maintains.
+
+### Webhooks
+
+Changing `url`, `event_types`, `enabled`, `description`, `pod_ids`, or `inbox_ids` updates the webhook in place and keeps its ID and signing secret. With neither `pod_ids` nor `inbox_ids`, it receives events from every pod and inbox in the organization, including ones created later. Together, `pod_ids` and `inbox_ids` can list at most 10 entries. See [webhook events](/events) for the event types and [verifying webhooks](/webhook-verification) for checking signatures.
+
+Opt-in event types need matching permissions on the provider's key, such as `label_spam_read` for `message.received.spam`.
+
+#### Rotating the signing secret
+
+Change `rotate_secret_trigger` to any new value, such as a date, to rotate the secret. The previous secret keeps signing deliveries for `secret_rotation_grace_period_seconds` (0 to 604800, 24 hours by default), so the receiver can switch without dropping deliveries:
+
+```hcl
+resource "agentmail_webhook" "support" {
+  url         = "https://app.example.com/webhooks/agentmail"
+  event_types = ["message.received"]
+
+  rotate_secret_trigger                = "2027-01-15"
+  secret_rotation_grace_period_seconds = 86400
+}
+```
+
+Because the new secret is stored in state, update the copy in your secrets manager in the same configuration, as in the complete example.
+
+### API keys
+
+`name` and `permissions` change in place and keep the secret. Changing `pod_id`, `inbox_id`, `expires_at`, or `client_id` creates a new key with a new secret. A permission change takes up to 5 minutes to reach requests made with the key, because AgentMail caches a key's permissions.
+
+The secret is known only to the apply that creates the key. If you lose it before storing it, replace the key with `terraform apply -replace=agentmail_api_key.support_app`.
+
+## Data sources
+
+Look up a domain another configuration or the console manages, and publish its records here:
+
+```hcl
+data "agentmail_domain" "mail" {
+  domain = "mail.example.com"
+}
+
+output "mail_domain_records" {
+  value = data.agentmail_domain.mail.records
+}
+```
+
+Find the pod an application created for a tenant, using the tenant's ID as the pod's `client_id`, and scope a webhook to it:
+
+```hcl
+data "agentmail_pod" "acme" {
+  client_id = "tenant-acme"
+}
+
+resource "agentmail_webhook" "acme" {
+  url         = "https://acme.example.com/webhooks/agentmail"
+  event_types = ["message.received"]
+  pod_ids     = [data.agentmail_pod.acme.pod_id]
+}
+```
+
+List the organization's webhooks to find disabled endpoints. Signing secrets are not listed:
+
+```hcl
+data "agentmail_webhooks" "all" {}
+
+output "disabled_webhooks" {
+  value = [for w in data.agentmail_webhooks.all.webhooks : w.url if !w.enabled]
+}
+```
+
+## Importing existing resources
+
+Bring resources created in the console or through the API under Terraform with an `import` block, write the matching resource configuration (or generate it with `terraform plan -generate-config-out=generated.tf`), then run `terraform plan` to check for drift:
+
+```hcl
+import {
+  to = agentmail_domain.mail
+  id = "mail.example.com"
+}
+
+import {
+  to = agentmail_inbox.support
+  id = "support@mail.example.com"
+}
+
+import {
+  to = agentmail_webhook.support
+  id = "ep_2kQ9..."
+}
+
+import {
+  to = agentmail_api_key.support_app
+  id = "2a0a86b2-9b1a-41ad-8502-a605c97fb00e"
+}
+```
+
+| Resource | Import ID |
+| --- | --- |
+| `agentmail_domain` | Domain name, such as `mail.example.com` |
+| `agentmail_inbox` | Email address, such as `support@mail.example.com` |
+| `agentmail_webhook` | Webhook ID, or its `client_id` |
+| `agentmail_api_key` | `api_key_id`, or its `client_id` |
+| `agentmail_domain_verification` | Not imported: it waits for verification and creates nothing |
+
+An imported webhook reads its signing secret back, so it can move into a secrets manager without a rotation. An imported API key has no secret, because the API returns it only when the key is created.
+
+## Next steps
+
+- Read the full schema for every resource and data source in the [Terraform Registry documentation](https://registry.terraform.io/providers/agentmail-to/agentmail/latest/docs).
+- Set up [custom domains](/custom-domains) and review the [DNS records](/knowledge-base/custom-domain-setup) AgentMail requires.
+- Learn how to [verify webhook signatures](/webhook-verification) in your receiver.
