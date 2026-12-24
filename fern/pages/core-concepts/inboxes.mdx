@@ -142,6 +142,27 @@ agentmail inboxes list
   domains](/managing-domains).
 </Tip>
 
+## Checking address availability
+
+Use `GET /v0/addresses/availability` to check a username before creating an inbox. The API key needs `inbox_create`. Omit `domain` to use the shared AgentMail domain, or pass a verified custom domain you can use for the new inbox. For a specific pod, use `GET /v0/pods/{pod_id}/addresses/availability`.
+
+```bash
+curl -G https://api.agentmail.to/v0/addresses/availability \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  --data-urlencode "username=alex"
+```
+
+If the address is unavailable, the response can include up to three alternative usernames on the same domain.
+
+```json
+{
+  "available": false,
+  "suggestions": ["alex42", "alex123", "alex-worker"]
+}
+```
+
+An available address returns `{"available": true, "suggestions": []}`. The check does not reserve the address or check your inbox limit. Handle a possible address conflict when you create the inbox.
+
 ## Addresses and aliases
 
 An inbox has one main address and can also have aliases. Mail to any of them arrives in the same inbox, and the inbox always sends from its main address. You can change the main address at any time without losing mail sent to the old one.
