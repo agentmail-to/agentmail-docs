@@ -86,7 +86,7 @@ The assistant gives you a single-use sign-in link that expires after five minute
 
 ## Get notified when mail arrives
 
-The server publishes a `message.received` event through [MCP Events](/integrations/mcp-events). In a ChatGPT dot or Work chat, ask something like `Whenever support@agentmail.to gets a new email, summarize it for me`, and ChatGPT starts the task within seconds of each new email instead of checking the inbox on a schedule. The event carries metadata only; the assistant reads the message itself with `get_message`.
+The server publishes a `message.received` event through [MCP Events](/integrations/mcp-events). In a ChatGPT dot or Work chat, ask something like `Whenever support@example.com gets a new email, summarize it for me`, and ChatGPT starts the task within seconds of each new email instead of checking the inbox on a schedule. The event carries metadata only; the assistant reads the message itself with `get_message`.
 
 ## Available tools
 
