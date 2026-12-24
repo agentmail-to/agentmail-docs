@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: __package__.yml
+
+types:
+  AddressAvailability:
+    properties:
+      available:
+        type: boolean
+        docs: Whether the address is available to claim at the time of the check.
+      suggestions:
+        type: list<string>
+        docs: Up to three alternative usernames on the same domain. Empty if available or no alternatives were found.
+
+service:
+  url: Http
+  base-path: /addresses
+  auth: true
+
+  endpoints:
+    checkAvailability:
+      method: GET
+      path: /availability
+      display-name: Check Address Availability
+      docs: >-
+        Check whether you can claim an address for a new inbox. Requires `inbox_create`.
+        An unavailable address returns HTTP 200 with `available: false` and up to three suggested usernames.
+        This check does not reserve an address or check inbox limits. Another request can claim
+        the address before you create the inbox.
+      request:
+        name: CheckAddressAvailabilityRequest
+        query-parameters:
+          username:
+            type: string
+            docs: The part before the @ sign, from 1 to 64 characters.
+          domain:
+            type: optional<string>
+            docs: Defaults to the shared AgentMail domain. Custom domains follow the same verification and ownership rules as inbox creation.
+      response: AddressAvailability
+      errors:
+        - global.ValidationError
+        - AddressForbiddenError
+        - global.NotFoundError
+        - global.UnprocessableError
+
+errors:
+  AddressForbiddenError:
+    status-code: 403
+    type: global.ErrorResponse
+    docs: The key lacks inbox_create, the organization is suspended, or the domain is unverified.

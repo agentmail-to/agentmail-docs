@@ -1102,6 +1102,72 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateAccountRequest'
+  /v0/addresses/availability:
+    get:
+      description: >-
+        Check whether you can claim an address for a new inbox. Requires
+        `inbox_create`. An unavailable address returns HTTP 200 with `available:
+        false` and up to three suggested usernames. This check does not reserve
+        an address or check inbox limits. Another request can claim the address
+        before you create the inbox.
+      operationId: addresses_checkAvailability
+      tags:
+        - Addresses
+      parameters:
+        - name: username
+          in: query
+          description: The part before the @ sign, from 1 to 64 characters.
+          required: true
+          schema:
+            type: string
+        - name: domain
+          in: query
+          description: >-
+            Defaults to the shared AgentMail domain. Custom domains follow the
+            same verification and ownership rules as inbox creation.
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressAvailability'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Check Address Availability
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/agent/sign-up:
     post:
       description: >-
@@ -11363,6 +11429,77 @@ paths:
         - url: https://api.agentmail.eu
       security:
         - BearerAuth: []
+  /v0/pods/{pod_id}/addresses/availability:
+    get:
+      description: >-
+        Check whether you can claim an address for a new inbox in this pod.
+        Requires `inbox_create`. An unavailable address returns HTTP 200 with
+        `available: false` and up to three suggested usernames. This check does
+        not reserve an address or check inbox limits. Another request can claim
+        the address before you create the inbox.
+      operationId: pods_addresses_checkAvailability
+      tags:
+        - PodsAddresses
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: username
+          in: query
+          description: The part before the @ sign, from 1 to 64 characters.
+          required: true
+          schema:
+            type: string
+        - name: domain
+          in: query
+          description: >-
+            Defaults to the shared AgentMail domain. Custom domains follow the
+            same verification and ownership rules as inbox creation.
+          required: false
+          schema:
+            type: string
+            nullable: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressAvailability'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Check Address Availability
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}/api-keys:
     get:
       description: |-
@@ -16152,6 +16289,23 @@ paths:
         - BearerAuth: []
 components:
   schemas:
+    AddressAvailability:
+      title: AddressAvailability
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: Whether the address is available to claim at the time of the check.
+        suggestions:
+          type: array
+          items:
+            type: string
+          description: >-
+            Up to three alternative usernames on the same domain. Empty if
+            available or no alternatives were found.
+      required:
+        - available
+        - suggestions
     Limit:
       title: Limit
       type: integer

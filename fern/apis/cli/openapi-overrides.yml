@@ -57,6 +57,12 @@ components:
 # 'inboxes messages') by restoring the group structure the OpenAPI export drops.
 # Generated from operationId prefixes; method names are the remaining segments.
 paths:
+  /v0/pods/{pod_id}/addresses/availability:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - addresses
+      x-fern-sdk-method-name: checkAvailability
   /v0/inboxes/{inbox_id}/api-keys:
     get:
       x-fern-sdk-group-name:
