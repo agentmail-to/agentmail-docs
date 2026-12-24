@@ -207,6 +207,14 @@ paths:
         `active` to reactivate it. To deactivate it later, set `deactivate_at`.
 
         See [Deactivating an inbox](/inboxes#deactivating-an-inbox).
+
+
+        To change the inbox's address, set `email`. An address that is already
+        in use returns `403`
+
+        with code `resource_taken` or `already_exists`. See
+
+        [Changing the main address](/inboxes#changing-the-main-address).
       operationId: inboxes_update
       tags:
         - Inboxes
@@ -251,8 +259,8 @@ paths:
         - BearerAuth: []
       requestBody:
         description: >-
-          Expects an object; provide at least one of `display_name`, `status`,
-          `deactivate_at`, `signature`, or `metadata`.
+          Expects an object; provide at least one of `email`, `display_name`,
+          `status`, `deactivate_at`, `signature`, or `metadata`.
         required: true
         content:
           application/json:
@@ -3660,6 +3668,174 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get Account
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+  /v0/inboxes/{inbox_id}/aliases:
+    post:
+      description: >-
+        Adds an address the inbox receives mail at, and returns the inbox. The
+        inbox keeps sending from
+
+        its main address, `email`. An inbox can have at most 5 aliases, and
+        adding one on `agentmail.to`
+
+        needs a paid plan. Adding an address the inbox already has changes
+        nothing. Needs an
+
+        organization- or pod-scoped API key with `inbox_update`. See
+
+        [Addresses and aliases](/inboxes#addresses-and-aliases).
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes aliases create --inbox-id <inbox_id> --address
+        sales@example.com
+
+        ```
+      operationId: inboxes_aliases_create
+      tags:
+        - InboxesAliases
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/inboxesInbox'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create Alias
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/inboxesCreateAliasRequest'
+  /v0/inboxes/{inbox_id}/aliases/{address}:
+    delete:
+      description: >-
+        Removes an alias, and returns the inbox. Mail sent to the address no
+        longer arrives. The main
+
+        address and the address the inbox was created with cannot be removed.
+        Removing an address the
+
+        inbox does not have changes nothing. Needs an organization- or
+        pod-scoped API key with
+
+        `inbox_update`.
+
+
+        **CLI:**
+
+        ```bash
+
+        agentmail inboxes aliases delete --inbox-id <inbox_id> --address
+        sales@example.com
+
+        ```
+      operationId: inboxes_aliases_delete
+      tags:
+        - InboxesAliases
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: address
+          in: path
+          description: The alias to remove.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/inboxesInbox'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete Alias
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -16105,11 +16281,15 @@ components:
     inboxesInboxId:
       title: inboxesInboxId
       type: string
-      description: The ID of the inbox.
+      description: >-
+        The ID of the inbox: the address it was created with. It stays the same
+        when the inbox's address
+
+        changes. Requests also accept any address the inbox has now.
     inboxesEmail:
       title: inboxesEmail
       type: string
-      description: Email address of the inbox.
+      description: The inbox's main address, which it sends from.
     inboxesDisplayName:
       title: inboxesDisplayName
       type: string
@@ -16212,6 +16392,15 @@ components:
           $ref: '#/components/schemas/inboxesInboxId'
         email:
           $ref: '#/components/schemas/inboxesEmail'
+        aliases:
+          type: array
+          items:
+            type: string
+          description: >-
+            The inbox's other addresses. Mail to any of them arrives in the
+            inbox. Empty when there are
+
+            none.
         display_name:
           $ref: '#/components/schemas/inboxesDisplayName'
           nullable: true
@@ -16258,6 +16447,7 @@ components:
         - pod_id
         - inbox_id
         - email
+        - aliases
         - updated_at
         - created_at
     inboxesListInboxesResponse:
@@ -16346,6 +16536,20 @@ components:
       title: inboxesUpdateInboxRequest
       type: object
       properties:
+        email:
+          $ref: '#/components/schemas/inboxesEmail'
+          nullable: true
+          description: >-
+            New main address, on `agentmail.to` or on a verified domain of
+            yours. The old one stays as an
+
+            alias, and `inbox_id` does not change. To switch between addresses
+            the inbox already has, send
+
+            one of its aliases. Only an organization- or pod-scoped API key can
+            change it; an inbox-scoped
+
+            key gets `403`.
         display_name:
           $ref: '#/components/schemas/inboxesDisplayName'
           nullable: true
@@ -16384,9 +16588,10 @@ components:
 
             `metadata` as null. Sending an empty object is rejected; use null to
 
-            clear. Each update must include at least one of `display_name`,
+            clear. Each update must include at least one of `email`,
 
-            `status`, `deactivate_at`, `signature`, or `metadata`.
+            `display_name`, `status`, `deactivate_at`, `signature`, or
+            `metadata`.
     inboxesAuthorizeInboxRequest:
       title: inboxesAuthorizeInboxRequest
       type: object
@@ -22753,6 +22958,19 @@ components:
       required:
         - count
         - events
+    inboxesCreateAliasRequest:
+      title: inboxesCreateAliasRequest
+      type: object
+      properties:
+        address:
+          type: string
+          description: >-
+            Address to add, on `agentmail.to` or on a verified domain of yours
+            that receives mail. It
+
+            cannot contain a `+`.
+      required:
+        - address
     Direction:
       title: Direction
       type: string

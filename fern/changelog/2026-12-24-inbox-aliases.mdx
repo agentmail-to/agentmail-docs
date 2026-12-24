@@ -1,0 +1,63 @@
+---
+tags: ["inboxes-api", "new-feature", "sdk"]
+---
+
+## Summary
+
+You can now change an inbox's address and give it aliases. The old address keeps receiving mail, so you can move agents to a new domain or a better name without losing their messages or threads.
+
+### What's new?
+
+**New endpoints:**
+
+- `POST /v0/inboxes/{inbox_id}/aliases` adds an address the inbox receives mail at.
+- `DELETE /v0/inboxes/{inbox_id}/aliases/{address}` removes one.
+
+**New fields:**
+
+- `email` on `PATCH /v0/inboxes/{inbox_id}` changes the inbox's main address, the one it sends from. The old address becomes an alias.
+- `aliases` on every inbox response lists the inbox's other addresses.
+
+**Good to know:**
+
+- **`inbox_id` never changes.** After a change of address it still shows the original one, so show people `email`.
+- **Up to 5 aliases per inbox.** Aliases on your own domains work on every plan. Adding one on `agentmail.to` needs a paid plan.
+- **Update your SDK first.** You need a version newer than Python 2.0.37 or TypeScript 0.5.65.
+
+### Use cases
+
+- Build agents on `agentmail.to`, then move them to your own domain when you launch.
+- Rebrand to a new domain while customers keep writing to the old addresses.
+- Send mail for `sales@` and `info@` to one agent.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# move the inbox to a new address; the old one keeps receiving mail
+inbox = client.inboxes.update(inbox_id="support@old-example.com", email="support@example.com")
+print(inbox.email, inbox.aliases)
+
+# receive mail at one more address
+client.inboxes.aliases.create(inbox.inbox_id, address="help@example.com")
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// move the inbox to a new address; the old one keeps receiving mail
+const inbox = await client.inboxes.update("support@old-example.com", { email: "support@example.com" });
+console.log(inbox.email, inbox.aliases);
+
+// receive mail at one more address
+await client.inboxes.aliases.create(inbox.inboxId, { address: "help@example.com" });
+```
+</CodeBlocks>
+
+<Note>
+  See [Addresses and aliases](https://docs.agentmail.to/inboxes#addresses-and-aliases) for the rules and for moving inboxes to a new domain.
+</Note>

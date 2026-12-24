@@ -58,7 +58,7 @@ Your domains are resources that can be fully managed through the API. Here are t
     If you no longer need a domain, you can remove it using the `DELETE /domains/{domain}` endpoint.
 
     <Callout type="danger">
-      **This action is permanent and cannot be undone.** Deleting a domain will immediately prevent any inboxes associated with it from sending or receiving email. BUT you will still have access to the data in these inboxes.
+      **This action is permanent and cannot be undone.** A domain can't be deleted while an inbox has its main address or an [alias](/inboxes#addresses-and-aliases) on it: the request returns `409` with code `cannot_delete`. Delete those inboxes or remove the aliases first.
     </Callout>
 
     <EndpointRequestSnippet

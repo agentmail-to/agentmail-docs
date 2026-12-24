@@ -90,7 +90,7 @@ The requested value (for example, an inbox username) is already in use. Choose a
 
 ### limit_exceeded
 
-A resource limit has been reached (for example, the webhook endpoint limit). Remove an existing resource before adding another, or email support@agentmail.cc to raise your limit. For agent-verification OTP attempts, the `fix` distinguishes the two states: while the exhausted code is still live, every submission is rejected (even the correct code) until it expires 24 hours from issue, after which `POST /v0/agent/sign-up` issues a fresh code with a reset attempt count; if the code has already expired, sign up again immediately. An [auto-forwarding](/auto-forwarding) confirmation code that has used its 10 attempts is rejected even when correct; call `POST /v0/forwarding/verifications` for a new code.
+A resource limit has been reached (for example, the webhook endpoint limit, or the number of [aliases](/inboxes#rules-and-limits) an inbox can have). Remove an existing resource before adding another, or email support@agentmail.cc to raise your limit. For agent-verification OTP attempts, the `fix` distinguishes the two states: while the exhausted code is still live, every submission is rejected (even the correct code) until it expires 24 hours from issue, after which `POST /v0/agent/sign-up` issues a fresh code with a reset attempt count; if the code has already expired, sign up again immediately. An [auto-forwarding](/auto-forwarding) confirmation code that has used its 10 attempts is rejected even when correct; call `POST /v0/forwarding/verifications` for a new code.
 
 ### domain_not_verified
 
