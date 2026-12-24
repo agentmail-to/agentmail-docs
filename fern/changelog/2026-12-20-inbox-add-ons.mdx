@@ -1,0 +1,22 @@
+---
+tags: ["inboxes-api", "new-feature", "docs"]
+---
+
+## Summary
+
+Extra inboxes now cost $1 per month or $9.60 per year each on Developer and Startup. On monthly plans, you can opt in to automatic inbox add-ons so your agents can keep creating inboxes as demand grows without waiting for an admin to buy more slots.
+
+### What's new?
+
+- **Lower inbox add-on price:** Domain, seat, and 1,000-send block prices are unchanged.
+- **Automatic inbox add-ons:** Turn on the switch under **Plan &amp; Billing** in the AgentMail Console. It is off by default and is available only on monthly Developer and Startup plans. AgentMail uses any open slots first. If a create request would exceed your inbox limit, AgentMail buys one more slot, up to your plan's ceiling. The prorated charge appears on your next renewal invoice.
+- **Keep purchased capacity:** Turning the switch off keeps the slots you bought. If a create request fails after buying a slot, the slot stays available, and retrying with the same `client_id` reuses it.
+
+### Use cases
+
+- Automatically provision an inbox for each new customer as they sign up.
+- Add inboxes one at a time for new agent workflows without upgrading your plan.
+
+<Note>
+  See the [billing guide](https://docs.agentmail.to/knowledge-base/change-plan-billing#add-ons) for current add-on pricing and how to turn on automatic inbox add-ons.
+</Note>
