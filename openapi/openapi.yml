@@ -9954,8 +9954,9 @@ paths:
     patch:
       description: >-
         Updates thread labels. Cannot add or remove system labels (sent,
-        received, bounced, etc.). Rejects requests with a `422` for threads with
-        100 or more messages.
+        received, bounced, etc.). Only messages whose labels change count
+        toward the limit of 99 per request. If 100 or more would change, the
+        API returns `422` and makes no changes.
       operationId: inboxes_threads_update
       tags:
         - InboxesThreads
@@ -9984,6 +9985,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
         '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
           description: ''
           content:
             application/json:
@@ -14691,8 +14698,9 @@ paths:
     patch:
       description: >-
         Updates thread labels. Cannot add or remove system labels (sent,
-        received, bounced, etc.). Rejects requests with a `422` for threads with
-        100 or more messages.
+        received, bounced, etc.). Only messages whose labels change count
+        toward the limit of 99 per request. If 100 or more would change, the
+        API returns `422` and makes no changes.
       operationId: pods_threads_update
       tags:
         - PodsThreads
@@ -14721,6 +14729,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
         '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
           description: ''
           content:
             application/json:
@@ -15902,8 +15916,9 @@ paths:
     patch:
       description: >-
         Updates thread labels. Cannot add or remove system labels (sent,
-        received, bounced, etc.). Rejects requests with a `422` for threads with
-        100 or more messages.
+        received, bounced, etc.). Only messages whose labels change count
+        toward the limit of 99 per request. If 100 or more would change, the
+        API returns `422` and makes no changes.
       operationId: threads_update
       tags:
         - Threads
@@ -15927,6 +15942,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
         '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
           description: ''
           content:
             application/json:
