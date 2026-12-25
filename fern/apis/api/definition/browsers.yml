@@ -31,6 +31,11 @@ types:
       status: BrowserStatus
       stealth: optional<boolean>
       proxy: optional<boolean>
+      autofill:
+        type: boolean
+        docs: |
+          Whether the browser's extension fills sign-ins on its own. A browser created before this
+          setting existed reads as `true`.
       created_at: datetime
       expires_at: datetime
       stopped_at: optional<datetime>
@@ -54,6 +59,14 @@ types:
       duration_minutes: optional<BrowserDurationMinutes>
       stealth: optional<boolean>
       proxy: optional<boolean>
+      autofill:
+        type: optional<boolean>
+        docs: |
+          Whether the browser's extension fills sign-ins on its own: a site's password and
+          username when the browser's scope holds exactly one account for the site, and its TOTP
+          code after that. Defaults to `true`. With `false`, nothing fills on its own and passkey
+          requests wait for the agent to approve them. Filling a credential the agent names and
+          creating a password work the same either way.
 
   UpdateBrowserStatus:
     enum:

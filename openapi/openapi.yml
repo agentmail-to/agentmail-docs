@@ -18841,6 +18841,62 @@ components:
       required:
         - name
         - message
+    AuditLogUseAction:
+      title: AuditLogUseAction
+      type: string
+      enum:
+        - retrieve
+        - sign
+        - assert
+        - proxy
+      description: >-
+        How the credential was used: `retrieve` read its value, `sign` signed
+        with it, `assert`
+
+        signed in to a site with a passkey, and `proxy` sent a request to the
+        credential's API with
+
+        its stored key added.
+    AuditLogUse:
+      title: AuditLogUse
+      type: object
+      description: >-
+        How a stored credential was used. Present on every `credential.used`
+        event and on no other.
+      properties:
+        action:
+          $ref: '#/components/schemas/AuditLogUseAction'
+        origin:
+          type: string
+          nullable: true
+          description: >-
+            Origin of the page the credential was used for, such as
+            `https://example.com`. Recorded
+
+            for a `retrieve` or an `assert` whenever the request sent one. The
+            vault checks it
+
+            against the passkey's RP ID for an `assert`, and against the
+            credential's origins for a
+
+            `retrieve` when the credential has any. For a credential with no
+            origins it is the
+
+            caller's word, not a checked fact. Never present for `sign` or
+            `proxy`.
+        autofill:
+          type: boolean
+          nullable: true
+          description: >-
+            `true` when the browser's extension retrieved the credential on its
+            own to fill a
+
+            sign-in, rather than at the agent's request. Only ever `true`, and
+            only on a `retrieve`.
+
+            It is the extension's own report.
+      required:
+        - action
     AuditLog:
       title: AuditLog
       type: object
@@ -18875,10 +18931,7 @@ components:
             rotation, or turning something on or off is `updated`, and `changes`
             says what changed.
 
-            Using a stored credential has a verb of its own:
-            `credential.retrieved`,
-
-            `credential.signed`, `credential.asserted`, or `credential.proxied`.
+            Using a stored credential is `credential.used`, and `use` says how.
             New actions are
 
             added over time, so handle one you don't recognize. See
@@ -18919,6 +18972,12 @@ components:
         error:
           $ref: '#/components/schemas/AuditLogError'
           nullable: true
+        use:
+          $ref: '#/components/schemas/AuditLogUse'
+          nullable: true
+          description: >-
+            How the credential was used. Present on every `credential.used`
+            event and on no other.
       required:
         - event_id
         - occurred_at
@@ -19059,6 +19118,13 @@ components:
         proxy:
           type: boolean
           nullable: true
+        autofill:
+          type: boolean
+          description: >-
+            Whether the browser's extension fills sign-ins on its own. A browser
+            created before this
+
+            setting existed reads as `true`.
         created_at:
           type: string
           format: date-time
@@ -19073,6 +19139,7 @@ components:
         - browser_id
         - organization_id
         - status
+        - autofill
         - created_at
         - expires_at
     Browser:
@@ -19122,6 +19189,23 @@ components:
         proxy:
           type: boolean
           nullable: true
+        autofill:
+          type: boolean
+          nullable: true
+          description: >-
+            Whether the browser's extension fills sign-ins on its own: a site's
+            password and
+
+            username when the browser's scope holds exactly one account for the
+            site, and its TOTP
+
+            code after that. Defaults to `true`. With `false`, nothing fills on
+            its own and passkey
+
+            requests wait for the agent to approve them. Filling a credential
+            the agent names and
+
+            creating a password work the same either way.
     UpdateBrowserStatus:
       title: UpdateBrowserStatus
       type: string
