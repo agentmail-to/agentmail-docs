@@ -18856,7 +18856,7 @@ components:
         signed in to a site with a passkey, and `proxy` sent a request to the
         credential's API with
 
-        its stored key added.
+        its stored key added. More values may be added.
     AuditLogUse:
       title: AuditLogUse
       type: object
@@ -19121,7 +19121,10 @@ components:
         autofill:
           type: boolean
           description: >-
-            Whether the browser's extension fills sign-ins on its own. A browser
+            Whether the browser's extension may fill sign-ins on its own.
+            Automatic fills arrive in a
+
+            later release; until then this is stored and has no effect. A browser
             created before this
 
             setting existed reads as `true`.
@@ -19193,19 +19196,14 @@ components:
           type: boolean
           nullable: true
           description: >-
-            Whether the browser's extension fills sign-ins on its own: a site's
-            password and
+            Whether the browser's extension may fill sign-ins on its own. Defaults
+            to `true`.
 
-            username when the browser's scope holds exactly one account for the
-            site, and its TOTP
+            Automatic fills arrive in a later release; until then this is stored
+            and has no effect.
 
-            code after that. Defaults to `true`. With `false`, nothing fills on
-            its own and passkey
-
-            requests wait for the agent to approve them. Filling a credential
-            the agent names and
-
-            creating a password work the same either way.
+            Filling a credential the agent names and creating a password work the
+            same either way.
     UpdateBrowserStatus:
       title: UpdateBrowserStatus
       type: string
