@@ -92,6 +92,36 @@ types:
       name: global.ErrorName
       message: global.ErrorMessage
 
+  AuditLogUseAction:
+    enum:
+      - retrieve
+      - sign
+      - assert
+      - proxy
+    docs: |
+      How the credential was used: `retrieve` read its value, `sign` signed with it, `assert`
+      signed in to a site with a passkey, and `proxy` sent a request to the credential's API with
+      its stored key added. More values may be added.
+
+  AuditLogUse:
+    docs: How a stored credential was used. Present on every `credential.used` event and on no other.
+    properties:
+      action: AuditLogUseAction
+      origin:
+        type: optional<string>
+        docs: |
+          Origin of the page the credential was used for, such as `https://example.com`. Recorded
+          for a `retrieve` or an `assert` whenever the request sent one. The vault checks it
+          against the passkey's RP ID for an `assert`, and against the credential's origins for a
+          `retrieve` when the credential has any. For a credential with no origins it is the
+          caller's word, not a checked fact. Never present for `sign` or `proxy`.
+      autofill:
+        type: optional<boolean>
+        docs: |
+          `true` when the browser's extension retrieved the credential on its own to fill a
+          sign-in, rather than at the agent's request. Only ever `true`, and only on a `retrieve`.
+          It is the extension's own report.
+
   AuditLog:
     docs: |
       A change made in the organization: a resource was created, updated, or deleted, or a
@@ -110,8 +140,7 @@ types:
           What happened, as `<resource>.<verb>`, such as `inbox.created`, `api_key.updated`, or
           `domain.deleted`. A resource is `created`, `updated`, or `deleted`; a suspension, a
           rotation, or turning something on or off is `updated`, and `changes` says what changed.
-          Using a stored credential has a verb of its own: `credential.retrieved`,
-          `credential.signed`, `credential.asserted`, or `credential.proxied`. New actions are
+          Using a stored credential is `credential.used`, and `use` says how. New actions are
           added over time, so handle one you don't recognize. See
           [Audit Log](/audit-log#actions) for the current list.
       actor: AuditLogActor
@@ -135,6 +164,9 @@ types:
           `agentmail-support`).
       error:
         type: optional<AuditLogError>
+      use:
+        type: optional<AuditLogUse>
+        docs: How the credential was used. Present on every `credential.used` event and on no other.
 
   ListAuditLogsResponse:
     properties:

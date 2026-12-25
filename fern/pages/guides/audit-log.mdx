@@ -74,6 +74,7 @@ A suspension, a rotation, or turning a webhook on or off is an update: the event
 | `request.ip` | The caller's IP address. Absent for requests made through the AgentMail console or the hosted MCP server. |
 | `request.route` | Method and route, with path parameters as placeholders and without the `/v0` prefix. |
 | `error` | Present only when the change took effect and the request then failed: the `name` and `message` the caller received. |
+| `use` | How a stored credential was used. Present on every `credential.used` event and on no other. See [Credential uses](#credential-uses). |
 
 An event never contains key material, webhook signing secrets, custom header values, or message content.
 
@@ -94,7 +95,7 @@ New actor types and system IDs may be added. Treat a value you don't recognize a
 
 ### Actions
 
-A resource is `created`, `updated`, or `deleted`. Using a stored credential is not a change, and keeps a verb of its own.
+A resource is `created`, `updated`, or `deleted`. Using a stored credential is not a change: it is `credential.used`, and the event's `use` says how.
 
 | Resource | Actions |
 | --- | --- |
@@ -110,7 +111,7 @@ A resource is `created`, `updated`, or `deleted`. Using a stored credential is n
 | Smart labels | `smart_label.updated`, `smart_label.deleted` |
 | Auto-forwarding | `forwarding.updated`, `forwarding.deleted` |
 | Policy | `policy.updated`, `policy.deleted` |
-| Credential | `credential.created`, `credential.updated`, `credential.deleted`, `credential.retrieved`, `credential.signed`, `credential.asserted`, `credential.proxied` |
+| Credential | `credential.created`, `credential.updated`, `credential.deleted`, `credential.used` |
 | App account | `account.updated` |
 | App | `app.created` |
 | Agent Armor | `agent_armor.updated` |
@@ -118,6 +119,29 @@ A resource is `created`, `updated`, or `deleted`. Using a stored credential is n
 | Subscription | `subscription.created`, `subscription.updated` |
 
 New actions are added as AgentMail adds resources. Treat an action you don't recognize as valid, and filter on the ones you care about.
+
+### Credential uses
+
+Each use of a stored credential is one `credential.used` event. Its `targets` name the credential, and its `use` says how it was used:
+
+```json
+{
+  "action": "credential.used",
+  "targets": [{ "type": "credential", "id": "cred_..." }],
+  "use": { "action": "retrieve", "origin": "https://example.com", "autofill": true },
+  "...": "..."
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `use.action` | `retrieve` (the value was read), `sign` (signed with a signing key), `assert` (signed in to a site with a passkey), or `proxy` (a request was sent to the credential's API with its stored key added). |
+| `use.origin` | The origin of the page the credential was used for, on a `retrieve` or an `assert` whose request sent one. Never present for `sign` or `proxy`. |
+| `use.autofill` | `true` when a browser's extension retrieved the credential on its own to fill a sign-in, rather than at the agent's request. Only on a `retrieve`, and never `false`. |
+
+The vault checks `origin` against the passkey's RP ID for an `assert`, and against the credential's origins for a `retrieve` when the credential has any. For a credential with no origins, `origin` is what the caller said, not a checked fact. `autofill` is the extension's own report.
+
+Events stored before `credential.used` existed keep their old actions, `credential.retrieved`, `credential.signed`, `credential.asserted`, and `credential.proxied`, and have no `use`. Until they expire, 90 days after they were stored, a filter on `credential.used` misses them.
 
 ## Read the log
 
