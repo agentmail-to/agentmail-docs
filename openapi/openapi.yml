@@ -2275,7 +2275,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Credential'
+                $ref: '#/components/schemas/CreateCredentialResponse'
         '400':
           description: ''
           content:
@@ -2314,6 +2314,56 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateCredentialRequest'
+  /v0/credentials/{credential_id}/reconnect:
+    post:
+      operationId: credentials_reconnect
+      tags:
+        - Credentials
+      parameters:
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconnectCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Reconnect OAuth Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/credentials/search:
     get:
       operationId: credentials_search
@@ -6273,7 +6323,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Credential'
+                $ref: '#/components/schemas/CreateCredentialResponse'
         '400':
           description: ''
           content:
@@ -6312,6 +6362,61 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateCredentialRequest'
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/reconnect:
+    post:
+      operationId: inboxes_credentials_reconnect
+      tags:
+        - InboxesCredentials
+      parameters:
+        - name: inbox_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/inboxesInboxId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconnectCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Reconnect Inbox OAuth Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/register:
     post:
       operationId: inboxes_credentials_register
@@ -12118,7 +12223,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Credential'
+                $ref: '#/components/schemas/CreateCredentialResponse'
         '400':
           description: ''
           content:
@@ -12157,6 +12262,61 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateCredentialRequest'
+  /v0/pods/{pod_id}/credentials/{credential_id}/reconnect:
+    post:
+      operationId: pods_credentials_reconnect
+      tags:
+        - PodsCredentials
+      parameters:
+        - name: pod_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/podsPodId'
+        - name: credential_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CredentialId'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconnectCredentialResponse'
+        '400':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '403':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Reconnect Pod OAuth Credential
+      servers:
+        - url: https://api.agentmail.to
+        - url: https://x402.api.agentmail.to
+        - url: https://mpp.api.agentmail.to
+        - url: https://api.agentmail.eu
+      security:
+        - BearerAuth: []
   /v0/pods/{pod_id}/credentials/register:
     post:
       operationId: pods_credentials_register
@@ -20072,6 +20232,24 @@ components:
         - signing_key
         - passkey
         - api_key
+        - oauth
+    OAuthStatus:
+      title: OAuthStatus
+      type: string
+      enum:
+        - pending
+        - active
+        - needs_reauth
+    OAuthReauthorizationReason:
+      title: OAuthReauthorizationReason
+      type: string
+      enum:
+        - expired
+        - denied
+        - account_mismatch
+        - invalid_grant
+        - unsupported
+        - verification_failed
     CredentialName:
       title: CredentialName
       type: string
@@ -20264,6 +20442,27 @@ components:
           type: string
           format: date-time
           nullable: true
+        resource:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/OAuthStatus'
+          nullable: true
+        account_id:
+          type: string
+          nullable: true
+        granted_scopes:
+          type: array
+          items:
+            type: string
+          nullable: true
+        token_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          $ref: '#/components/schemas/OAuthReauthorizationReason'
+          nullable: true
       required:
         - version
       allOf:
@@ -20433,6 +20632,25 @@ components:
         - origins
         - value
         - auth
+    CreateOAuthCredential:
+      title: CreateOAuthCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        key:
+          $ref: '#/components/schemas/CredentialKey'
+          nullable: true
+        resource:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+          nullable: true
+      required:
+        - resource
     CreateCredentialRequest:
       title: CreateCredentialRequest
       oneOf:
@@ -20491,6 +20709,106 @@ components:
             - $ref: '#/components/schemas/CreateApiKeyCredential'
           required:
             - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - oauth
+            - $ref: '#/components/schemas/CreateOAuthCredential'
+          required:
+            - type
+    ReconnectCredentialResponse:
+      title: ReconnectCredentialResponse
+      type: object
+      properties:
+        credential_id:
+          $ref: '#/components/schemas/CredentialId'
+        authorization_url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+        - credential_id
+        - authorization_url
+        - expires_at
+    CreateCredentialResponse:
+      title: CreateCredentialResponse
+      type: object
+      properties:
+        credential_id:
+          $ref: '#/components/schemas/CredentialId'
+        organization_id:
+          $ref: '#/components/schemas/OrganizationId'
+          nullable: true
+        pod_id:
+          type: string
+          nullable: true
+        inbox_id:
+          type: string
+          nullable: true
+        key:
+          $ref: '#/components/schemas/CredentialKey'
+          nullable: true
+        type:
+          $ref: '#/components/schemas/CredentialType'
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+        user:
+          $ref: '#/components/schemas/CredentialUser'
+          nullable: true
+        rp:
+          $ref: '#/components/schemas/CredentialRp'
+          nullable: true
+        totp:
+          $ref: '#/components/schemas/TotpSettings'
+          nullable: true
+        auth:
+          $ref: '#/components/schemas/ApiKeyAuth'
+          nullable: true
+        public_key:
+          $ref: '#/components/schemas/CredentialPublicKey'
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+        version:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        resource:
+          type: string
+          nullable: true
+        status:
+          type: string
+          const: pending
+          nullable: true
+        authorization_url:
+          type: string
+          nullable: true
+      required:
+        - credential_id
+        - type
+        - origins
     UpdateCredentialUser:
       title: UpdateCredentialUser
       type: object

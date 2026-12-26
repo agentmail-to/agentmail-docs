@@ -57,6 +57,11 @@ components:
 # 'inboxes messages') by restoring the group structure the OpenAPI export drops.
 # Generated from operationId prefixes; method names are the remaining segments.
 paths:
+  /v0/addresses/availability:
+    get:
+      x-fern-sdk-group-name:
+      - addresses
+      x-fern-sdk-method-name: checkAvailability
   /v0/pods/{pod_id}/addresses/availability:
     get:
       x-fern-sdk-group-name:
@@ -1303,6 +1308,11 @@ paths:
       x-fern-sdk-group-name:
       - credentials
       x-fern-sdk-method-name: register
+  /v0/credentials/{credential_id}/reconnect:
+    post:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: reconnect
   /v0/credentials/{credential_id}/rotate:
     post:
       x-fern-sdk-group-name:
@@ -1367,6 +1377,12 @@ paths:
       - inboxes
       - credentials
       x-fern-sdk-method-name: delete
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/reconnect:
+    post:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: reconnect
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/rotate:
     post:
       x-fern-sdk-group-name:
@@ -1430,6 +1446,12 @@ paths:
       - pods
       - credentials
       x-fern-sdk-method-name: delete
+  /v0/pods/{pod_id}/credentials/{credential_id}/reconnect:
+    post:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: reconnect
   /v0/pods/{pod_id}/credentials/{credential_id}/rotate:
     post:
       x-fern-sdk-group-name:
