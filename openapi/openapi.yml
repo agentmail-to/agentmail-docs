@@ -2592,11 +2592,12 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RotateCredentialRequest'
+              nullable: true
   /v0/credentials/{credential_id}/retrieve:
     post:
       operationId: credentials_retrieve
@@ -6682,11 +6683,12 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RotateCredentialRequest'
+              nullable: true
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/retrieve:
     post:
       operationId: inboxes_credentials_retrieve
@@ -12527,11 +12529,12 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RotateCredentialRequest'
+              nullable: true
   /v0/pods/{pod_id}/credentials/{credential_id}/retrieve:
     post:
       operationId: pods_credentials_retrieve
@@ -20072,6 +20075,14 @@ components:
         - signing_key
         - passkey
         - api_key
+        - oauth
+    OAuthStatus:
+      title: OAuthStatus
+      type: string
+      enum:
+        - pending
+        - active
+        - needs_reauth
     CredentialName:
       title: CredentialName
       type: string
@@ -20251,23 +20262,222 @@ components:
         - origins
         - created_at
         - updated_at
-    Credential:
-      title: Credential
+    BaseCredential:
+      title: BaseCredential
       type: object
       properties:
-        public_key:
-          $ref: '#/components/schemas/CredentialPublicKey'
+        credential_id:
+          $ref: '#/components/schemas/CredentialId'
+        organization_id:
+          $ref: '#/components/schemas/OrganizationId'
+        pod_id:
+          type: string
+          nullable: true
+        inbox_id:
+          type: string
+          nullable: true
+        key:
+          $ref: '#/components/schemas/CredentialKey'
+          nullable: true
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        origins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialOrigin'
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
         version:
           type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
         last_used_at:
           type: string
           format: date-time
           nullable: true
       required:
+        - credential_id
+        - organization_id
+        - origins
         - version
+        - created_at
+        - updated_at
+    PasswordCredential:
+      title: PasswordCredential
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/PasswordUser'
+      required:
+        - user
       allOf:
-        - $ref: '#/components/schemas/CredentialItem'
+        - $ref: '#/components/schemas/BaseCredential'
+    TotpCredential:
+      title: TotpCredential
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/TotpUser'
+          nullable: true
+        totp:
+          $ref: '#/components/schemas/TotpSettings'
+      required:
+        - totp
+      allOf:
+        - $ref: '#/components/schemas/BaseCredential'
+    SecretCredential:
+      title: SecretCredential
+      type: object
+      properties: {}
+      allOf:
+        - $ref: '#/components/schemas/BaseCredential'
+    SigningKeyCredential:
+      title: SigningKeyCredential
+      type: object
+      properties:
+        public_key:
+          $ref: '#/components/schemas/CredentialPublicKey'
+      required:
+        - public_key
+      allOf:
+        - $ref: '#/components/schemas/BaseCredential'
+    PasskeyCredential:
+      title: PasskeyCredential
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/CredentialUser'
+        rp:
+          $ref: '#/components/schemas/CredentialRp'
+        public_key:
+          $ref: '#/components/schemas/CredentialPublicKey'
+      required:
+        - user
+        - rp
+        - public_key
+      allOf:
+        - $ref: '#/components/schemas/BaseCredential'
+    ApiKeyCredential:
+      title: ApiKeyCredential
+      type: object
+      properties:
+        auth:
+          $ref: '#/components/schemas/ApiKeyAuth'
+      required:
+        - auth
+      allOf:
+        - $ref: '#/components/schemas/BaseCredential'
+    OAuthCredential:
+      title: OAuthCredential
+      type: object
+      properties:
+        resource:
+          type: string
+        status:
+          $ref: '#/components/schemas/OAuthStatus'
+          nullable: true
+        granted_scopes:
+          type: array
+          items:
+            type: string
+          nullable: true
+        authorization_url:
+          type: string
+          nullable: true
+        authorization_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - resource
+      allOf:
+        - $ref: '#/components/schemas/BaseCredential'
+    Credential:
+      title: Credential
+      oneOf:
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - password
+            - $ref: '#/components/schemas/PasswordCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - totp
+            - $ref: '#/components/schemas/TotpCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - secret
+            - $ref: '#/components/schemas/SecretCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - signing_key
+            - $ref: '#/components/schemas/SigningKeyCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - passkey
+            - $ref: '#/components/schemas/PasskeyCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - api_key
+            - $ref: '#/components/schemas/ApiKeyCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - oauth
+            - $ref: '#/components/schemas/OAuthCredential'
+          required:
+            - type
     ListCredentialsResponse:
       title: ListCredentialsResponse
       type: object
@@ -20433,6 +20643,28 @@ components:
         - origins
         - value
         - auth
+    CreateOAuthCredential:
+      title: CreateOAuthCredential
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/CredentialName'
+          nullable: true
+        key:
+          $ref: '#/components/schemas/CredentialKey'
+          nullable: true
+        resource:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+          nullable: true
+        expires_at:
+          $ref: '#/components/schemas/CredentialExpiresAt'
+          nullable: true
+      required:
+        - resource
     CreateCredentialRequest:
       title: CreateCredentialRequest
       oneOf:
@@ -20489,6 +20721,17 @@ components:
                   enum:
                     - api_key
             - $ref: '#/components/schemas/CreateApiKeyCredential'
+          required:
+            - type
+        - type: object
+          allOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - oauth
+            - $ref: '#/components/schemas/CreateOAuthCredential'
           required:
             - type
     UpdateCredentialUser:
@@ -20549,20 +20792,13 @@ components:
         expires_at:
           $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
-    RotatePasswordCredential:
-      title: RotatePasswordCredential
+    RotateCredentialRequest:
+      title: RotateCredentialRequest
       type: object
       properties:
         password:
           type: string
           nullable: true
-        expires_at:
-          $ref: '#/components/schemas/CredentialExpiresAt'
-          nullable: true
-    RotateTotpCredential:
-      title: RotateTotpCredential
-      type: object
-      properties:
         seed:
           type: string
           nullable: true
@@ -20572,96 +20808,15 @@ components:
         totp:
           $ref: '#/components/schemas/TotpSettings'
           nullable: true
-    RotateSecretCredential:
-      title: RotateSecretCredential
-      type: object
-      properties:
         value:
           type: string
-        expires_at:
-          $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
-      required:
-        - value
-    RotateSigningKeyCredential:
-      title: RotateSigningKeyCredential
-      type: object
-      properties:
         private_key:
           type: string
           nullable: true
         expires_at:
           $ref: '#/components/schemas/CredentialExpiresAt'
           nullable: true
-    RotateApiKeyCredential:
-      title: RotateApiKeyCredential
-      type: object
-      properties:
-        value:
-          type: string
-        expires_at:
-          $ref: '#/components/schemas/CredentialExpiresAt'
-          nullable: true
-      required:
-        - value
-    RotateCredentialRequest:
-      title: RotateCredentialRequest
-      oneOf:
-        - type: object
-          allOf:
-            - type: object
-              properties:
-                type:
-                  type: string
-                  enum:
-                    - password
-            - $ref: '#/components/schemas/RotatePasswordCredential'
-          required:
-            - type
-        - type: object
-          allOf:
-            - type: object
-              properties:
-                type:
-                  type: string
-                  enum:
-                    - totp
-            - $ref: '#/components/schemas/RotateTotpCredential'
-          required:
-            - type
-        - type: object
-          allOf:
-            - type: object
-              properties:
-                type:
-                  type: string
-                  enum:
-                    - secret
-            - $ref: '#/components/schemas/RotateSecretCredential'
-          required:
-            - type
-        - type: object
-          allOf:
-            - type: object
-              properties:
-                type:
-                  type: string
-                  enum:
-                    - signing_key
-            - $ref: '#/components/schemas/RotateSigningKeyCredential'
-          required:
-            - type
-        - type: object
-          allOf:
-            - type: object
-              properties:
-                type:
-                  type: string
-                  enum:
-                    - api_key
-            - $ref: '#/components/schemas/RotateApiKeyCredential'
-          required:
-            - type
     RetrieveCredentialRequest:
       title: RetrieveCredentialRequest
       type: object
