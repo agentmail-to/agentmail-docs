@@ -434,6 +434,13 @@ types:
       text: optional<MessageText>
       html: optional<MessageHtml>
       attachments: optional<SendMessageAttachments>
+      in_reply_to:
+        type: optional<MessageInReplyTo>
+        docs: |
+          Message-ID (`message_id`) of the message being answered. Pass it exactly as `message_id`
+          is returned, angle brackets included, such as `<message-id@example.com>`. The send joins
+          that message's thread when the message is in the sending inbox, and starts a new thread
+          otherwise. Recipients and subject are not taken from it; use `Reply To Message` for that.
       headers: optional<SendMessageHeaders>
       track_opens: optional<TrackOpens>
 
@@ -469,6 +476,20 @@ types:
     properties:
       labels: optional<MessageLabels>
       reply_to: optional<SendMessageReplyTo>
+      text: optional<MessageText>
+      html: optional<MessageHtml>
+      attachments: optional<SendMessageAttachments>
+      headers: optional<SendMessageHeaders>
+      track_opens: optional<TrackOpens>
+
+  ForwardMessageRequest:
+    properties:
+      labels: optional<MessageLabels>
+      reply_to: optional<SendMessageReplyTo>
+      to: optional<SendMessageTo>
+      cc: optional<SendMessageCc>
+      bcc: optional<SendMessageBcc>
+      subject: optional<MessageSubject>
       text: optional<MessageText>
       html: optional<MessageHtml>
       attachments: optional<SendMessageAttachments>
