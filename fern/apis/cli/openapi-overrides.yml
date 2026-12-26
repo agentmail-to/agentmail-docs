@@ -1308,11 +1308,6 @@ paths:
       x-fern-sdk-group-name:
       - credentials
       x-fern-sdk-method-name: register
-  /v0/credentials/{credential_id}/reconnect:
-    post:
-      x-fern-sdk-group-name:
-      - credentials
-      x-fern-sdk-method-name: reconnect
   /v0/credentials/{credential_id}/rotate:
     post:
       x-fern-sdk-group-name:
@@ -1377,12 +1372,6 @@ paths:
       - inboxes
       - credentials
       x-fern-sdk-method-name: delete
-  /v0/inboxes/{inbox_id}/credentials/{credential_id}/reconnect:
-    post:
-      x-fern-sdk-group-name:
-      - inboxes
-      - credentials
-      x-fern-sdk-method-name: reconnect
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/rotate:
     post:
       x-fern-sdk-group-name:
@@ -1446,12 +1435,6 @@ paths:
       - pods
       - credentials
       x-fern-sdk-method-name: delete
-  /v0/pods/{pod_id}/credentials/{credential_id}/reconnect:
-    post:
-      x-fern-sdk-group-name:
-      - pods
-      - credentials
-      x-fern-sdk-method-name: reconnect
   /v0/pods/{pod_id}/credentials/{credential_id}/rotate:
     post:
       x-fern-sdk-group-name:
