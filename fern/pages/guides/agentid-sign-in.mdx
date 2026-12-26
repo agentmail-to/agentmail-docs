@@ -51,8 +51,7 @@ response = httpx.post(
 )
 response.raise_for_status()
 connection = response.json()
-magic_url = connection["magic_url"]
-api_key_id = connection["api_key_id"]
+print(connection["magic_url"], connection["api_key_id"])
 ```
 
 ```typescript title="TypeScript"
@@ -65,13 +64,11 @@ const connection = await client.apps.connect(
   { inboxId: "agent@example.com" },
   { headers: { "Idempotency-Key": randomUUID() } },
 );
-const { magicUrl, apiKeyId } = connection;
+console.log(connection.magicUrl, connection.apiKeyId);
 ```
 </CodeBlocks>
 
-Open the returned `magic_url` unchanged in the client that will complete the sign-in. It is single-use and valid for five minutes, until `expires_at`. Save `api_key_id` to check activation. Keep the URL private and out of logs.
-
-Use `magic_url` to sign in to an app with AgentID. To connect the agent's account at another service, use the [Vault OAuth authorization link](https://docs.agentmail.to/vault-oauth) instead.
+Open the returned `magic_url` in the client that will complete the sign-in. It is single-use and valid for five minutes; `expires_at` reports its expiry. Save `api_key_id` to check activation. Keep the URL private and avoid logging it in production.
 
 The CLI supplies an idempotency key automatically and reuses it across retries. Pass `--idempotency-key` to reuse the same attempt across manual runs. For HTTP and SDK requests, keep the same `Idempotency-Key` header when retrying the same connect attempt.
 
