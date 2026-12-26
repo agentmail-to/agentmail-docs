@@ -1,5 +1,6 @@
 ---
 title: Connecting an OAuth Account
+subtitle: Give an agent access to its own API or MCP account through Vault.
 slug: vault-oauth
 description: Connect an agent's own account to an inbox and call an API or remote MCP server through Vault.
 ---
@@ -18,7 +19,7 @@ AgentID can discover the issuer and endpoints for supported resources. Discovery
 
 ## Create an inbox credential
 
-Set `AGENTMAIL_BASE_URL` to your trusted AgentMail test API origin and `AGENTMAIL_API_KEY` to a test key with `credential_create` on the agent's inbox. Request the smallest set of scopes the agent needs. Scopes are case-sensitive. Supply 1–128 scopes of up to 512 characters each, or omit `scopes` if the resource has approved defaults.
+Set `AGENTMAIL_BASE_URL` to your trusted AgentMail test API origin and `AGENTMAIL_API_KEY` to a test key with `credential_create` on the agent's inbox. Request the smallest set of scopes the agent needs. Scopes are case-sensitive. Supply 1 to 128 scopes of up to 512 characters each, or omit `scopes` if the resource has approved defaults.
 
 <CodeBlocks>
 ```python title="Python"
@@ -63,7 +64,7 @@ const { credentialId, authorizationUrl } = created;
 
 Save the credential ID. Open the single-use `authorization_url` unchanged, including its fragment, in the agent's browser. Sign in with the agent's assigned account and approve the requested access. The link expires after ten minutes at `expires_at`. Keep it out of logs and chat. Only create and reconnect return it. The [app sign-in link](https://docs.agentmail.to/agentid-sign-in) (`magic_url`) serves a different purpose.
 
-If create returns HTTP 409 with a `credential_id`, check that ID before creating another credential. The write may have succeeded even if the link didn't reach you.
+If create returns HTTP 409, look for `credential_id` in the error response body. The shared SDK conflict type doesn't declare this optional field. If present, check that ID before creating another credential. The write may have succeeded even if the link didn't reach you.
 
 ## Check the connection
 
