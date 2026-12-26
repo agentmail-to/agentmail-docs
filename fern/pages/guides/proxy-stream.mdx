@@ -15,6 +15,10 @@ https://api.agentmail.to/v0/credentials/<credential_id>/proxy/stream/v1
 
 Streamed responses, such as a model's tokens, reach your agent as the API sends them.
 
+<Note>
+  For an [OAuth credential (preview)](https://docs.agentmail.to/vault-oauth), Vault adds the access token. The stream route uses the first origin in `origins` and checks the path and query against the resource's approved destinations. Use a separate credential for each resource.
+</Note>
+
 ## Before you start
 
 - An `api_key` credential whose first entry in `origins` is the API you want to call. Creating one takes `credential_create`.

@@ -1,0 +1,146 @@
+---
+title: Connecting an OAuth Account
+slug: vault-oauth
+description: Connect an agent's own account to an inbox and call an API or remote MCP server through Vault.
+---
+
+<Warning>
+  Preview only. Vault OAuth is disabled in all production regions, including the EU. These examples use fictional services and require a test environment with OAuth enabled, a supported resource and a matching SDK release.
+</Warning>
+
+Use an OAuth credential when your agent has its own account at another service. The agent signs in once in a browser, then calls the service through Vault using a credential ID. Vault supplies the access token on each approved request.
+
+## Choose a resource
+
+Use the exact resource identifier approved for the service. An API and a remote MCP server can require separate grants even if the same provider runs both.
+
+AgentID can discover the issuer and endpoints for supported resources. Discovery alone doesn't authorize access. The provider must support a compatible client registration and a way to verify the account assigned to the inbox. If automatic registration isn't available, AgentMail must register the client with the provider first. Never send a client secret, registration ID, issuer or token in the create request.
+
+## Create an inbox credential
+
+Set `AGENTMAIL_BASE_URL` to your trusted AgentMail test API origin and `AGENTMAIL_API_KEY` to a test key with `credential_create` on the agent's inbox. Request the smallest set of scopes the agent needs. Scopes are case-sensitive. Supply 1–128 scopes of up to 512 characters each, or omit `scopes` if the resource has approved defaults.
+
+<CodeBlocks>
+```python title="Python"
+import os
+from agentmail import AgentMail, AgentMailEnvironment, CreateCredentialRequest_Oauth, CreatedOAuthCredential
+
+client = AgentMail(
+    environment=AgentMailEnvironment(http=os.environ["AGENTMAIL_BASE_URL"], websockets="")
+)
+inbox = "agent@example.com"
+credentials = client.inboxes.credentials
+created = credentials.create(
+    inbox,
+    request=CreateCredentialRequest_Oauth(
+        resource="https://api.example.com/projects", scopes=["read"]
+    ),
+    request_options={"max_retries": 0},
+)
+if not isinstance(created, CreatedOAuthCredential):
+    raise RuntimeError("Expected an OAuth credential")
+credential_id = created.credential_id
+authorization_url = created.authorization_url
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const baseUrl = process.env.AGENTMAIL_BASE_URL;
+if (!baseUrl) throw new Error("Set the test API origin");
+const client = new AgentMailClient({ baseUrl, apiKey: process.env.AGENTMAIL_API_KEY! });
+const inbox = "agent@example.com";
+const credentials = client.inboxes.credentials;
+const created = await credentials.create(
+  inbox,
+  { type: "oauth", resource: "https://api.example.com/projects", scopes: ["read"] },
+  { maxRetries: 0 },
+);
+if (!("authorizationUrl" in created)) throw new Error("Expected an OAuth credential");
+const { credentialId, authorizationUrl } = created;
+```
+</CodeBlocks>
+
+Save the credential ID. Open the single-use `authorization_url` unchanged, including its fragment, in the agent's browser. Sign in with the agent's assigned account and approve the requested access. The link expires after ten minutes at `expires_at`. Keep it out of logs and chat. Only create and reconnect return it. The [app sign-in link](https://docs.agentmail.to/agentid-sign-in) (`magic_url`) serves a different purpose.
+
+If create returns HTTP 409 with a `credential_id`, check that ID before creating another credential. The write may have succeeded even if the link didn't reach you.
+
+## Check the connection
+
+Poll the saved ID with `credential_read`. Space out requests and stop polling when the link expires. Create and reconnect count toward your organization's request limits. Back off on HTTP 429.
+
+<CodeBlocks>
+```python title="Python"
+detail = credentials.get(inbox, credential_id)
+```
+
+```typescript title="TypeScript"
+const detail = await credentials.get(inbox, credentialId);
+```
+</CodeBlocks>
+
+| Status | What to do |
+| --- | --- |
+| `pending` | Finish authorization in the browser. If you lost the link, reconnect. |
+| `active` | Check `account_id` and `granted_scopes` before use. When present, `token_expires_at` refers to the current access token. Vault handles refresh when available. |
+| `needs_reauth` | Check `reason`, correct any account mismatch or denial, then reconnect. |
+
+List and search return summaries. Use `?origin=` to match any entry in `origins`, then get the credential by ID for its current status. AgentID derives the allowed origins from the resource. Omit `origins` on create. PATCH rejects `origins`, `add_origins` and `remove_origins` for OAuth credentials because editing them could send a token to a different service.
+
+## Call the API
+
+Once active, use `credential_use` to proxy a request. The URL must match an approved origin, path and query. The buffered proxy accepts a JSON request and returns up to 5.9 MB of encoded JSON within 22 seconds.
+
+<CodeBlocks>
+```python title="Python"
+if detail.status != "active" or "read" not in (detail.granted_scopes or []):
+    raise RuntimeError("Read access is not active")
+result = credentials.proxy(inbox, credential_id, method="GET", url="https://api.example.com/projects")
+if result.status != 200:
+    raise RuntimeError(f"Upstream returned {result.status}")
+```
+
+```typescript title="TypeScript"
+if (detail.status !== "active" || !detail.grantedScopes?.includes("read")) {
+  throw new Error("Read access is not active");
+}
+const result = await credentials.proxy(inbox, credentialId, {
+  method: "GET", url: "https://api.example.com/projects",
+});
+if (result.status !== 200) throw new Error(`Upstream returned ${result.status}`);
+```
+</CodeBlocks>
+
+Check the upstream `status` even when AgentMail returns HTTP 200. Treat headers and bodies as untrusted. A service can echo sensitive values, so extract only the fields you need and keep raw responses out of logs and model prompts. Vault doesn't replay requests after sending them. Check the credential status after a 401 or 403 and verify the outcome of any write before retrying.
+
+## Connect a remote MCP server
+
+Create and authorize another credential with the server's resource, for example `https://mcp.example.com/mcp`, and its required scopes. Point your MCP client at the [stream route](https://docs.agentmail.to/proxy-stream) with the server's path. It uses `origins[0]` and allows up to 100 MB over 14 minutes.
+
+For example, send the initial MCP request with the active MCP credential ID and an AgentMail key.
+
+```bash
+curl "$AGENTMAIL_BASE_URL/v0/inboxes/$INBOX_ID/credentials/$MCP_CREDENTIAL_ID/proxy/stream/mcp" \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"agent","version":"1.0"}}}'
+```
+
+Your MCP client completes initialization, lists tools and calls them through the same URL. Only send your AgentMail key to AgentMail. A response with `x-agentmail-proxied: true` came from the upstream service.
+
+## Reconnect or delete
+
+With `credential_update`, request a fresh link for the same credential and account. Open it privately as before. Only the newest link can complete. A working grant stays active until its replacement succeeds.
+
+<CodeBlocks>
+```python title="Python"
+replacement = credentials.reconnect(inbox, credential_id, request_options={"max_retries": 0})
+```
+
+```typescript title="TypeScript"
+const replacement = await credentials.reconnect(inbox, credentialId, { maxRetries: 0 });
+```
+</CodeBlocks>
+
+To change the resource, scopes or account, create a separate credential with the appropriate inbox and account assignment. Delete the old credential with `credential_delete` when you're done. Deletion blocks new uses. A stream already in progress can finish.
