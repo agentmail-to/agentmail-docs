@@ -2833,9 +2833,9 @@ paths:
               $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/credentials/{credential_id}/mcp/tools/list:
     get:
-      operationId: credentials_listMcpTools
+      operationId: credentials_mcp_listTools
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -2885,7 +2885,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Tools
+      summary: List Tools
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -2895,9 +2895,9 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/tools/call:
     post:
-      operationId: credentials_callMcpTool
+      operationId: credentials_mcp_callTool
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -2941,7 +2941,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Call MCP Tool
+      summary: Call Tool
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -2957,9 +2957,9 @@ paths:
               $ref: '#/components/schemas/CallMcpToolRequest'
   /v0/credentials/{credential_id}/mcp/resources/list:
     get:
-      operationId: credentials_listMcpResources
+      operationId: credentials_mcp_listResources
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -3009,7 +3009,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Resources
+      summary: List Resources
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -3019,9 +3019,9 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/resources/templates/list:
     get:
-      operationId: credentials_listMcpResourceTemplates
+      operationId: credentials_mcp_listResourceTemplates
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -3071,7 +3071,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Resource Templates
+      summary: List Resource Templates
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -3081,9 +3081,9 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/resources/read:
     post:
-      operationId: credentials_readMcpResource
+      operationId: credentials_mcp_readResource
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -3127,7 +3127,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Read MCP Resource
+      summary: Read Resource
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -3143,9 +3143,9 @@ paths:
               $ref: '#/components/schemas/ReadMcpResourceRequest'
   /v0/credentials/{credential_id}/mcp/prompts/list:
     get:
-      operationId: credentials_listMcpPrompts
+      operationId: credentials_mcp_listPrompts
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -3195,7 +3195,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Prompts
+      summary: List Prompts
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -3205,9 +3205,9 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/prompts/get:
     post:
-      operationId: credentials_getMcpPrompt
+      operationId: credentials_mcp_getPrompt
       tags:
-        - Credentials
+        - CredentialsMcp
       parameters:
         - name: credential_id
           in: path
@@ -3251,7 +3251,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Get MCP Prompt
+      summary: Get Prompt
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7322,9 +7322,9 @@ paths:
               $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/list:
     get:
-      operationId: inboxes_credentials_listMcpTools
+      operationId: inboxes_credentials_mcp_listTools
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7379,7 +7379,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Inbox MCP Tools
+      summary: List Tools
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7389,9 +7389,9 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/call:
     post:
-      operationId: inboxes_credentials_callMcpTool
+      operationId: inboxes_credentials_mcp_callTool
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7440,7 +7440,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Call Inbox MCP Tool
+      summary: Call Tool
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7456,9 +7456,9 @@ paths:
               $ref: '#/components/schemas/CallMcpToolRequest'
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/list:
     get:
-      operationId: inboxes_credentials_listMcpResources
+      operationId: inboxes_credentials_mcp_listResources
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7513,7 +7513,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Inbox MCP Resources
+      summary: List Resources
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7523,9 +7523,9 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/templates/list:
     get:
-      operationId: inboxes_credentials_listMcpResourceTemplates
+      operationId: inboxes_credentials_mcp_listResourceTemplates
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7580,7 +7580,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Inbox MCP Resource Templates
+      summary: List Resource Templates
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7590,9 +7590,9 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/read:
     post:
-      operationId: inboxes_credentials_readMcpResource
+      operationId: inboxes_credentials_mcp_readResource
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7641,7 +7641,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Read Inbox MCP Resource
+      summary: Read Resource
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7657,9 +7657,9 @@ paths:
               $ref: '#/components/schemas/ReadMcpResourceRequest'
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/prompts/list:
     get:
-      operationId: inboxes_credentials_listMcpPrompts
+      operationId: inboxes_credentials_mcp_listPrompts
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7714,7 +7714,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Inbox MCP Prompts
+      summary: List Prompts
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7724,9 +7724,9 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/prompts/get:
     post:
-      operationId: inboxes_credentials_getMcpPrompt
+      operationId: inboxes_credentials_mcp_getPrompt
       tags:
-        - InboxesCredentials
+        - InboxesCredentialsMcp
       parameters:
         - name: inbox_id
           in: path
@@ -7775,7 +7775,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Get Inbox MCP Prompt
+      summary: Get Prompt
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13637,9 +13637,9 @@ paths:
               $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/list:
     get:
-      operationId: pods_credentials_listMcpTools
+      operationId: pods_credentials_mcp_listTools
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -13694,7 +13694,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Pod MCP Tools
+      summary: List Tools
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13704,9 +13704,9 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/call:
     post:
-      operationId: pods_credentials_callMcpTool
+      operationId: pods_credentials_mcp_callTool
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -13755,7 +13755,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Call Pod MCP Tool
+      summary: Call Tool
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13771,9 +13771,9 @@ paths:
               $ref: '#/components/schemas/CallMcpToolRequest'
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/list:
     get:
-      operationId: pods_credentials_listMcpResources
+      operationId: pods_credentials_mcp_listResources
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -13828,7 +13828,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Pod MCP Resources
+      summary: List Resources
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13838,9 +13838,9 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/templates/list:
     get:
-      operationId: pods_credentials_listMcpResourceTemplates
+      operationId: pods_credentials_mcp_listResourceTemplates
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -13895,7 +13895,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Pod MCP Resource Templates
+      summary: List Resource Templates
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13905,9 +13905,9 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/read:
     post:
-      operationId: pods_credentials_readMcpResource
+      operationId: pods_credentials_mcp_readResource
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -13956,7 +13956,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Read Pod MCP Resource
+      summary: Read Resource
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13972,9 +13972,9 @@ paths:
               $ref: '#/components/schemas/ReadMcpResourceRequest'
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/prompts/list:
     get:
-      operationId: pods_credentials_listMcpPrompts
+      operationId: pods_credentials_mcp_listPrompts
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -14029,7 +14029,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List Pod MCP Prompts
+      summary: List Prompts
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -14039,9 +14039,9 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/prompts/get:
     post:
-      operationId: pods_credentials_getMcpPrompt
+      operationId: pods_credentials_mcp_getPrompt
       tags:
-        - PodsCredentials
+        - PodsCredentialsMcp
       parameters:
         - name: pod_id
           in: path
@@ -14090,7 +14090,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Get Pod MCP Prompt
+      summary: Get Prompt
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to

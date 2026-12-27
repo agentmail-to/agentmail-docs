@@ -584,7 +584,6 @@ navigation:
           typescript: agentmail
         layout:
           - agent
-          # Fern places explicit sections first. Keep the existing order before each MCP group.
           # Agent Drive isn't public yet: its endpoints stay reachable by URL (noindex) but out of the sidebar.
           - inboxes:
               contents:
@@ -601,29 +600,17 @@ navigation:
                 - inboxes/messages
                 - inboxes/drafts
                 - inboxes/webhooks
-                - inboxes/credentials:
-                    contents:
-                      - endpoint: list
-                      - endpoint: search
-                      - endpoint: create
-                      - endpoint: register
-                      - endpoint: assert
-                      - endpoint: get
-                      - endpoint: update
-                      - endpoint: rotate
-                      - endpoint: delete
-                      - endpoint: retrieve
-                      - endpoint: sign
-                      - endpoint: proxy
-                      - section: MCP
-                        contents:
-                          - { endpoint: inboxes/credentials/listMcpTools, title: List Tools, slug: list-tools }
-                          - { endpoint: inboxes/credentials/callMcpTool, title: Call Tool, slug: call-tool }
-                          - { endpoint: inboxes/credentials/listMcpResources, title: List Resources, slug: list-resources }
-                          - { endpoint: inboxes/credentials/listMcpResourceTemplates, title: List Resource Templates, slug: list-resource-templates }
-                          - { endpoint: inboxes/credentials/readMcpResource, title: Read Resource, slug: read-resource }
-                          - { endpoint: inboxes/credentials/listMcpPrompts, title: List Prompts, slug: list-prompts }
-                          - { endpoint: inboxes/credentials/getMcpPrompt, title: Get Prompt, slug: get-prompt }
+                - inboxes/credentials
+                - inboxes/browsers
+                - inboxes/lists
+                - inboxes/forwarding
+                - inboxes/smart-labels
+                - inboxes/metrics
+                - inboxes/events
+                - inboxes/aliases
+                - inboxes/api-keys
+                - inboxes/accounts
+                - inboxes/calendar
           - threads
           - drafts
           # Listing webhooks/events would move it above the webhook endpoints, so they are listed first.
@@ -642,29 +629,7 @@ navigation:
                         hidden: true
           - websockets
           - domains
-          - credentials:
-              contents:
-                - endpoint: list
-                - endpoint: search
-                - endpoint: get
-                - endpoint: create
-                - endpoint: register
-                - endpoint: update
-                - endpoint: rotate
-                - endpoint: delete
-                - endpoint: retrieve
-                - endpoint: sign
-                - endpoint: assert
-                - endpoint: proxy
-                - section: MCP
-                  contents:
-                    - { endpoint: credentials/listMcpTools, title: List Tools, slug: list-tools }
-                    - { endpoint: credentials/callMcpTool, title: Call Tool, slug: call-tool }
-                    - { endpoint: credentials/listMcpResources, title: List Resources, slug: list-resources }
-                    - { endpoint: credentials/listMcpResourceTemplates, title: List Resource Templates, slug: list-resource-templates }
-                    - { endpoint: credentials/readMcpResource, title: Read Resource, slug: read-resource }
-                    - { endpoint: credentials/listMcpPrompts, title: List Prompts, slug: list-prompts }
-                    - { endpoint: credentials/getMcpPrompt, title: Get Prompt, slug: get-prompt }
+          - credentials
           - browsers
           - lists
           - forwarding
@@ -690,29 +655,15 @@ navigation:
                 - pods/drafts
                 - pods/webhooks
                 - pods/domains
-                - pods/credentials:
-                    contents:
-                      - endpoint: list
-                      - endpoint: search
-                      - endpoint: create
-                      - endpoint: register
-                      - endpoint: assert
-                      - endpoint: get
-                      - endpoint: update
-                      - endpoint: rotate
-                      - endpoint: delete
-                      - endpoint: retrieve
-                      - endpoint: sign
-                      - endpoint: proxy
-                      - section: MCP
-                        contents:
-                          - { endpoint: pods/credentials/listMcpTools, title: List Tools, slug: list-tools }
-                          - { endpoint: pods/credentials/callMcpTool, title: Call Tool, slug: call-tool }
-                          - { endpoint: pods/credentials/listMcpResources, title: List Resources, slug: list-resources }
-                          - { endpoint: pods/credentials/listMcpResourceTemplates, title: List Resource Templates, slug: list-resource-templates }
-                          - { endpoint: pods/credentials/readMcpResource, title: Read Resource, slug: read-resource }
-                          - { endpoint: pods/credentials/listMcpPrompts, title: List Prompts, slug: list-prompts }
-                          - { endpoint: pods/credentials/getMcpPrompt, title: Get Prompt, slug: get-prompt }
+                - pods/credentials
+                - pods/browsers
+                - pods/lists
+                - pods/forwarding
+                - pods/smart-labels
+                - pods/metrics
+                - pods/api-keys
+                - pods/accounts
+                - pods/addresses
           - organizations
   - tab: kb
     layout:
