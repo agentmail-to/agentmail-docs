@@ -2833,15 +2833,6 @@ paths:
               $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/credentials/{credential_id}/mcp/tools/list:
     get:
-      description: >-
-        Lists tools and their input schemas. Tools with invalid `x-mcp-header`
-        annotations are omitted. Pass `nextCursor` as `cursor` to fetch the next
-        page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_listMcpTools
       tags:
         - Credentials
@@ -2904,16 +2895,6 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/tools/call:
     post:
-      description: >-
-        Calls a named tool. On servers using MCP 2026-07-28, the tool must
-        appear in the first eight pages of tool listings. Check `isError` even
-        on HTTP 200. A timeout can occur after execution, so verify the outcome
-        before retrying a write.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_callMcpTool
       tags:
         - Credentials
@@ -2976,14 +2957,6 @@ paths:
               $ref: '#/components/schemas/CallMcpToolRequest'
   /v0/credentials/{credential_id}/mcp/resources/list:
     get:
-      description: >-
-        Lists resources available from the server. Pass `nextCursor` as `cursor`
-        to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_listMcpResources
       tags:
         - Credentials
@@ -3046,14 +3019,6 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/resources/templates/list:
     get:
-      description: >-
-        Lists URI templates for resources that accept parameters. Pass
-        `nextCursor` as `cursor` to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_listMcpResourceTemplates
       tags:
         - Credentials
@@ -3116,14 +3081,6 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/resources/read:
     post:
-      description: >-
-        Passes the URI to the MCP server and returns text or base64 content. The
-        URI does not change the server destination.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_readMcpResource
       tags:
         - Credentials
@@ -3186,14 +3143,6 @@ paths:
               $ref: '#/components/schemas/ReadMcpResourceRequest'
   /v0/credentials/{credential_id}/mcp/prompts/list:
     get:
-      description: >-
-        Lists prompts and the arguments they accept. Pass `nextCursor` as
-        `cursor` to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_listMcpPrompts
       tags:
         - Credentials
@@ -3256,14 +3205,6 @@ paths:
         - BearerAuth: []
   /v0/credentials/{credential_id}/mcp/prompts/get:
     post:
-      description: >-
-        Returns the messages for a named prompt. Supply argument values as
-        strings.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: credentials_getMcpPrompt
       tags:
         - Credentials
@@ -7381,15 +7322,6 @@ paths:
               $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/list:
     get:
-      description: >-
-        Lists tools and their input schemas. Tools with invalid `x-mcp-header`
-        annotations are omitted. Pass `nextCursor` as `cursor` to fetch the next
-        page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_listMcpTools
       tags:
         - InboxesCredentials
@@ -7457,16 +7389,6 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/call:
     post:
-      description: >-
-        Calls a named tool. On servers using MCP 2026-07-28, the tool must
-        appear in the first eight pages of tool listings. Check `isError` even
-        on HTTP 200. A timeout can occur after execution, so verify the outcome
-        before retrying a write.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_callMcpTool
       tags:
         - InboxesCredentials
@@ -7534,14 +7456,6 @@ paths:
               $ref: '#/components/schemas/CallMcpToolRequest'
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/list:
     get:
-      description: >-
-        Lists resources available from the server. Pass `nextCursor` as `cursor`
-        to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_listMcpResources
       tags:
         - InboxesCredentials
@@ -7609,14 +7523,6 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/templates/list:
     get:
-      description: >-
-        Lists URI templates for resources that accept parameters. Pass
-        `nextCursor` as `cursor` to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_listMcpResourceTemplates
       tags:
         - InboxesCredentials
@@ -7684,14 +7590,6 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/read:
     post:
-      description: >-
-        Passes the URI to the MCP server and returns text or base64 content. The
-        URI does not change the server destination.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_readMcpResource
       tags:
         - InboxesCredentials
@@ -7759,14 +7657,6 @@ paths:
               $ref: '#/components/schemas/ReadMcpResourceRequest'
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/prompts/list:
     get:
-      description: >-
-        Lists prompts and the arguments they accept. Pass `nextCursor` as
-        `cursor` to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_listMcpPrompts
       tags:
         - InboxesCredentials
@@ -7834,14 +7724,6 @@ paths:
         - BearerAuth: []
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/prompts/get:
     post:
-      description: >-
-        Returns the messages for a named prompt. Supply argument values as
-        strings.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: inboxes_credentials_getMcpPrompt
       tags:
         - InboxesCredentials
@@ -13755,15 +13637,6 @@ paths:
               $ref: '#/components/schemas/ProxyCredentialRequest'
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/list:
     get:
-      description: >-
-        Lists tools and their input schemas. Tools with invalid `x-mcp-header`
-        annotations are omitted. Pass `nextCursor` as `cursor` to fetch the next
-        page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_listMcpTools
       tags:
         - PodsCredentials
@@ -13831,16 +13704,6 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/call:
     post:
-      description: >-
-        Calls a named tool. On servers using MCP 2026-07-28, the tool must
-        appear in the first eight pages of tool listings. Check `isError` even
-        on HTTP 200. A timeout can occur after execution, so verify the outcome
-        before retrying a write.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_callMcpTool
       tags:
         - PodsCredentials
@@ -13908,14 +13771,6 @@ paths:
               $ref: '#/components/schemas/CallMcpToolRequest'
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/list:
     get:
-      description: >-
-        Lists resources available from the server. Pass `nextCursor` as `cursor`
-        to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_listMcpResources
       tags:
         - PodsCredentials
@@ -13983,14 +13838,6 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/templates/list:
     get:
-      description: >-
-        Lists URI templates for resources that accept parameters. Pass
-        `nextCursor` as `cursor` to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_listMcpResourceTemplates
       tags:
         - PodsCredentials
@@ -14058,14 +13905,6 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/read:
     post:
-      description: >-
-        Passes the URI to the MCP server and returns text or base64 content. The
-        URI does not change the server destination.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_readMcpResource
       tags:
         - PodsCredentials
@@ -14133,14 +13972,6 @@ paths:
               $ref: '#/components/schemas/ReadMcpResourceRequest'
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/prompts/list:
     get:
-      description: >-
-        Lists prompts and the arguments they accept. Pass `nextCursor` as
-        `cursor` to fetch the next page.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_listMcpPrompts
       tags:
         - PodsCredentials
@@ -14208,14 +14039,6 @@ paths:
         - BearerAuth: []
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/prompts/get:
     post:
-      description: >-
-        Returns the messages for a named prompt. Supply argument values as
-        strings.
-
-
-        Requires `credential_use` and an active OAuth credential whose resource
-        is a Streamable HTTP MCP endpoint. Use the credential ID or key. If the
-        server does not support this operation, the request can return HTTP 422.
       operationId: pods_credentials_getMcpPrompt
       tags:
         - PodsCredentials
