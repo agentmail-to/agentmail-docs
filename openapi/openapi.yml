@@ -2834,8 +2834,9 @@ paths:
   /v0/credentials/{credential_id}/mcp/tools/list:
     get:
       description: >-
-        Lists tools and their input schemas. Pass `nextCursor` as `cursor` to
-        fetch the next page.
+        Lists tools and their input schemas. Tools with invalid `x-mcp-header`
+        annotations are omitted. Pass `nextCursor` as `cursor` to fetch the next
+        page.
 
 
         Requires `credential_use` and an active OAuth credential whose resource
@@ -7381,8 +7382,9 @@ paths:
   /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/list:
     get:
       description: >-
-        Lists tools and their input schemas. Pass `nextCursor` as `cursor` to
-        fetch the next page.
+        Lists tools and their input schemas. Tools with invalid `x-mcp-header`
+        annotations are omitted. Pass `nextCursor` as `cursor` to fetch the next
+        page.
 
 
         Requires `credential_use` and an active OAuth credential whose resource
@@ -7445,7 +7447,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Tools
+      summary: List Inbox MCP Tools
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7516,7 +7518,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Call MCP Tool
+      summary: Call Inbox MCP Tool
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7597,7 +7599,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Resources
+      summary: List Inbox MCP Resources
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7672,7 +7674,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Resource Templates
+      summary: List Inbox MCP Resource Templates
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7741,7 +7743,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Read MCP Resource
+      summary: Read Inbox MCP Resource
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7822,7 +7824,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Prompts
+      summary: List Inbox MCP Prompts
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -7891,7 +7893,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Get MCP Prompt
+      summary: Get Inbox MCP Prompt
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13754,8 +13756,9 @@ paths:
   /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/list:
     get:
       description: >-
-        Lists tools and their input schemas. Pass `nextCursor` as `cursor` to
-        fetch the next page.
+        Lists tools and their input schemas. Tools with invalid `x-mcp-header`
+        annotations are omitted. Pass `nextCursor` as `cursor` to fetch the next
+        page.
 
 
         Requires `credential_use` and an active OAuth credential whose resource
@@ -13818,7 +13821,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Tools
+      summary: List Pod MCP Tools
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13889,7 +13892,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Call MCP Tool
+      summary: Call Pod MCP Tool
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -13970,7 +13973,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Resources
+      summary: List Pod MCP Resources
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -14045,7 +14048,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Resource Templates
+      summary: List Pod MCP Resource Templates
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -14114,7 +14117,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Read MCP Resource
+      summary: Read Pod MCP Resource
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -14195,7 +14198,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List MCP Prompts
+      summary: List Pod MCP Prompts
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
@@ -14264,7 +14267,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Get MCP Prompt
+      summary: Get Pod MCP Prompt
       servers:
         - url: https://api.agentmail.to
         - url: https://x402.api.agentmail.to
