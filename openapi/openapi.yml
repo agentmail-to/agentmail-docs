@@ -8710,9 +8710,7 @@ paths:
         answers `409`.
 
 
-        Requires the opt-in `agent_armor_release` permission and permission to
-        read the message. An organization
-
+        Requires `agent_armor_release`, `message_read` and access to the message's labels. An organization
         admin can also release from the console.
       operationId: inboxes_messages_releaseAgentArmorMessage
       tags:
@@ -17994,11 +17992,7 @@ components:
           type: boolean
           nullable: true
           description: >-
-            Release mail Agent Armor holds for review. Opt-in: no key has it
-            unless it was granted explicitly, even one
-
-            without a `permissions` object. See
-            [Permissions](/permissions#agent-armor).
+            Release mail Agent Armor holds for review. Full access includes this permission. See [Permissions](/permissions#agent-armor).
         label_spam_read:
           type: boolean
           nullable: true

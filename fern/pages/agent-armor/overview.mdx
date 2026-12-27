@@ -212,7 +212,9 @@ curl -X POST "https://api.agentmail.to/v0/inboxes/{inbox_id}/messages/{message_i
 
 Only a message marked `review` and still held can be released; anything else answers `409`. Repeating a release with the same reason, from the same API key or again from the console, returns the first release; a repeat with another reason or from another releaser answers `409`.
 
-Releasing needs the [`agent_armor_release`](/permissions#agent-armor) permission, which is opt-in, so an agent's own key can't release mail held from it. An organization admin grants it in the console when creating a key: choose custom permissions, then **Release held mail**. The key also needs permission to read the message, including the label permission for a message labeled `spam`, `blocked`, `unauthenticated` or `trash`.
+Full Access includes [`agent_armor_release`](/permissions#agent-armor), including on existing keys. A restricted reviewer needs `agent_armor_release`, `message_read` and permission to read any restricted labels on the message (`spam`, `blocked`, `unauthenticated` or `trash`).
+
+If a separate reviewer should decide when to release notifications, use a restricted key without release or key management permissions for the processing agent. An organization admin can also release a message directly from the console.
 
 `message.security.override` carries the release, and the message's identifiers. Its `event_id` is the release's `override_id`:
 

@@ -1,0 +1,20 @@
+---
+tags: ["messages-api", "enhancement"]
+---
+
+## Summary
+
+Full access now includes `agent_armor_release`, so existing unrestricted API keys can release notifications that Agent Armor holds for review. Restricted keys keep their current permissions.
+
+### What's new?
+
+- The release endpoint checks `agent_armor_release`, `message_read` and read access to the message's labels.
+- Callers that can manage keys can grant release under the same delegation rules as other permissions.
+- Organization admins can still review and release messages in the console.
+
+### Use cases
+
+- Give a review service a restricted key with release and read access.
+- If a separate reviewer must approve held notifications, give the processing agent a restricted key without release or key management permissions. Agents that list mail directly should also skip messages labeled `agent-armor-held`.
+
+<Note>See [Agent Armor permissions](https://docs.agentmail.to/permissions#agent-armor) to configure reviewer access.</Note>
