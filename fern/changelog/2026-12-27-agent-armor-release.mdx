@@ -1,5 +1,5 @@
 ---
-tags: ["messages-api", "enhancement"]
+tags: ["messages-api", "breaking-change"]
 ---
 
 ## Summary
@@ -12,9 +12,45 @@ Full access now includes `agent_armor_release`, so existing unrestricted API key
 - Callers that can manage keys can grant release under the same delegation rules as other permissions.
 - Organization admins can still review and release messages in the console.
 
+### Breaking changes
+
+⚠️ **Existing full-access credentials gain release authority when this API change deploys.** Previously, release required a separate grant. The change applies to bearer keys, signing keys, and MCP OAuth sessions with full access. No key rotation is required to gain this permission.
+
+If a separate reviewer must approve held notifications, switch your processing agent to a restricted credential. For example, replace a full-access key with one that only reads mail. Add any other permissions your agent needs, leaving out release and key management. Switch the agent to the new key and revoke the old one once all its consumers have migrated.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail()
+# before, omitting permissions gave full access
+# client.api_keys.create(name="mail-reader")
+
+# after, grant only read access
+key = client.api_keys.create(
+    name="mail-reader",
+    permissions={"inbox_read": True, "message_read": True},
+)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient();
+// before, omitting permissions gave full access
+// await client.apiKeys.create({ name: "mail-reader" });
+
+// after, grant only read access
+const key = await client.apiKeys.create({
+  name: "mail-reader",
+  permissions: { inboxRead: true, messageRead: true },
+});
+```
+</CodeBlocks>
+
 ### Use cases
 
-- Give a review service a restricted key with release and read access.
-- If a separate reviewer must approve held notifications, give the processing agent a restricted key without release or key management permissions. Agents that list mail directly should also skip messages labeled `agent-armor-held`.
+- Build agents that skip messages labeled `agent-armor-held` when listing mail. Hold mode delays notifications, so direct reads can still show these messages.
+- Give a separate review service a restricted key with release and read access.
 
 <Note>See [Agent Armor permissions](https://docs.agentmail.to/permissions#agent-armor) to configure reviewer access.</Note>

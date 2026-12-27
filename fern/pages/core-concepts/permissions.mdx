@@ -68,7 +68,7 @@ A denied request returns a `403` with `code: "missing_permission"`, and its `fix
 | `agent_armor_release` | Release mail [Agent Armor](/agent-armor#hold-mode) holds for review |
 
 <Warning>
-  Existing Full Access keys can release held mail. To keep review separate, give the processing agent a restricted key without `agent_armor_release` or key management permissions. A reviewer needs `agent_armor_release`, `message_read` and access to the message's labels.
+  Existing full-access keys can release held mail. To keep review separate, give the processing agent a restricted key without `agent_armor_release` or key management permissions. A reviewer needs `agent_armor_release`, `message_read` and access to the message's labels.
 </Warning>
 
 ### Threads
@@ -278,7 +278,7 @@ agentmail api-keys create \
 
 ### No-spam key
 
-This example excludes restricted labels and grants the other permissions listed here, including Agent Armor release. Omit `agent_armor_release` if the agent should leave held notifications for a reviewer.
+This agent can read its inbox and read, send, and reply to messages. It cannot read mail labeled `spam`, `blocked`, `unauthenticated`, or `trash`, manage keys, or release held notifications. If the agent lists messages, have it skip the `agent-armor-held` label too. [Hold mode](/agent-armor#hold-mode) delays notifications and still allows direct reads.
 
 <CodeBlocks>
 ```python title="Python"
@@ -286,53 +286,9 @@ key = client.api_keys.create(
     name="clean-inbox-agent",
     permissions={
         "inbox_read": True,
-        "inbox_create": True,
-        "inbox_update": True,
-        "inbox_delete": True,
         "message_read": True,
         "message_reply": True,
         "message_send": True,
-        "message_update": True,
-        "message_delete": True,
-        "agent_armor_release": True,
-        "label_spam_read": False,
-        "label_blocked_read": False,
-        "label_unauthenticated_read": False,
-        "label_trash_read": False,
-        "draft_read": True,
-        "draft_create": True,
-        "draft_update": True,
-        "draft_delete": True,
-        "draft_send": True,
-        "webhook_read": True,
-        "webhook_create": True,
-        "webhook_update": True,
-        "webhook_delete": True,
-        "domain_read": True,
-        "domain_create": True,
-        "domain_update": True,
-        "domain_delete": True,
-        "list_entry_read": True,
-        "list_entry_create": True,
-        "list_entry_delete": True,
-        "metrics_read": True,
-        "api_key_read": True,
-        "api_key_create": True,
-        "api_key_update": True,
-        "api_key_delete": True,
-        "app_connect": True,
-        "app_share_owner": True,
-        "account_update": True,
-        "pod_read": True,
-        "pod_create": True,
-        "pod_update": True,
-        "pod_delete": True,
-        "calendar_read": True,
-        "calendar_update": True,
-        "calendar_event_read": True,
-        "calendar_event_create": True,
-        "calendar_event_update": True,
-        "calendar_event_delete": True,
     }
 )
 ```
@@ -342,110 +298,21 @@ const key = await client.apiKeys.create({
   name: "clean-inbox-agent",
   permissions: {
     inboxRead: true,
-    inboxCreate: true,
-    inboxUpdate: true,
-    inboxDelete: true,
     messageRead: true,
     messageReply: true,
     messageSend: true,
-    messageUpdate: true,
-    messageDelete: true,
-    agentArmorRelease: true,
-    labelSpamRead: false,
-    labelBlockedRead: false,
-    labelUnauthenticatedRead: false,
-    labelTrashRead: false,
-    draftRead: true,
-    draftCreate: true,
-    draftUpdate: true,
-    draftDelete: true,
-    draftSend: true,
-    webhookRead: true,
-    webhookCreate: true,
-    webhookUpdate: true,
-    webhookDelete: true,
-    domainRead: true,
-    domainCreate: true,
-    domainUpdate: true,
-    domainDelete: true,
-    listEntryRead: true,
-    listEntryCreate: true,
-    listEntryDelete: true,
-    metricsRead: true,
-    apiKeyRead: true,
-    apiKeyCreate: true,
-    apiKeyUpdate: true,
-    apiKeyDelete: true,
-    appConnect: true,
-    appShareOwner: true,
-    accountUpdate: true,
-    podRead: true,
-    podCreate: true,
-    podUpdate: true,
-    podDelete: true,
-    calendarRead: true,
-    calendarUpdate: true,
-    calendarEventRead: true,
-    calendarEventCreate: true,
-    calendarEventUpdate: true,
-    calendarEventDelete: true,
   },
 });
 ```
 
 ```bash title="CLI"
-# create a key with full access but no spam/blocked/trash visibility
 agentmail api-keys create \
   --name "clean-inbox-agent" \
   --permissions '{
     "inbox_read": true,
-    "inbox_create": true,
-    "inbox_update": true,
-    "inbox_delete": true,
     "message_read": true,
     "message_reply": true,
-    "message_send": true,
-    "message_update": true,
-    "message_delete": true,
-    "agent_armor_release": true,
-    "label_spam_read": false,
-    "label_blocked_read": false,
-    "label_unauthenticated_read": false,
-    "label_trash_read": false,
-    "draft_read": true,
-    "draft_create": true,
-    "draft_update": true,
-    "draft_delete": true,
-    "draft_send": true,
-    "webhook_read": true,
-    "webhook_create": true,
-    "webhook_update": true,
-    "webhook_delete": true,
-    "domain_read": true,
-    "domain_create": true,
-    "domain_update": true,
-    "domain_delete": true,
-    "list_entry_read": true,
-    "list_entry_create": true,
-    "list_entry_delete": true,
-    "metrics_read": true,
-    "api_key_read": true,
-    "api_key_create": true,
-    "api_key_update": true,
-    "api_key_delete": true,
-    "app_connect": true,
-    "app_share_owner": true,
-    "account_update": true,
-    "pod_read": true,
-    "pod_create": true,
-    "pod_update": true,
-    "pod_delete": true,
-    "calendar_read": true,
-    "calendar_update": true,
-    "calendar_event_read": true,
-    "calendar_event_create": true,
-    "calendar_event_update": true,
-    "calendar_event_delete": true
+    "message_send": true
   }'
 ```
 </CodeBlocks>
