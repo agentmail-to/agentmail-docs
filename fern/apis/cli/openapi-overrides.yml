@@ -1578,3 +1578,122 @@ paths:
       - inboxes
       - aliases
       x-fern-sdk-method-name: delete
+  /v0/credentials/{credential_id}/mcp/tools/list:
+    get:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: list-mcp-tools
+  /v0/credentials/{credential_id}/mcp/tools/call:
+    post:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: call-mcp-tool
+  /v0/credentials/{credential_id}/mcp/resources/list:
+    get:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: list-mcp-resources
+  /v0/credentials/{credential_id}/mcp/resources/templates/list:
+    get:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: list-mcp-resource-templates
+  /v0/credentials/{credential_id}/mcp/resources/read:
+    post:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: read-mcp-resource
+  /v0/credentials/{credential_id}/mcp/prompts/list:
+    get:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: list-mcp-prompts
+  /v0/credentials/{credential_id}/mcp/prompts/get:
+    post:
+      x-fern-sdk-group-name:
+      - credentials
+      x-fern-sdk-method-name: get-mcp-prompt
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/list:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: list-mcp-tools
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/tools/call:
+    post:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: call-mcp-tool
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/list:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: list-mcp-resources
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/templates/list:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: list-mcp-resource-templates
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/resources/read:
+    post:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: read-mcp-resource
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/prompts/list:
+    get:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: list-mcp-prompts
+  /v0/inboxes/{inbox_id}/credentials/{credential_id}/mcp/prompts/get:
+    post:
+      x-fern-sdk-group-name:
+      - inboxes
+      - credentials
+      x-fern-sdk-method-name: get-mcp-prompt
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/list:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: list-mcp-tools
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/tools/call:
+    post:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: call-mcp-tool
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/list:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: list-mcp-resources
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/templates/list:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: list-mcp-resource-templates
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/resources/read:
+    post:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: read-mcp-resource
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/prompts/list:
+    get:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: list-mcp-prompts
+  /v0/pods/{pod_id}/credentials/{credential_id}/mcp/prompts/get:
+    post:
+      x-fern-sdk-group-name:
+      - pods
+      - credentials
+      x-fern-sdk-method-name: get-mcp-prompt
