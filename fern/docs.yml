@@ -589,6 +589,28 @@ navigation:
               contents:
                 - inboxes/files:
                     hidden: true
+                - endpoint: list
+                - endpoint: search
+                - endpoint: get
+                - endpoint: create
+                - endpoint: update
+                - endpoint: delete
+                - endpoint: authorize
+                - inboxes/threads
+                - inboxes/messages
+                - inboxes/drafts
+                - inboxes/webhooks
+                - inboxes/credentials
+                - inboxes/browsers
+                - inboxes/lists
+                - inboxes/forwarding
+                - inboxes/smart-labels
+                - inboxes/metrics
+                - inboxes/events
+                - inboxes/aliases
+                - inboxes/api-keys
+                - inboxes/accounts
+                - inboxes/calendar
           - threads
           - drafts
           # Listing webhooks/events would move it above the webhook endpoints, so they are listed first.
@@ -623,6 +645,25 @@ navigation:
               contents:
                 - pods/audit-logs:
                     hidden: true
+                - endpoint: list
+                - endpoint: search
+                - endpoint: get
+                - endpoint: create
+                - endpoint: delete
+                - pods/inboxes
+                - pods/threads
+                - pods/drafts
+                - pods/webhooks
+                - pods/domains
+                - pods/credentials
+                - pods/browsers
+                - pods/lists
+                - pods/forwarding
+                - pods/smart-labels
+                - pods/metrics
+                - pods/api-keys
+                - pods/accounts
+                - pods/addresses
           - organizations
   - tab: kb
     layout:
