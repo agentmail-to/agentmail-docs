@@ -23,10 +23,10 @@ If a separate reviewer must approve held notifications, switch your processing a
 from agentmail import AgentMail
 
 client = AgentMail()
-# before, omitting permissions gave full access
+# before migration, this key has full access and can now release held notifications
 # client.api_keys.create(name="mail-reader")
 
-# after, grant only read access
+# after migration, the replacement key has read access only
 key = client.api_keys.create(
     name="mail-reader",
     permissions={"inbox_read": True, "message_read": True},
@@ -37,10 +37,10 @@ key = client.api_keys.create(
 import { AgentMailClient } from "agentmail";
 
 const client = new AgentMailClient();
-// before, omitting permissions gave full access
+// before migration, this key has full access and can now release held notifications
 // await client.apiKeys.create({ name: "mail-reader" });
 
-// after, grant only read access
+// after migration, the replacement key has read access only
 const key = await client.apiKeys.create({
   name: "mail-reader",
   permissions: { inboxRead: true, messageRead: true },

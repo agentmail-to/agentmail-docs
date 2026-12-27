@@ -187,7 +187,9 @@ The label is added when `message.security.review` is sent and comes off the mess
 
 ### Release a held message
 
-Release a message once someone has checked it. Its `message.received` is then sent to your agents, and `message.security.override` is sent too. The two are sent independently and can arrive in either order. The label comes off the message. The message's `agent_armor` keeps its `review` verdict and gains a `manual_override` recording how it was released (from the console, or with which API key), when and why.
+Release a message once someone has checked it. Its `message.received` is then sent to your agents, and `message.security.override` is sent too. The two are sent independently and can arrive in either order. The label comes off the message. The message's `agent_armor` keeps its `review` verdict and gains a `manual_override` recording the actor, timestamp and reason.
+
+An API key release identifies the key by ID. Releases from the admin console and MCP OAuth sessions both record `actor.kind` as `console`. Seeing `console` in the override or webhook does not establish that a human admin approved the message.
 
 Organization admins release from the console: open the held message and choose **Release**. Through the API, release it with a reason of up to 2,048 characters that isn't blank:
 
@@ -210,7 +212,7 @@ curl -X POST "https://api.agentmail.to/v0/inboxes/{inbox_id}/messages/{message_i
 }
 ```
 
-Only a message marked `review` and still held can be released; anything else answers `409`. Repeating a release with the same reason, from the same API key or again from the console, returns the first release; a repeat with another reason or from another releaser answers `409`.
+The first release requires a message marked `review` and still held. Repeating the same reason with the same API key returns the original release. The console and MCP OAuth share a single actor for this check, so the same reason also returns the original release across those sessions. Other repeats return `409`.
 
 New and existing keys with full access include [`agent_armor_release`](/permissions#agent-armor). A restricted reviewer needs `agent_armor_release`, `message_read` and permission to read any restricted labels on the message (`spam`, `blocked`, `unauthenticated` or `trash`).
 

@@ -8701,17 +8701,12 @@ paths:
         event, `message.security.override` is sent too, in either order, and its
         `agent-armor-held` label is removed.
 
-        Only a message whose verdict is `review` and that is still held can be
-        released; anything else answers `409`.
+        The first release requires a held message with a `review` verdict. Repeating a release with the same
+        reason and actor returns the original release. The console and MCP OAuth share one actor for this check.
+        Other repeats return `409`.
 
-        Repeating a release with the same reason and the same API key returns
-        the first release; any other repeat
-
-        answers `409`.
-
-
-        Requires `agent_armor_release`, `message_read` and access to the message's labels. An organization
-        admin can also release from the console.
+        Requires `agent_armor_release`, `message_read` and read access to any restricted labels on the message.
+        An organization admin can also release from the console.
       operationId: inboxes_messages_releaseAgentArmorMessage
       tags:
         - InboxesMessages
@@ -17457,6 +17452,7 @@ components:
         - api_key_id
     AgentArmorReleaseConsoleActor:
       title: AgentArmorReleaseConsoleActor
+      description: A release from the admin console or an MCP OAuth session. The public record does not distinguish them.
       type: object
       properties: {}
     AgentArmorReleaseActor:
