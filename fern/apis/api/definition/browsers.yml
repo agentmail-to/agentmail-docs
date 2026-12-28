@@ -31,6 +31,7 @@ types:
       status: BrowserStatus
       stealth: optional<boolean>
       proxy: optional<boolean>
+      autofill: boolean
       created_at: datetime
       expires_at: datetime
       stopped_at: optional<datetime>
@@ -54,6 +55,7 @@ types:
       duration_minutes: optional<BrowserDurationMinutes>
       stealth: optional<boolean>
       proxy: optional<boolean>
+      autofill: optional<boolean>
 
   UpdateBrowserStatus:
     enum:
