@@ -27,9 +27,9 @@ UNDOCUMENTED = {"owner_profile", "owner_email"}
 # doesn't list them.
 UNRELEASED = {"file_read", "file_create", "file_update", "file_delete", "audit_log_read"}
 
-# Agent Vault's and Browsers' permissions: in ApiKeyPermissions, so the SDKs can set them, but not yet on the
-# permissions page.
+# Included in the SDK schema but omitted from the public permission guide.
 REFERENCE_ONLY = {
+    "agent_armor_release",
     "credential_read",
     "credential_create",
     "credential_update",
@@ -87,7 +87,6 @@ def fetch_manifest():
                 re.M,
             ),
             "verification_gated": string_array(gates, "VERIFICATION_GATED_PERMISSIONS"),
-            "opt_in": string_array(gates, "OPT_IN_PERMISSIONS"),
         }
     )
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -100,10 +99,9 @@ def validate(manifest):
         raise ValueError("manifest permissions must be a non-empty list")
     if len(set(permissions)) != len(permissions) or not all(PERMISSION.fullmatch(p) for p in permissions):
         raise ValueError("manifest permissions must be unique snake_case names")
-    for key in ("verification_gated", "opt_in"):
-        names = manifest.get(key)
-        if not isinstance(names, list) or not names or not set(names) <= set(permissions):
-            raise ValueError(f"manifest {key} must be a non-empty subset of permissions")
+    gated = manifest.get("verification_gated")
+    if not isinstance(gated, list) or not gated or not set(gated) <= set(permissions):
+        raise ValueError("manifest verification_gated must be a non-empty subset of permissions")
     for name, names in (("UNDOCUMENTED", UNDOCUMENTED), ("UNRELEASED", UNRELEASED), ("REFERENCE_ONLY", REFERENCE_ONLY)):
         stale = names - set(permissions)
         if stale:
@@ -128,18 +126,12 @@ def copy_block_fields(block):
     return set(fields)
 
 
-def opt_in_notes(block):
-    return set(re.findall(r"(\w+) \(opt-in\b", block))
-
-
 def doc_lists(manifest):
     definition = DEFINITION.read_text(encoding="utf-8")
     page = PAGE.read_text(encoding="utf-8")
     documented = set(manifest["permissions"]) - UNDOCUMENTED - UNRELEASED - REFERENCE_ONLY
-    opt_in = set(manifest["opt_in"])
-    full_access = documented - opt_in
-    reads = {p for p in full_access if p.endswith("_read")}
-    no_spam = full_access - {p for p in documented if p.startswith("label_")}
+    reads = {p for p in documented if p.endswith("_read")}
+    no_spam = documented - {p for p in documented if p.startswith("label_")}
     python_copy = section(page, r"Permission fields \(all optional<bool>", r"^\s*$")
     typescript_copy = section(page, r"Permission fields \(all optional boolean", r"^\s*\*\s*$")
     verification = section(page, r"^### Agent verification$", r"^#")
@@ -147,13 +139,13 @@ def doc_lists(manifest):
     no_spam_example = section(page, r"^### No-spam key$", r"^## ")
     page_name = PAGE.relative_to(ROOT)
     every = "every documented permission"
-    reads_rule = "every *_read permission except opt-in ones"
-    no_spam_rule = "every permission except opt-in and label_* ones"
+    reads_rule = "every *_read permission"
+    no_spam_rule = "every permission except label_* ones"
     lists = [
         (
             f"{DEFINITION.relative_to(ROOT)} ApiKeyPermissions",
             every,
-            set(re.findall(r"^      ([a-z_]+):$", section(definition, r"^  ApiKeyPermissions:$", r"^  \S"), re.M)),
+            set(re.findall(r"^      ([a-z_]+):", section(definition, r"^  ApiKeyPermissions:$", r"^  \S"), re.M)),
             documented | UNRELEASED | REFERENCE_ONLY,
         ),
         (
@@ -163,18 +155,11 @@ def doc_lists(manifest):
             documented,
         ),
         (f"{page_name} Copy for Cursor / Claude (Python)", f"{every}, snake_case", copy_block_fields(python_copy), documented),
-        (f"{page_name} Copy for Cursor / Claude (Python) opt-in notes", "opt-in permissions", opt_in_notes(python_copy), opt_in),
         (
             f"{page_name} Copy for Cursor / Claude (TypeScript)",
             f"{every}, camelCase",
             copy_block_fields(typescript_copy),
             camel(documented),
-        ),
-        (
-            f"{page_name} Copy for Cursor / Claude (TypeScript) opt-in notes",
-            "opt-in permissions",
-            opt_in_notes(typescript_copy),
-            camel(opt_in),
         ),
         (
             f"{page_name} Agent verification list",

@@ -13,6 +13,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install docs runner
+        run: npm ci --ignore-scripts
+
       - name: Install Fern (version pinned in fern/fern.config.json)
         run: npm install -g "fern-api@$(jq -r .version fern/fern.config.json)"
 
@@ -22,7 +25,7 @@ jobs:
           FERN_TOKEN: ${{ secrets.FERN_TOKEN }}
           POSTHOG_PROJECT_API_KEY: ${{ secrets.POSTHOG_PROJECT_API_KEY }}
         run: |
-          OUTPUT=$(fern generate --docs --preview --instance https://agentmail-production.docs.buildwithfern.com --log-level debug 2>&1) || true
+          OUTPUT=$(npm run docs:preview -- --log-level debug 2>&1) || { echo "$OUTPUT"; exit 1; }
           echo "$OUTPUT"
           URL=$(echo "$OUTPUT" | grep -oP 'Published docs to \K.*(?= \()')
           echo "Preview URL: $URL"
