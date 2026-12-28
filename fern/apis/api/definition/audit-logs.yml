@@ -84,6 +84,12 @@ types:
           Method and route of the request, with path parameters as placeholders and without the
           `/v0` prefix, such as `PATCH /inboxes/{inbox_id}`.
 
+  AuditLogUse:
+    properties:
+      action: string
+      origin: optional<string>
+      autofill: optional<boolean>
+
   AuditLogError:
     docs: |
       The error the request returned after the change took effect. Present only when the change
@@ -110,8 +116,7 @@ types:
           What happened, as `<resource>.<verb>`, such as `inbox.created`, `api_key.updated`, or
           `domain.deleted`. A resource is `created`, `updated`, or `deleted`; a suspension, a
           rotation, or turning something on or off is `updated`, and `changes` says what changed.
-          Using a stored credential has a verb of its own: `credential.retrieved`,
-          `credential.signed`, `credential.asserted`, or `credential.proxied`. New actions are
+          Using a stored credential is `credential.used`, and `use` says how. New actions are
           added over time, so handle one you don't recognize. See
           [Audit Log](/audit-log#actions) for the current list.
       actor: AuditLogActor
@@ -135,6 +140,8 @@ types:
           `agentmail-support`).
       error:
         type: optional<AuditLogError>
+      use:
+        type: optional<AuditLogUse>
 
   ListAuditLogsResponse:
     properties:

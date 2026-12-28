@@ -94,7 +94,7 @@ New actor types and system IDs may be added. Treat a value you don't recognize a
 
 ### Actions
 
-A resource is `created`, `updated`, or `deleted`. Using a stored credential is not a change, and keeps a verb of its own.
+A resource is `created`, `updated`, or `deleted`. Using a stored credential is not a change: it is `credential.used`.
 
 | Resource | Actions |
 | --- | --- |
@@ -110,7 +110,7 @@ A resource is `created`, `updated`, or `deleted`. Using a stored credential is n
 | Smart labels | `smart_label.updated`, `smart_label.deleted` |
 | Auto-forwarding | `forwarding.updated`, `forwarding.deleted` |
 | Policy | `policy.updated`, `policy.deleted` |
-| Credential | `credential.created`, `credential.updated`, `credential.deleted`, `credential.retrieved`, `credential.signed`, `credential.asserted`, `credential.proxied` |
+| Credential | `credential.created`, `credential.updated`, `credential.deleted`, `credential.used` |
 | App account | `account.updated` |
 | App | `app.created` |
 | Agent Armor | `agent_armor.updated` |
