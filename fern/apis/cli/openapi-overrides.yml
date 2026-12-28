@@ -1566,18 +1566,6 @@ paths:
       - pods
       - credentials
       x-fern-sdk-method-name: search
-  /v0/inboxes/{inbox_id}/aliases:
-    post:
-      x-fern-sdk-group-name:
-      - inboxes
-      - aliases
-      x-fern-sdk-method-name: create
-  /v0/inboxes/{inbox_id}/aliases/{address}:
-    delete:
-      x-fern-sdk-group-name:
-      - inboxes
-      - aliases
-      x-fern-sdk-method-name: delete
   /v0/credentials/{credential_id}/mcp/tools/list:
     get:
       x-fern-sdk-group-name:

@@ -1,0 +1,74 @@
+---
+tags: ["inboxes-api", "breaking-change", "sdk"]
+---
+
+## Summary
+
+You now add and remove an inbox's aliases with the same update that changes its main address. One request can rename an inbox and change its aliases, so your agents never end up with only half of a change.
+
+### What's new?
+
+**New fields on `PATCH /v0/inboxes/{inbox_id}`:**
+
+- `add_aliases` lists the addresses to add.
+- `remove_aliases` lists the addresses to remove.
+
+**Good to know:**
+
+- **All or nothing.** If any address in a request is refused, nothing is saved. If an address is already taken, the error says which one.
+- **Swap in one step.** When an inbox already has 5 aliases, remove one and add another in the same request.
+
+### Breaking changes
+
+⚠️ **The separate alias endpoints are removed and now return `404`:**
+
+- `POST /v0/inboxes/{inbox_id}/aliases`
+- `DELETE /v0/inboxes/{inbox_id}/aliases/{address}`
+
+`inboxes.aliases.create` and `inboxes.aliases.delete` in the SDKs called these endpoints, so they stop working in every version. Update to a version newer than Python 2.0.41 or TypeScript 0.5.69, then call `inboxes.update` instead. Aliases your inboxes already have are not affected.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# before
+# client.inboxes.aliases.create("support@example.com", address="help@example.com")
+# client.inboxes.aliases.delete("support@example.com", "info@example.com")
+
+# after
+inbox = client.inboxes.update(
+    inbox_id="support@example.com",
+    add_aliases=["help@example.com"],
+    remove_aliases=["info@example.com"],
+)
+print(inbox.aliases)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: "YOUR_API_KEY" });
+
+// before
+// await client.inboxes.aliases.create("support@example.com", { address: "help@example.com" });
+// await client.inboxes.aliases.delete("support@example.com", "info@example.com");
+
+// after
+const inbox = await client.inboxes.update("support@example.com", {
+  addAliases: ["help@example.com"],
+  removeAliases: ["info@example.com"],
+});
+console.log(inbox.aliases);
+```
+</CodeBlocks>
+
+### Use cases
+
+- Move an agent to a new address and drop an old one in one request.
+- Point `sales@` and `info@` at one agent without a separate call for each address.
+
+<Note>
+  See [Addresses and aliases](https://docs.agentmail.to/inboxes#addresses-and-aliases) for the rules and limits.
+</Note>
