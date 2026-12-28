@@ -175,7 +175,10 @@ types:
       message_delete:
         type: optional<boolean>
         docs: Delete messages. Also required to delete threads.
-      agent_armor_release: optional<boolean>
+      agent_armor_release:
+        type: optional<boolean>
+        docs: |
+          Release mail Agent Armor holds for review. See [Permissions](/permissions#agent-armor).
       label_spam_read:
         type: optional<boolean>
         docs: Access messages labeled spam.

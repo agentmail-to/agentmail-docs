@@ -27,9 +27,9 @@ UNDOCUMENTED = {"owner_profile", "owner_email"}
 # doesn't list them.
 UNRELEASED = {"file_read", "file_create", "file_update", "file_delete", "audit_log_read"}
 
-# Included in the SDK schema but omitted from the public permission guide.
+# Agent Vault's and Browsers' permissions: in ApiKeyPermissions, so the SDKs can set them, but not yet on the
+# permissions page.
 REFERENCE_ONLY = {
-    "agent_armor_release",
     "credential_read",
     "credential_create",
     "credential_update",
@@ -131,7 +131,8 @@ def doc_lists(manifest):
     page = PAGE.read_text(encoding="utf-8")
     documented = set(manifest["permissions"]) - UNDOCUMENTED - UNRELEASED - REFERENCE_ONLY
     reads = {p for p in documented if p.endswith("_read")}
-    no_spam = documented - {p for p in documented if p.startswith("label_")}
+    # Keep the agent-facing example from releasing held mail.
+    no_spam = documented - {p for p in documented if p.startswith("label_")} - {"agent_armor_release"}
     python_copy = section(page, r"Permission fields \(all optional<bool>", r"^\s*$")
     typescript_copy = section(page, r"Permission fields \(all optional boolean", r"^\s*\*\s*$")
     verification = section(page, r"^### Agent verification$", r"^#")
@@ -140,12 +141,12 @@ def doc_lists(manifest):
     page_name = PAGE.relative_to(ROOT)
     every = "every documented permission"
     reads_rule = "every *_read permission"
-    no_spam_rule = "every permission except label_* ones"
+    no_spam_rule = "every permission except label_* and agent_armor_release"
     lists = [
         (
             f"{DEFINITION.relative_to(ROOT)} ApiKeyPermissions",
             every,
-            set(re.findall(r"^      ([a-z_]+):", section(definition, r"^  ApiKeyPermissions:$", r"^  \S"), re.M)),
+            set(re.findall(r"^      ([a-z_]+):$", section(definition, r"^  ApiKeyPermissions:$", r"^  \S"), re.M)),
             documented | UNRELEASED | REFERENCE_ONLY,
         ),
         (

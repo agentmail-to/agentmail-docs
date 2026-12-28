@@ -17,8 +17,12 @@ This gives you fine-grained control over which resources and operations each key
 
 When you create an API key with a `permissions` object, it switches from "full access" mode to "whitelist" mode:
 
-- **No `permissions` field**: The key has full access within its scope.
+- **No `permissions` field**: The key has full access within its scope. This is the default.
 - **`permissions` present**: Only permissions set to `true` are allowed. Any permission that is omitted or set to `false` is denied.
+
+<Callout intent="info" title="Backward compatibility">
+  This default also applies to existing keys without a `permissions` field. The whitelist only activates when you explicitly provide the `permissions` object.
+</Callout>
 
 ### Intersection with scope
 
@@ -60,6 +64,12 @@ A denied request returns a `403` with `code: "missing_permission"`, and its `fix
 | `message_send` | Send messages |
 | `message_update` | Update message labels |
 | `message_delete` | Delete messages |
+
+### Agent Armor
+
+| Permission | Description |
+| --- | --- |
+| `agent_armor_release` | Release mail [Agent Armor](/agent-armor#hold-mode) holds for review |
 
 ### Threads
 
@@ -268,7 +278,7 @@ agentmail api-keys create \
 
 ### No-spam key
 
-Create a key with full access but block visibility into spam, blocked, unauthenticated, and trash content. This is useful for agent-facing keys where you want to prevent the agent from processing unwanted email.
+Create a key that hides spam, blocked, unauthenticated, and trash content. This is useful for agent-facing keys where you want to prevent the agent from processing unwanted email.
 
 <CodeBlocks>
 ```python title="Python"
@@ -382,7 +392,7 @@ const key = await client.apiKeys.create({
 ```
 
 ```bash title="CLI"
-# create a key with full access but no spam/blocked/trash visibility
+# hide spam, blocked, unauthenticated, and trash messages
 agentmail api-keys create \
   --name "clean-inbox-agent" \
   --permissions '{
@@ -453,6 +463,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
   Permission fields (all optional<bool>, resource_action format):
     Inboxes: inbox_read, inbox_create, inbox_update, inbox_delete
     Messages: message_read, message_reply, message_send, message_update, message_delete
+    Agent Armor: agent_armor_release
     Label visibility: label_spam_read, label_blocked_read, label_unauthenticated_read, label_trash_read
     Drafts: draft_read, draft_create, draft_update, draft_delete, draft_send
     Webhooks: webhook_read, webhook_create, webhook_update, webhook_delete
@@ -492,6 +503,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
    * Permission fields (all optional boolean, resourceAction format):
    *   Inboxes: inboxRead, inboxCreate, inboxUpdate, inboxDelete
    *   Messages: messageRead, messageReply, messageSend, messageUpdate, messageDelete
+   *   Agent Armor: agentArmorRelease
    *   Label visibility: labelSpamRead, labelBlockedRead, labelUnauthenticatedRead, labelTrashRead
    *   Drafts: draftRead, draftCreate, draftUpdate, draftDelete, draftSend
    *   Webhooks: webhookRead, webhookCreate, webhookUpdate, webhookDelete

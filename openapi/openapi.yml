@@ -9459,7 +9459,10 @@ paths:
         answers `409`.
 
 
-        The caller must be able to read the message. An organization admin can also release from the console.
+        Requires the `agent_armor_release` permission and permission to
+        read the message. An organization
+
+        admin can also release from the console.
       operationId: inboxes_messages_releaseAgentArmorMessage
       tags:
         - InboxesMessages
@@ -19255,6 +19258,9 @@ components:
         agent_armor_release:
           type: boolean
           nullable: true
+          description: >-
+            Release mail Agent Armor holds for review. See
+            [Permissions](/permissions#agent-armor).
         label_spam_read:
           type: boolean
           nullable: true
