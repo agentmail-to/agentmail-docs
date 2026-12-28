@@ -71,6 +71,10 @@ A denied request returns a `403` with `code: "missing_permission"`, and its `fix
 | --- | --- |
 | `agent_armor_release` | Release mail [Agent Armor](/agent-armor#hold-mode) holds for review |
 
+<Warning>
+  If a separate reviewer must approve held mail, give the processing agent a restricted key without release or key-management permissions. Use a separate reviewer key or the console to release messages.
+</Warning>
+
 ### Threads
 
 Threads are groupings of messages and have no permissions of their own. Every thread operation is governed by the equivalent message permission:
