@@ -100,7 +100,9 @@ service:
       response: inboxes.Inbox
       errors:
         - global.NotFoundError
+        - inboxes.UpdateInboxForbiddenError
         - global.ConflictError
+        - global.UnprocessableError
 
     delete:
       method: DELETE

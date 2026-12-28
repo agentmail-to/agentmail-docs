@@ -223,6 +223,10 @@ redirects:
     destination: /api-reference/pods/threads/list
 
   # Old docs paths
+  - source: /api-reference/inboxes/aliases/create
+    destination: /api-reference/inboxes/update
+  - source: /api-reference/inboxes/aliases/delete
+    destination: /api-reference/inboxes/update
   - source: /documentation/resources/support
     destination: /support
   - source: /integrations/smithery
@@ -607,7 +611,6 @@ navigation:
                 - inboxes/smart-labels
                 - inboxes/metrics
                 - inboxes/events
-                - inboxes/aliases
                 - inboxes/api-keys
                 - inboxes/accounts
                 - inboxes/calendar
