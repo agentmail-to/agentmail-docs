@@ -20324,6 +20324,8 @@ components:
         proxy:
           type: boolean
           nullable: true
+        autofill:
+          type: boolean
         created_at:
           type: string
           format: date-time
@@ -20338,6 +20340,7 @@ components:
         - browser_id
         - organization_id
         - status
+        - autofill
         - created_at
         - expires_at
     Browser:
@@ -20385,6 +20388,9 @@ components:
           type: boolean
           nullable: true
         proxy:
+          type: boolean
+          nullable: true
+        autofill:
           type: boolean
           nullable: true
     UpdateBrowserStatus:
