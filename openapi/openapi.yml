@@ -20090,6 +20090,20 @@ components:
       required:
         - request_id
         - route
+    AuditLogUse:
+      title: AuditLogUse
+      type: object
+      properties:
+        action:
+          type: string
+        origin:
+          type: string
+          nullable: true
+        autofill:
+          type: boolean
+          nullable: true
+      required:
+        - action
     AuditLogError:
       title: AuditLogError
       type: object
@@ -20140,10 +20154,7 @@ components:
             rotation, or turning something on or off is `updated`, and `changes`
             says what changed.
 
-            Using a stored credential has a verb of its own:
-            `credential.retrieved`,
-
-            `credential.signed`, `credential.asserted`, or `credential.proxied`.
+            Using a stored credential is `credential.used`, and `use` says how.
             New actions are
 
             added over time, so handle one you don't recognize. See
@@ -20183,6 +20194,9 @@ components:
             `agentmail-support`).
         error:
           $ref: '#/components/schemas/AuditLogError'
+          nullable: true
+        use:
+          $ref: '#/components/schemas/AuditLogUse'
           nullable: true
       required:
         - event_id
