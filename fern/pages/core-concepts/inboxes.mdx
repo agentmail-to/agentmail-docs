@@ -557,10 +557,12 @@ You can create API keys that are restricted to a single inbox. An inbox-scoped k
 
 <CodeBlocks>
 ```python
+from agentmail.api_keys import CreateBearerApiKeyRequest
+
 # Create a key scoped to one inbox
 key = client.inboxes.api_keys.create(
     new_inbox.inbox_id,
-    name="support-agent-key"
+    request=CreateBearerApiKeyRequest(name="support-agent-key")
 )
 
 # The full key is only returned once
@@ -600,7 +602,7 @@ Copy one of the blocks below into Cursor or Claude for complete Inboxes API know
   - deactivate/reactivate: status="deactivated" stops sending and receiving, status="active" reactivates
   - deactivate_at: a future datetime when the inbox deactivates itself (within ~5 min); None cancels; organization- or pod-scoped keys only
   - inboxes.delete(inbox_id)
-  - inboxes.api_keys.create(inbox_id, name) — inbox-scoped key
+  - inboxes.api_keys.create(inbox_id, request=CreateBearerApiKeyRequest(name)) — inbox-scoped key
   - inboxes.api_keys.list(inbox_id)
   - inboxes.api_keys.delete(inbox_id, api_key_id)
 
