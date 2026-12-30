@@ -21403,6 +21403,12 @@ components:
         - passkey
         - api_key
         - oauth
+    OAuthGrantType:
+      title: OAuthGrantType
+      type: string
+      enum:
+        - authorization_code
+        - client_credentials
     OAuthStatus:
       title: OAuthStatus
       type: string
@@ -21700,14 +21706,28 @@ components:
         - auth
       allOf:
         - $ref: '#/components/schemas/BaseCredential'
+    OAuthPublicKey:
+      title: OAuthPublicKey
+      type: object
+      properties:
+        jwk:
+          type: object
+          additionalProperties: true
+      required:
+        - jwk
     OAuthCredential:
       title: OAuthCredential
       type: object
       properties:
+        grant_type:
+          $ref: '#/components/schemas/OAuthGrantType'
         resource:
           type: string
         status:
           $ref: '#/components/schemas/OAuthStatus'
+          nullable: true
+        public_key:
+          $ref: '#/components/schemas/OAuthPublicKey'
           nullable: true
         granted_scopes:
           type: array
@@ -21722,6 +21742,7 @@ components:
           format: date-time
           nullable: true
       required:
+        - grant_type
         - resource
       allOf:
         - $ref: '#/components/schemas/BaseCredential'
@@ -21980,6 +22001,9 @@ components:
         key:
           $ref: '#/components/schemas/CredentialKey'
           nullable: true
+        grant_type:
+          $ref: '#/components/schemas/OAuthGrantType'
+          nullable: true
         resource:
           type: string
         scopes:
@@ -22089,6 +22113,9 @@ components:
       title: UpdateCredentialRequest
       type: object
       properties:
+        oauth_client_id:
+          type: string
+          nullable: true
         origins:
           type: array
           items:
