@@ -182,10 +182,20 @@ function useAgentMailWebSocket(apiKey: string, inboxIds: string[]) {
   useEffect(() => {
     const client = new AgentMailClient({ apiKey });
 
-    let socket: Awaited<ReturnType<typeof client.websockets.connect>>;
+    let socket: Awaited<ReturnType<typeof client.websockets.connect>> | undefined;
+    let disposed = false;
 
     async function connect() {
-      socket = await client.websockets.connect();
+      const connection = await client.websockets.connect();
+      await connection.waitForOpen();
+
+      // Cleanup ran while this was still connecting, so close the late connection
+      if (disposed) {
+        connection.close();
+        return;
+      }
+
+      socket = connection;
 
       socket.on("open", () => setIsConnected(true));
 
@@ -197,7 +207,6 @@ function useAgentMailWebSocket(apiKey: string, inboxIds: string[]) {
 
       socket.on("close", () => setIsConnected(false));
 
-      await socket.waitForOpen();
       setIsConnected(true);
       socket.sendSubscribe({
         type: "subscribe",
@@ -205,8 +214,12 @@ function useAgentMailWebSocket(apiKey: string, inboxIds: string[]) {
       });
     }
 
-    connect();
-    return () => socket?.close();
+    connect().catch((error) => console.error("Could not connect:", error));
+
+    return () => {
+      disposed = true;
+      socket?.close();
+    };
   }, [apiKey, inboxIds.join(",")]);
 
   return { lastMessage, isConnected };
