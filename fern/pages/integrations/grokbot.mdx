@@ -76,7 +76,7 @@ Start a new `grok` session to pick up the change.
 
 ```json
 {
-  "type": "remote_mcp",
+  "type": "mcp",
   "server_label": "agentmail",
   "server_url": "https://mcp.agentmail.to/mcp",
   "authorization": "Bearer YOUR_API_KEY"
@@ -85,7 +85,7 @@ Start a new `grok` session to pick up the change.
 
 Include this object in the `tools` array on any Grok API request. See [xAI's remote MCP guide](https://docs.x.ai/developers/tools/remote-mcp) for the full request shape and streaming details.
 
-The same 24 AgentMail tools are exposed. Tool names follow xAI's remote MCP prefix convention.
+The same AgentMail tools are exposed. Tool names follow xAI's remote MCP prefix convention.
 
 </Tab>
 </Tabs>

@@ -17,11 +17,13 @@ WebSockets provide a persistent, bidirectional connection to AgentMail for recei
 | Firewall | Must expose port | Outbound only |
 | Latency | HTTP round-trip | Instant streaming |
 
+A connection lasts at most two hours, and closes sooner after 10 minutes without traffic. Events sent while you are disconnected aren't replayed, so after reconnecting, [list recent messages](/messages) to catch up.
+
 ---
 
 ## Python SDK
 
-The Python SDK provides both synchronous and asynchronous WebSocket clients.
+The Python SDK provides both synchronous and asynchronous WebSocket clients. They don't reconnect by themselves, so connect and subscribe again when the connection closes.
 
 ### Async Usage
 
@@ -120,7 +122,7 @@ with client.websockets.connect() as socket:
 
 ## TypeScript SDK
 
-The TypeScript SDK provides a WebSocket client with automatic reconnection.
+The TypeScript SDK provides a WebSocket client with automatic reconnection. When a connection closes, it connects again and resends the subscriptions you sent with `sendSubscribe`.
 
 ### Basic Usage
 

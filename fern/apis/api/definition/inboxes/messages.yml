@@ -21,7 +21,7 @@ service:
       display-name: List Messages
       docs: |
         Lists messages in the inbox, most recent first. Pass `from`, `to`, or
-        `subject` to filter by substring. Filtered requests are served by
+        `subject` to filter by the start of any word. Filtered requests are served by
         search, which caps `limit` at 100. For relevance-ranked full-text
         search across sender, recipients, subject, and message body, use
         `Search Messages`.
@@ -45,13 +45,13 @@ service:
           include_trash: optional<global.IncludeTrash>
           from:
             type: optional<list<string>>
-            docs: Filter to messages whose sender contains this value (substring match). Repeatable; all values must match.
+            docs: "Filter to messages whose sender has a word starting with this value, ignoring case: `acme` finds `jane@acme.com`. Every word you pass needs at least two characters. Repeatable; all values must match."
           to:
             type: optional<list<string>>
-            docs: Filter to messages whose recipients (to, cc, or bcc) contain this value (substring match). Repeatable; all values must match.
+            docs: "Filter to messages with a recipient (to, cc, or bcc) that has a word starting with this value, ignoring case: `acme` finds `jane@acme.com`. Every word you pass needs at least two characters. Repeatable; all values must match."
           subject:
             type: optional<list<string>>
-            docs: Filter to messages whose subject contains this value (substring match). Repeatable; all values must match.
+            docs: Filter to messages whose subject has a word starting with this value, ignoring case. Every word you pass needs at least two characters. Repeatable; all values must match.
       response: messages.ListMessagesResponse
       errors:
         - global.NotFoundError
@@ -62,8 +62,8 @@ service:
       display-name: Search Messages
       docs: |
         Full-text search across messages in the inbox, ranked by relevance. The
-        query is matched against the sender, recipients, and subject (substring)
-        and the message body (tokenized full text). Spam, trash, blocked, and
+        query is matched against the start of any word in the sender, recipients,
+        and subject, and against whole words in the message body. Spam, trash, blocked, and
         unauthenticated messages are always excluded. `limit` cannot exceed 100.
       request:
         name: SearchMessagesRequest

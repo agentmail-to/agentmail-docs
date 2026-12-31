@@ -52,8 +52,9 @@ types:
   Query:
     type: string
     docs: |
-      Full-text search query. Matched against the sender, recipients, and
-      subject (substring) and the message body (tokenized full text).
+      Full-text search query. Matched against the start of any word in the
+      sender, recipients, and subject, and against whole words in the message
+      body.
 
   ErrorName:
     type: string

@@ -261,7 +261,8 @@ types:
         type: optional<boolean>
         docs: |
           Sign in to apps as an inbox: connect an app, authorize an inbox, and mint the
-          sign-in keys. Omitted on a new bearer key means false, whatever else the key holds.
+          sign-in keys. Leaving it out of a bearer key's `permissions` denies it, whatever else the
+          key holds.
       app_share_owner:
         type: optional<boolean>
         docs: |

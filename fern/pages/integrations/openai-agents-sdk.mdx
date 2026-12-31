@@ -102,7 +102,7 @@ Tool names and parameters are both snake_case (`send_message`, `inbox_id`, `thre
 
 ### Error handling
 
-A failed tool call raises `RuntimeError`, which the OpenAI Agents SDK surfaces as a tool failure. The model can tell it apart from a successful result and decide whether to retry or change course.
+A failed tool call ends the run. `Runner.run` raises `agents.exceptions.UserError` with the API's error message, for example `Error running tool get_inbox: Inbox not found (HTTP 404)`. The model doesn't see the error, so catch it in your code, fix the cause, and run the agent again.
 
 ## Available tools
 

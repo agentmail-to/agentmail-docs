@@ -21,14 +21,14 @@ To give your AI SDK agent an email inbox, install `agentmail-toolkit`, import `A
 ## Prerequisites
 
 1. An [AgentMail account](https://agentmail.to/) with an API key from the [AgentMail Console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/ai-sdk).
-2. Node.js 18+ and the AI SDK (`ai` v6 or later).
+2. Node.js 18+ and version 6 of the AI SDK (`ai@6`). The toolkit doesn't accept version 7 yet.
 
 ## Setup
 
 Install the toolkit alongside the AI SDK and Zod:
 
 ```bash
-npm install agentmail-toolkit ai zod
+npm install agentmail-toolkit ai@6 zod
 ```
 
 Set your API key:
@@ -55,8 +55,6 @@ const { text } = await generateText({
 
 console.log(text)
 ```
-
-`ai` v7 renamed `stepCountIs` to `isStepCount`. The old name still works there.
 
 <Note>
 Plain model strings such as `'anthropic/claude-sonnet-4-5'` are routed through the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). To call a provider directly instead, pass a model from its AI SDK provider package, for example `openai('gpt-4o')` from `@ai-sdk/openai`.

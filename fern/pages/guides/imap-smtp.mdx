@@ -82,8 +82,9 @@ Use IMAP to read emails from your AgentMail inbox.
 | **SSL/TLS**  | **Required** (must be enabled)                  |
 
 <Callout intent="tip" title="Folder Support">
-  IMAP exposes the following folders: **INBOX**, **Sent**, **Trash**, and
-  **Spam**. A **Drafts** folder is also listed for client compatibility but
+  IMAP exposes the following folders: **INBOX**, **Sent**, **Trash**, **Spam**,
+  and **Archive**. Archive holds mail with the `archive` label. Moving a message
+  there adds the label, and the message stays in INBOX too. A **Drafts** folder is also listed for client compatibility but
   always appears empty — use the [AgentMail API](/introduction) to create
   and manage drafts.
 </Callout>
@@ -113,7 +114,7 @@ try:
     # Authenticate using inbox email as username
     imap.login(inbox_email, api_key)
 
-    # Select a folder (INBOX, Sent, Trash, or Spam)
+    # Select a folder (INBOX, Sent, Trash, Spam, or Archive)
     imap.select("INBOX")
 
     # Search for all messages
@@ -183,9 +184,11 @@ Use SMTP to send emails from your AgentMail inbox.
 | **Encryption** | Port `465`: SSL/TLS on connect · Port `587`: STARTTLS |
 
 <Callout intent="warning" title="From Address">
-  The "From" address in your email should match the email address of your inbox
-  (e.g., `myinbox@agentmail.to`). Using a different From address may result in
-  delivery failures.
+  The "From" address decides which inbox sends the email. Use an address of an
+  inbox your API key can access (e.g., `myinbox@agentmail.to`). An
+  [alias](/inboxes#addresses-and-aliases) works too, and the email still goes
+  out from the inbox's main address. Any other address is refused with
+  `550 5.1.8 Sender address rejected`.
 </Callout>
 
 ### SMTP Limits
@@ -267,8 +270,8 @@ sendEmail().catch(console.error);
 | "Connection refused" / handshake error | Wrong encryption mode for the port | Use SSL/TLS on connect for port `465`, or STARTTLS for port `587` |
 | `538` "Must issue a STARTTLS command first" | Plaintext AUTH on port `587` | Enable STARTTLS on port `587` (or use implicit TLS on `465`) before authenticating |
 | "Connection timeout"    | Firewall blocking ports | Ensure ports 993 (IMAP) and 465/587 (SMTP) are open    |
-| "Sender not authorized" | Wrong From address      | Use your inbox's email address as the From address     |
-| "Folder not found"      | Folder name typo or unsupported folder | IMAP exposes `INBOX`, `Sent`, `Trash`, and `Spam`. Folder names other than `INBOX` are case-sensitive. Use the [API](/introduction) to manage drafts. |
+| "Sender address rejected" | Your API key can't send from that From address | Use an address of an inbox your API key can access |
+| "Folder not found"      | Folder name typo or unsupported folder | IMAP exposes `INBOX`, `Sent`, `Trash`, `Spam`, and `Archive`. Folder names other than `INBOX` are case-sensitive. Use the [API](/introduction) to manage drafts. |
 
 ## When to Use IMAP/SMTP vs API
 

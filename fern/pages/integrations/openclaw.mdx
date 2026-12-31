@@ -14,11 +14,11 @@ AgentMail is published on ClawHub, the OpenClaw plugin registry, as an official 
 
 ### Requirements
 
-- OpenClaw 2026.7.2 (beta) or newer
+- OpenClaw 2026.8.1-beta.2 or newer
 - Node.js 22.22.3 to 22.x, 24.15.0 to 24.x, or 25.9.0+
 - An AgentMail API key from the [AgentMail Console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/openclaw)
 
-The published plugin bundles the official AgentMail CLI for macOS, Linux, and Windows. A separate global CLI install is not required.
+The published plugin bundles the official AgentMail CLI for macOS on Apple silicon only. On other hosts the email channel works, but the `openclaw agentmail` command and the CLI-backed skill don't. Install the [AgentMail CLI](/integrations/cli) there instead.
 
 ## Option 1: Official OpenClaw plugin (recommended)
 
@@ -33,7 +33,7 @@ openclaw plugins enable agentmail
 
 ### Configuration
 
-Set `AGENTMAIL_API_KEY` in the environment that runs the OpenClaw Gateway. For a managed Gateway, put it in `~/.openclaw/.env` so the channel and agent turns inherit the same credentials.
+Set `AGENTMAIL_API_KEY` in the environment that runs the OpenClaw Gateway. For a managed Gateway, put it in `~/.openclaw/.env`. The email channel reads it from there.
 
 ```dotenv
 AGENTMAIL_API_KEY=am_...
@@ -42,8 +42,24 @@ AGENTMAIL_WEBHOOK_SECRET=whsec_...
 
 `AGENTMAIL_WEBHOOK_SECRET` is optional and enables Svix-signed webhook ingress for the channel. Without it, the channel falls back to WebSocket ingress.
 
+The bundled CLI needs its own setting. Point it at the same key in `~/.openclaw/openclaw.json`:
+
+```json5
+{
+  plugins: {
+    entries: {
+      agentmail: {
+        config: {
+          apiKey: { source: "env", provider: "default", id: "AGENTMAIL_API_KEY" },
+        },
+      },
+    },
+  },
+}
+```
+
 <Warning>
-The bundled CLI authenticates only with the `AGENTMAIL_API_KEY` environment variable. The channel can additionally take an inline or resolved `apiKey` under `channels.agentmail`, but a channel-only inline key leaves the CLI-backed skill unavailable. Always set `AGENTMAIL_API_KEY` in the Gateway environment so both surfaces are configured.
+The bundled CLI takes its key only from this plugin entry and ignores an `AGENTMAIL_API_KEY` it inherits from the environment. An `apiKey` under `channels.agentmail` configures the channel alone.
 </Warning>
 
 ### Restart and verify
@@ -61,13 +77,16 @@ openclaw plugins inspect agentmail --runtime
     entries: {
       agentmail: {
         config: {
-          baseUrl: "https://api.agentmail.to/v0",
+          apiKey: { source: "env", provider: "default", id: "AGENTMAIL_API_KEY" },
+          baseUrl: "https://api.agentmail.to",
         },
       },
     },
   },
 }
 ```
+
+Pass the host without `/v0`. The CLI adds the version itself, so a URL that ends in `/v0` returns `404`.
 
 The legacy `timeoutSeconds` and `maxRetries` settings are still accepted so existing configs keep loading, but the bundled CLI does not use them.
 
@@ -81,9 +100,9 @@ Configure it under `channels.agentmail` for a single inbox, or `channels.agentma
 {
   channels: {
     agentmail: {
-      apiKey: { source: "env", provider: "agentmail", id: "AGENTMAIL_API_KEY" },
+      apiKey: { source: "env", provider: "default", id: "AGENTMAIL_API_KEY" },
       inboxId: "agent@agentmail.to",
-      webhookSecret: { source: "env", provider: "agentmail", id: "AGENTMAIL_WEBHOOK_SECRET" },
+      webhookSecret: { source: "env", provider: "default", id: "AGENTMAIL_WEBHOOK_SECRET" },
       dmPolicy: "allowlist",
       allowFrom: ["person@example.com"],
       mediaMaxMb: 20,
@@ -113,7 +132,7 @@ openclaw agentmail -- --help
 
 openclaw agentmail -- --format json inboxes list
 
-openclaw agentmail -- --format json inboxes messages send \
+openclaw agentmail -- --format json inboxes:messages send \
   --inbox-id agent@agentmail.to \
   --to person@example.com \
   --subject "Hello" \
@@ -123,7 +142,7 @@ openclaw agentmail -- --format json inboxes messages send \
 <Note>
 The CLI skill runs on the OpenClaw host, because that is where its executable and credentials live. Sandboxed agents need permission to execute this host command.
 
-For credential safety, the CLI takes credentials only from the host's environment or OS keychain — there is no credential flag for arguments to override — and command arguments cannot override `--base-url`. Inherited proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, including lowercase forms) are stripped from the passthrough. If an argument value must literally begin with `--base-url`, use the CLI's `--option=value` form, for example `--subject=--base-url-is-restricted`.
+For credential safety, the CLI takes its key and API endpoint only from the plugin entry in `openclaw.json`. Command arguments cannot pass `--api-key`, `--base-url` or `--environment`. Inherited proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, including lowercase forms) are stripped from the passthrough. If an argument value must literally begin with `--base-url`, use the CLI's `--option=value` form, for example `--subject=--base-url-is-restricted`.
 </Note>
 
 ### Features
@@ -343,7 +362,7 @@ Now OpenClaw will be notified whenever a new email arrives, allowing it to proac
 <AccordionGroup>
 
 <Accordion title="How do I give my OpenClaw agent its own email address?">
-Install the official AgentMail plugin with `openclaw plugins install clawhub:@agentmail/agentmail`, then `openclaw plugins enable agentmail`. Set `AGENTMAIL_API_KEY` in the Gateway environment. Your agent can then create inboxes on demand, each with a real email address, with no Google account and no OAuth consent screen.
+Install the official AgentMail plugin with `openclaw plugins install clawhub:@agentmail/agentmail`, then `openclaw plugins enable agentmail`. Set `AGENTMAIL_API_KEY` in the Gateway environment and point the plugin entry at it, as shown in [Configuration](#configuration). Your agent can then create inboxes on demand, each with a real email address, with no Google account and no OAuth consent screen.
 </Accordion>
 
 <Accordion title="Can I email my OpenClaw agent and have it reply?">
@@ -371,7 +390,7 @@ Attach a domain to your AgentMail organization or pod, then create inboxes on it
 </Accordion>
 
 <Accordion title="Which OpenClaw versions does the AgentMail plugin support?">
-OpenClaw 2026.7.2 (beta) or newer, with Node.js 22.22.3 to 22.x, 24.15.0 to 24.x, or 25.9.0+.
+OpenClaw 2026.8.1-beta.2 or newer, with Node.js 22.22.3 to 22.x, 24.15.0 to 24.x, or 25.9.0+.
 </Accordion>
 
 </AccordionGroup>

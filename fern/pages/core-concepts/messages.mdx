@@ -163,8 +163,9 @@ for (const message of results.messages) {
 
 <Callout intent="info">
   Need an exact-field filter instead of relevance ranking? `messages.list`
-  accepts `from`, `to`, and `subject` substring filters and keeps the usual
-  newest-first ordering. `to` matches the `to`, `cc`, or `bcc` fields.
+  accepts `from`, `to`, and `subject` filters, which match the start of any
+  word, and keeps the usual newest-first ordering. `to` matches the `to`,
+  `cc`, or `bcc` fields.
 </Callout>
 
 ### 4. Reply to a `Message`

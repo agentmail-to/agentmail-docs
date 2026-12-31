@@ -72,11 +72,11 @@ No resource with the given identifier is visible to this credential. That can me
 
 ### unprocessable
 
-The request was well-formed but cannot be processed as-is (for example, a send with no recipients in `to`, `cc`, or `bcc`). Adjust the request per the message and retry.
+The request was well-formed but cannot be processed as-is (for example, a reply or a draft that ends up with no recipients). Adjust the request per the message and retry.
 
 ### query_range_too_wide
 
-A metrics query requested too wide a time range, or a calendar list asked for an `after` to `before` window wider than 366 days (or one holding too many dates of a recurring event). Narrow the requested time range, or increase the metrics period/bucket size, then retry.
+A metrics query over a long time range took too long to answer, or a calendar list asked for an `after` to `before` window wider than 366 days (or one holding too many dates of a recurring event). Narrow the requested time range, or increase the metrics period/bucket size, then retry. A usage or rates query that would return more than 1000 buckets fails with [`validation_error`](#validation_error) instead.
 
 ## Resource state (403 / 409)
 
@@ -138,7 +138,7 @@ The event or date has already started, so its start can no longer change, or it 
 
 ### event_in_progress
 
-The change conflicts with edits already made (`409`): a recurring event with edited dates cannot become a one-off event, or a date first edited with one `mode` was changed with the other. Create a replacement event, or repeat the change with the date's original `mode`.
+A recurring event with edited dates cannot become a one-off event (`409`). Create a new one-off event and delete the series instead.
 
 ### future_edit_start_move_not_supported
 

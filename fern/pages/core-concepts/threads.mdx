@@ -121,8 +121,8 @@ const inboxResults = await client.inboxes.threads.search(
 
 <Callout intent="info">
   Need an exact-field filter instead of relevance ranking? `threads.list`
-  accepts `senders`, `recipients`, and `subject` substring filters and keeps the
-  usual newest-first ordering.
+  accepts `senders`, `recipients`, and `subject` filters, which match the start
+  of any word, and keeps the usual newest-first ordering.
 </Callout>
 
 ### Getting a Single `Thread`
