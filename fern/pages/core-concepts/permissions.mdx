@@ -30,7 +30,7 @@ Permissions are intersected with the key's scope. A key scoped to a single inbox
 
 ### Privilege escalation protection
 
-A restricted API key cannot create a child key with more permissions than itself. When creating a new key, the child's permissions are automatically constrained to the parent's effective permissions. This prevents privilege escalation through key creation.
+A restricted API key cannot create a child key with more permissions than itself. If a request asks for a permission the parent key doesn't have, it fails with [`permission_escalation`](/errors#permission_escalation) and no key is created. This prevents privilege escalation through key creation.
 
 ### Agent verification
 

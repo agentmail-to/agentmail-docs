@@ -22,7 +22,7 @@ Branch on `code`, not on `name` or `message`: the `name` and `message` fields ke
 
 ### missing_authorization
 
-The `Authorization` header was missing, did not use the required case-sensitive `Bearer ` scheme, used the scheme correctly but carried no key value after `Bearer `, or carried whitespace inside the key value (no credential contains whitespace) — the message states which. Send your API key as `Authorization: Bearer <api_key>`. Create a key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`.
+The `Authorization` header was missing, did not use the required case-sensitive `Bearer ` scheme, used the scheme correctly but carried no key value after `Bearer `, or carried whitespace inside the key value (no credential contains whitespace) — the message states which. Send your API key as `Authorization: Bearer <api_key>`. Create a key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`. Depending on how the request is routed, a request without the header can instead be refused with a bare `401` whose body is `{"message":"Unauthorized"}`; the remedy is the same.
 
 ### invalid_token_type
 
@@ -30,7 +30,7 @@ The endpoint requires an API key, but the request carried a console session toke
 
 ### unknown_api_key
 
-The API key was not recognized. Confirm you copied the full value (keys start with `am_`) and that the key has not been revoked. Create a new key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`.
+The API key was not recognized. Confirm you copied the full value (keys start with `am_`) and that the key has not been revoked. Create a new key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`. Depending on how the request is routed, an unknown key can instead be refused with a bare `403` whose body is `{"message":"Forbidden"}`; the remedy is the same.
 
 ### api_key_expired
 
@@ -90,7 +90,7 @@ The requested value (for example, an inbox username) is already in use. Choose a
 
 ### limit_exceeded
 
-A resource limit has been reached (for example, the webhook endpoint limit, or the number of [aliases](/inboxes#rules-and-limits) an inbox can have). Remove an existing resource before adding another, or email support@agentmail.cc to raise your limit. For agent-verification OTP attempts, the `fix` distinguishes the two states: while the exhausted code is still live, every submission is rejected (even the correct code) until it expires 24 hours from issue, after which `POST /v0/agent/sign-up` issues a fresh code with a reset attempt count; if the code has already expired, sign up again immediately. An [auto-forwarding](/auto-forwarding) confirmation code that has used its 10 attempts is rejected even when correct; call `POST /v0/forwarding/verifications` for a new code.
+A resource limit has been reached (for example, the webhook endpoint limit, or the number of [aliases](/inboxes#rules-and-limits) an inbox can have). Remove an existing resource before adding another, or email support@agentmail.cc to raise your limit. For agent-verification OTP attempts, the `fix` distinguishes the two states: while the exhausted code is still live, every submission is rejected (even the correct code) until it expires 24 hours from issue, after which `POST /v0/agent/human` with the same `human_email` sends a fresh code and keeps your API key; if the code has already expired, call it right away. Signing up again also sends a code, but it replaces your API key. An [auto-forwarding](/auto-forwarding) confirmation code that has used its 10 attempts is rejected even when correct; call `POST /v0/forwarding/verifications` for a new code.
 
 ### domain_not_verified
 

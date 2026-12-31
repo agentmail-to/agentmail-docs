@@ -15,9 +15,11 @@ Agents can pay for API usage directly over HTTP via x402 on any of the following
 
 - **[Polygon](https://polygon.technology/):** an EVM-compatible network offering high throughput and low gas fees.
 - **[Base](https://www.base.org/):** an Ethereum Layer 2 network incubated by Coinbase.
+- **Avalanche C-Chain:** the EVM-compatible chain of the Avalanche network.
+- **X Layer:** an EVM-compatible Layer 2 network.
 - **[Solana](https://solana.com/):** a high-throughput, low-fee non-EVM network.
 
-EVM chains (Polygon and Base) share the same client setup, while Solana uses the Solana-specific setup shown below.
+The EVM chains (Polygon, Base, Avalanche C-Chain, and X Layer) share the same client setup, while Solana uses the Solana-specific setup shown below.
 
 ### Base URLs
 
@@ -30,7 +32,7 @@ To authenticate with x402 instead of an API key, you must use the x402-specific 
 
 ### Prerequisites
 
-- A crypto wallet with USDC funds (EVM-compatible wallet on Polygon or Base, or a Solana wallet)
+- A crypto wallet with USDC funds (an EVM-compatible wallet on one of the EVM chains above, or a Solana wallet)
 - Node.js installed
 
 The x402 client applies a default spend control of $1 per payment. Two requests cost more than that: creating an inbox costs $2.00 and creating a domain costs $10.00. Before your first request, raise the cap with `setSpendControls` to the largest payment your agent will make, or the client will reject the payment before it is sent.

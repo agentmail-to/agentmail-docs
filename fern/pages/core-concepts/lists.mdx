@@ -68,33 +68,33 @@ agentmail lists list \
 
 ### Create entry
 
-Add an email address or domain to a list. The `reason` parameter is optional and available on block lists.
+Add an email address or domain to a list. The `reason` parameter is optional on every list.
 
 <CodeBlocks>
 ```python title="Python"
-# allow list - no reason needed
+# allow list
 client.lists.create("receive", "allow", entry="partner@example.com")
 
-# block list - reason optional
+# block list, with an optional reason
 client.lists.create("receive", "block", entry="spam@example.com", reason="spam")
 ```
 
 ```typescript title="TypeScript"
-// allow list - no reason needed
+// allow list
 await client.lists.create("receive", "allow", { entry: "partner@example.com" });
 
-// block list - reason optional
+// block list, with an optional reason
 await client.lists.create("receive", "block", { entry: "spam@example.com", reason: "spam" });
 ```
 
 ```bash title="CLI"
-# allow list - no reason needed
+# allow list
 agentmail lists create \
   --direction receive \
   --type allow \
   --entry partner@example.com
 
-# block list - reason optional
+# block list, with an optional reason
 agentmail lists create \
   --direction receive \
   --type block \
@@ -226,7 +226,7 @@ Copy one of the blocks below into Cursor or Claude for complete Lists API knowle
 
   API reference (org-level):
   - lists.list(direction, type, limit?, page_token?)
-  - lists.create(direction, type, entry, reason?), reason only for block lists
+  - lists.create(direction, type, entry, reason?)
   - lists.get(direction, type, entry)
   - lists.delete(direction, type, entry)
 
@@ -265,7 +265,7 @@ Copy one of the blocks below into Cursor or Claude for complete Lists API knowle
    *
    * API reference (org-level):
    * - lists.list(direction, type, { limit?, pageToken? })
-   * - lists.create(direction, type, { entry, reason? }) — reason only for block
+   * - lists.create(direction, type, { entry, reason? })
    * - lists.get(direction, type, entry)
    * - lists.delete(direction, type, entry)
    *

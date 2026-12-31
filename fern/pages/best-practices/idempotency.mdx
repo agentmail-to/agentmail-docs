@@ -13,7 +13,7 @@ This is a critical feature for building robust, fault-tolerant systems. Network 
 
 ## How AgentMail Handles Idempotency
 
-AgentMail supports idempotency for all `create` operations via an optional `client_id` parameter.
+AgentMail supports idempotency through an optional `client_id` parameter when you create an inbox, pod, domain, webhook, draft, or calendar event. Allow and block list entries don't take a `client_id`. A bearer API key takes one, but repeating that request returns a `409` instead of the key, because AgentMail shows a key only once.
 
 When you provide a `client_id` with a `create` request, AgentMail checks if a request with that same `client_id` has already been successfully completed.
 

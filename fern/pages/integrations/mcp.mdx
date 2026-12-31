@@ -11,8 +11,8 @@ The Model Context Protocol (MCP) is an open standard that lets AI clients call e
 
 The server supports two authentication paths:
 
-- **OAuth** (default, recommended for Claude Desktop, Claude.ai, and ChatGPT). The client signs in through `console.agentmail.to` and the server uses your console identity for every call.
-- **API key** (for Cursor, Windsurf, and other clients that do not implement the MCP OAuth flow). Pass the key as an `x-api-key` header; query-string keys end up in logs and history.
+- **OAuth** (default, recommended for Claude Desktop, Claude.ai, ChatGPT, and Cursor). The client signs in through `console.agentmail.to` and the server uses your console identity for every call.
+- **API key** (for Windsurf and other clients that do not implement the MCP OAuth flow). Pass the key as an `x-api-key` header; query-string keys end up in logs and history.
 
 If you belong to more than one AgentMail organization, the OAuth consent screen will ask you to pick which one to use before completing the connection.
 
@@ -42,17 +42,30 @@ AgentMail is available as a plugin in ChatGPT.
 
 ChatGPT asks you to confirm write actions, such as sending mail or connecting an app, before it runs them. To have ChatGPT act on new mail as it arrives, see [MCP Events](/integrations/mcp-events).
 
-### Cursor (API key)
+### Cursor
 
-1. Generate an API key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/mcp) under **Settings**, then **API Keys**.
-2. Open Cursor settings, go to **MCP**, and add a server with this config:
+Add the server to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in a project. Cursor opens the sign-in page the first time it connects:
 
 ```json
 {
-  "agentmail": {
-    "url": "https://mcp.agentmail.to/mcp",
-    "headers": {
-      "x-api-key": "${AGENTMAIL_API_KEY}"
+  "mcpServers": {
+    "agentmail": {
+      "url": "https://mcp.agentmail.to/mcp"
+    }
+  }
+}
+```
+
+To use an API key instead, generate one at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/mcp) under **Settings**, then **API Keys**. Set it as `AGENTMAIL_API_KEY` in the environment Cursor starts from:
+
+```json
+{
+  "mcpServers": {
+    "agentmail": {
+      "url": "https://mcp.agentmail.to/mcp",
+      "headers": {
+        "x-api-key": "${env:AGENTMAIL_API_KEY}"
+      }
     }
   }
 }
@@ -60,7 +73,7 @@ ChatGPT asks you to confirm write actions, such as sending mail or connecting an
 
 ### Windsurf and other MCP clients
 
-Use the same URL and header pattern as Cursor. If a client cannot send custom headers, use the [stdio-based compatibility bridge](https://github.com/agentmail-to/agentmail-mcp) instead and pass `AGENTMAIL_API_KEY` through the subprocess environment.
+Use the same URL and `x-api-key` header as Cursor's API key setup. If a client cannot send custom headers, use the [stdio-based compatibility bridge](https://github.com/agentmail-to/agentmail-mcp) instead and pass `AGENTMAIL_API_KEY` through the subprocess environment.
 
 ### Claude Code
 
