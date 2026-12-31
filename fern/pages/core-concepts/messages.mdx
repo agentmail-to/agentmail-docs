@@ -76,7 +76,7 @@ const sentMessage = await client.inboxes.messages.send(
 	}
 )
 
-console.log(`Message sent successfully with ID: ${sentMessage.id}`);
+console.log(`Message sent successfully with ID: ${sentMessage.messageId}`);
 ````
 
 ```bash title="CLI"
@@ -173,38 +173,38 @@ Replying to an existing `Message` adds your new `Message` to the same `Thread`, 
 
 <CodeBlocks>
 ```python
-# Python example
+import base64
+
+# attachment content must be base64 encoded
+with open("resume.pdf", "rb") as file:
+    resume = base64.b64encode(file.read()).decode()
+
 reply = client.inboxes.messages.reply(
-    inbox_id='my_inbox@domain.com'
-    message_id='<abc123@agentmail.to>',
+    inbox_id="my_inbox@domain.com",
+    message_id="<abc123@agentmail.to>",
     text="Thanks for the referral!",
-    attachments=[
-        SendAttachment(
-            content="resume" # this would obviously be your resume content, refer to the attachment section of the core-concepts for more details
-        )
-    ]
+    attachments=[{"filename": "resume.pdf", "content": resume}],
 )
 
 print(f"Reply sent successfully with ID: {reply.message_id}")
 
 ````
 ```typescript title="TypeScript"
+import { readFile } from "node:fs/promises";
 
+// attachment content must be base64 encoded
+const resume = await readFile("resume.pdf", "base64");
 
 const reply = await client.inboxes.messages.reply(
 	"my_inbox@domain.com",
 	"<abc123@agentmail.to>",
 	{
 		text: "Thanks for the referral!",
-		attachments: [
-			{
-				content: "resume"
-			}
-		]
+		attachments: [{ filename: "resume.pdf", content: resume }]
 	}
 )
 
-console.log(`Reply sent successfully with ID: ${reply.id}`);
+console.log(`Reply sent successfully with ID: ${reply.messageId}`);
 ````
 
 ```bash title="CLI"
@@ -269,7 +269,7 @@ Copy one of the blocks below into Cursor or Claude for complete Messages API kno
 
   API reference:
   - messages.send(inbox_id, to, subject, text, html?, cc?, bcc?, reply_to?, labels?, attachments?)
-  - messages.list(inbox_id, limit?, page_token?, labels?, before?, after?, from?, to?, subject?)
+  - messages.list(inbox_id, limit?, page_token?, labels?, before?, after?, from_?, to?, subject?)
   - messages.search(inbox_id, q, limit?, page_token?, before?, after?) — full-text, relevance-ranked
   - messages.get(inbox_id, message_id)
   - messages.reply(inbox_id, message_id, text, html?, attachments?, reply_all?)

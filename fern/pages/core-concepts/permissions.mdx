@@ -253,7 +253,7 @@ const key = await client.apiKeys.create({
   },
 });
 
-console.log(key.apiKey);
+if ("apiKey" in key) console.log(key.apiKey);
 ```
 
 ```bash title="CLI"
@@ -534,7 +534,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
       name: "read-only",
       permissions: { inboxRead: true, messageRead: true },
     });
-    console.log(key.apiKey);
+    if ("apiKey" in key) console.log(key.apiKey);
   }
   main();
   ```

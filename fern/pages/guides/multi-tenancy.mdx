@@ -127,7 +127,7 @@ const inboxKey = await client.inboxes.apiKeys.create(inbox.inboxId, {
   name: "support-inbox-key",
 });
 
-console.log(inboxKey.apiKey);
+if ("apiKey" in inboxKey) console.log(inboxKey.apiKey);
 ```
 </CodeBlocks>
 
@@ -281,7 +281,7 @@ async function onboardTenant(tenantId: string, domainName: string) {
     podId: pod.podId,
     inboxId: inbox.inboxId,
     podApiKey: key.apiKey, // deliver securely to tenant
-    inboxApiKey: inboxKey.apiKey,
+    inboxApiKey: "apiKey" in inboxKey ? inboxKey.apiKey : undefined,
     webhookId: webhook.webhookId,
   };
 }
