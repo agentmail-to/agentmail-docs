@@ -24,6 +24,15 @@ When you create an API key with a `permissions` object, it switches from "full a
   This default also applies to existing keys without a `permissions` field. The whitelist only activates when you explicitly provide the `permissions` object.
 </Callout>
 
+### Updating permissions
+
+[Updating a key](https://docs.agentmail.to/api-reference/api-keys/update) works differently from creating one:
+
+- **The key has a `permissions` object**: Leaving a permission out of the update doesn't revoke it. Set it to `false`.
+- **The key has no `permissions` field**: The key keeps only the permissions you set to `true`, so list every one it still needs.
+
+In both cases, send `app_connect: false` if the key shouldn't sign in to apps.
+
 ### Intersection with scope
 
 Permissions are intersected with the key's scope. A key scoped to a single inbox cannot gain organization-level capabilities (like `inbox_create` or `domain_create`) even if those permissions are set to `true`. The effective permissions are always the intersection of what the scope allows and what the `permissions` object grants.
@@ -461,7 +470,8 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
   AgentMail Permissions — copy into Cursor/Claude.
 
   Permissions are a whitelist on API keys. No `permissions` field = full access.
-  When `permissions` is set, only `True` values are granted; omitted or `False` = denied.
+  When a key is created with `permissions`, only `True` values are granted; omitted or `False` = denied.
+  An update doesn't revoke what it omits: set it to `False`. If the key had no `permissions`, list every one to keep.
   Permissions intersect with scope (pod/inbox). A restricted key cannot create a more privileged child key.
 
   Permission fields (all optional<bool>, resource_action format):
@@ -501,7 +511,8 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
    * AgentMail Permissions — copy into Cursor/Claude.
    *
    * Permissions are a whitelist on API keys. No `permissions` field = full access.
-   * When `permissions` is set, only `true` values are granted; omitted or `false` = denied.
+   * When a key is created with `permissions`, only `true` values are granted; omitted or `false` = denied.
+   * An update doesn't revoke what it omits: set it to `false`. If the key had no `permissions`, list every one to keep.
    * Permissions intersect with scope (pod/inbox). A restricted key cannot create a more privileged child key.
    *
    * Permission fields (all optional boolean, resourceAction format):

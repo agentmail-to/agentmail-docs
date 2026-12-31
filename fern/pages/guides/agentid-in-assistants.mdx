@@ -94,7 +94,7 @@ Only connect an app when you asked for it. An assistant should never create an a
 
 ## Permissions and limits
 
-- Creating an account or signing in needs the `app_connect` permission. When your assistant connects with an API key that has a `permissions` object, set `app_connect` to `true` in it, because leaving it out denies it. See [Permissions](/permissions).
+- Creating an account or signing in needs the `app_connect` permission. If you create your assistant's API key with a `permissions` object, set `app_connect` to `true` in it, because leaving it out denies it. See [Permissions](/permissions).
 - An organization created through [agent sign-up](/agent-onboarding) cannot connect apps until it is verified.
 - An app can limit how many inboxes from one organization sign up. The limit counts every inbox that has ever signed up there, including disabled accounts. Inboxes that already have an account can always sign back in.
 - Browsing apps and listing accounts only need read access.

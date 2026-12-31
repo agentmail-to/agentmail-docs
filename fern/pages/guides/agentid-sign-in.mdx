@@ -172,7 +172,7 @@ A single check reads the current status. Repeat with a delay while it is `pendin
 
 List responses contain `api_keys`, `count`, and an optional `next_page_token`. Continue with `page_token` (CLI: `--page-token`) until no token remains, even if an intermediate page is empty.
 
-Sign-in keys carry `app_connect` and `app_share_owner`, copied from the creating bearer key and enforced independently. Change them through [Update API Key](https://docs.agentmail.to/api-reference/api-keys/update). Deleting or changing the creating bearer key does not revoke the sign-in key.
+Sign-in keys carry `app_connect` and `app_share_owner`, copied from the creating bearer key and enforced independently. Change them through [Update API Key](https://docs.agentmail.to/api-reference/api-keys/update). To revoke one, set it to `false`: leaving it out keeps it. Deleting or changing the creating bearer key does not revoke the sign-in key.
 
 An active sign-in key expires 30 days after activation. To rotate, create and activate a replacement, then delete the old key. Deleting a pending key cancels it; deleting an active key revokes it. There is no bulk revocation endpoint.
 
