@@ -65,10 +65,89 @@ types:
     properties:
       status: UpdateBrowserStatus
 
+  ExecuteBrowserTimeoutMs:
+    type: integer
+    docs: How long the code may run, in milliseconds. Defaults to 10000, the most it may run.
+    validation:
+      min: 1000
+      max: 10000
+
+  ExecuteBrowserRequest:
+    properties:
+      code:
+        type: string
+        docs: |
+          The body of an async function, at most 100 KB. Its return value is the result, and must
+          survive `JSON.stringify`.
+      timeout_ms: optional<ExecuteBrowserTimeoutMs>
+      reset:
+        type: optional<boolean>
+        docs: |
+          Close the controller first, so the code starts on a new one with `globalThis` empty.
+          Defaults to false.
+
+  ExecuteBrowserLog:
+    properties:
+      level:
+        type: string
+        docs: The `console` method the code called, such as `log` or `error`.
+      text:
+        type: string
+        docs: What it logged, cut at 1,000 characters.
+
+  ExecuteBrowserError:
+    properties:
+      name:
+        type: string
+        docs: |
+          The thrown error's name, or one of the server's own: `CallTimeoutError` (the code ran past
+          its time), `ControllerClosedError` (the controller tab closed or navigated, and its state
+          is gone), `ConnectionLostError` (the connection to the browser dropped; the browser and
+          `globalThis` may well have survived), `ResultTooLargeError` (the reply would be over 5.5
+          MB; the code ran to the end) or `RelayLimitError` (the browser sent more than 32 MB in one
+          message, or 100 MB in all).
+      message: string
+      stack: optional<string>
+
+  ExecuteBrowserResponse:
+    properties:
+      result:
+        type: optional<unknown>
+        docs: What the code returned. Absent when it returned nothing, or on error.
+      error:
+        type: optional<ExecuteBrowserError>
+        docs: Present only when the code threw, timed out or couldn't finish.
+      logs:
+        type: list<ExecuteBrowserLog>
+        docs: The first 100 entries the code logged.
+      reset:
+        type: boolean
+        docs: The controller was new for this call, so `globalThis` started empty.
+      duration_ms:
+        type: integer
+        docs: How long the call took, in milliseconds.
+
 errors:
   BrowserForbiddenError:
     status-code: 403
     type: global.ErrorResponse
+  BrowserBusyError:
+    status-code: 429
+    type: global.ErrorResponse
+    docs: |
+      Another call is running on this browser, so nothing ran. Retry after the `Retry-After`
+      header's 2 s. The organization's rate limit answers 429 too, under the name
+      `RateLimitError`.
+  BrowserBadGatewayError:
+    status-code: 502
+    type: global.ErrorResponse
+    docs: The controller tab couldn't be set up before the code started. Retry once, then with `reset`.
+  BrowserUnavailableError:
+    status-code: 503
+    type: global.ErrorResponse
+    docs: |
+      The browser or its provider couldn't be reached, or getting the browser ready left too little
+      time to run the code. Honor the `Retry-After` header when present.
 service:
   url: Http
   base-path: /browsers
@@ -129,3 +208,47 @@ service:
         - BrowserForbiddenError
         - global.NotFoundError
         - global.ConflictError
+
+    execute:
+      method: POST
+      path: /{browser_id}/execute
+      display-name: Execute Browser Code
+      docs: |
+        Runs JavaScript on an active browser, with a Chrome DevTools Protocol (CDP) session to
+        drive it, and returns what the code returns. It does what `cdp_url` does, for a caller that
+        can't open a WebSocket to it, such as an agent in a sandbox.
+
+        `code` is the body of an async function. In scope:
+        - `cdp.send(method, params?, sessionId?)`, which resolves to the command's result or
+          rejects with its CDP error.
+        - `cdp.on(method, listener)` and `cdp.off(method, listener)`, for every event on the
+          call's connection. A listener gets `(params, sessionId)`.
+        - `console`, whose output comes back in `logs`.
+        - `setTimeout`, `setInterval`, `clearTimeout` and `clearInterval`, which end with the call.
+
+        The code runs in a tab of its own, the controller, at `about:blank#agentmail-controller`.
+        Skip it when picking a page from `Target.getTargets`: navigating it ends the code. What the
+        code keeps on `globalThis` is there for the next call; `reset` in the reply says when it
+        started empty. A session id from `Target.attachToTarget` ends with its call, so keep target
+        ids on `globalThis` and attach again in each call.
+
+        Needs `browser_read` and `browser_create`, and every permission the browser's own key
+        holds. One call runs at a time on each browser; drive several tabs at once in one call, for
+        example with `Promise.all`.
+
+        Once the code has started, the call answers 200 whether the code returned, threw or timed
+        out, and `error` says which. The errors below are for a call whose code never started,
+        though a call that fails late, after its code ran, can still answer 5xx, so a retry may run
+        the code again.
+      path-parameters:
+        browser_id: BrowserId
+      request: ExecuteBrowserRequest
+      response: ExecuteBrowserResponse
+      errors:
+        - global.ValidationError
+        - BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - BrowserBusyError
+        - BrowserBadGatewayError
+        - BrowserUnavailableError

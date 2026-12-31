@@ -68,3 +68,47 @@ service:
         - browsers.BrowserForbiddenError
         - global.NotFoundError
         - global.ConflictError
+
+    execute:
+      method: POST
+      path: /{browser_id}/execute
+      display-name: Execute Inbox Browser Code
+      docs: |
+        Runs JavaScript on an active browser, with a Chrome DevTools Protocol (CDP) session to
+        drive it, and returns what the code returns. It does what `cdp_url` does, for a caller that
+        can't open a WebSocket to it, such as an agent in a sandbox.
+
+        `code` is the body of an async function. In scope:
+        - `cdp.send(method, params?, sessionId?)`, which resolves to the command's result or
+          rejects with its CDP error.
+        - `cdp.on(method, listener)` and `cdp.off(method, listener)`, for every event on the
+          call's connection. A listener gets `(params, sessionId)`.
+        - `console`, whose output comes back in `logs`.
+        - `setTimeout`, `setInterval`, `clearTimeout` and `clearInterval`, which end with the call.
+
+        The code runs in a tab of its own, the controller, at `about:blank#agentmail-controller`.
+        Skip it when picking a page from `Target.getTargets`: navigating it ends the code. What the
+        code keeps on `globalThis` is there for the next call; `reset` in the reply says when it
+        started empty. A session id from `Target.attachToTarget` ends with its call, so keep target
+        ids on `globalThis` and attach again in each call.
+
+        Needs `browser_read` and `browser_create`, and every permission the browser's own key
+        holds. One call runs at a time on each browser; drive several tabs at once in one call, for
+        example with `Promise.all`.
+
+        Once the code has started, the call answers 200 whether the code returned, threw or timed
+        out, and `error` says which. The errors below are for a call whose code never started,
+        though a call that fails late, after its code ran, can still answer 5xx, so a retry may run
+        the code again.
+      path-parameters:
+        browser_id: browsers.BrowserId
+      request: browsers.ExecuteBrowserRequest
+      response: browsers.ExecuteBrowserResponse
+      errors:
+        - global.ValidationError
+        - browsers.BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - browsers.BrowserBusyError
+        - browsers.BrowserBadGatewayError
+        - browsers.BrowserUnavailableError

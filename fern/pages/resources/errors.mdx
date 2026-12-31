@@ -243,6 +243,10 @@ You are sending requests too quickly or have hit a usage limit, including the se
 
 A downstream service is temporarily unavailable. Retry the request after a short delay with exponential backoff.
 
+### bad_gateway
+
+A service the request depends on answered, but not in a way that could be used, such as a browser whose controller tab couldn't be set up for [Execute Browser Code](/api-reference/browsers/execute). Retry the request once; the error's `fix` says what else to try.
+
 ### internal_error
 
 A server-side error, not a problem with your request. Retry with exponential backoff; if it persists, email support@agentmail.cc.
