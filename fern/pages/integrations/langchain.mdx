@@ -82,7 +82,7 @@ The toolkit exposes one tool per AgentMail operation.
 | `agentmail_list_inboxes` | List inboxes the account owns |
 | `agentmail_create_inbox` | Create a new inbox with a generated username |
 | `agentmail_list_threads` | List threads across your inboxes, with a label filter |
-| `agentmail_get_thread` | Read a thread, up to its 100 newest messages |
+| `agentmail_get_thread` | Read a thread's messages, with each text cut to 4,000 characters |
 
 <Note>
 In version 0.2.0, `agentmail_create_inbox` fails when the model passes a username, display name, domain or client ID, and the list tools fail when it passes `before` or `after`. Create the inbox with the [Python SDK](/inboxes) when you want to choose its address.
@@ -93,7 +93,7 @@ In version 0.2.0, `agentmail_create_inbox` fails when the model passes a usernam
 | Tool | Description |
 | --- | --- |
 | `agentmail_list_messages` | List messages inside an inbox |
-| `agentmail_get_message` | Fetch one message with its full plain-text body |
+| `agentmail_get_message` | Fetch one message, with its text cut to 6,000 characters |
 | `agentmail_send_message` | Send a new email |
 | `agentmail_reply_to_message` | Reply inside an existing thread (with optional reply-all) |
 | `agentmail_update_message_labels` | Add or remove labels (archive, follow-up, etc.) |

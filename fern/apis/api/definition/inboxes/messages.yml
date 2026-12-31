@@ -45,13 +45,13 @@ service:
           include_trash: optional<global.IncludeTrash>
           from:
             type: optional<list<string>>
-            docs: "Filter to messages whose sender has a word starting with this value, ignoring case: `acme` finds `jane@acme.com`. Every word you pass needs at least two characters. Repeatable; all values must match."
+            docs: "Filter to messages whose sender has a word starting with this value, ignoring case: `acme` finds `jane@acme.com`. Every word you pass needs 2 to 24 characters. Repeatable; all values must match."
           to:
             type: optional<list<string>>
-            docs: "Filter to messages with a recipient (to, cc, or bcc) that has a word starting with this value, ignoring case: `acme` finds `jane@acme.com`. Every word you pass needs at least two characters. Repeatable; all values must match."
+            docs: "Filter to messages with a recipient (to, cc, or bcc) that has a word starting with this value, ignoring case: `acme` finds `jane@acme.com`. Every word you pass needs 2 to 24 characters. Repeatable; all values must match."
           subject:
             type: optional<list<string>>
-            docs: Filter to messages whose subject has a word starting with this value, ignoring case. Every word you pass needs at least two characters. Repeatable; all values must match.
+            docs: Filter to messages whose subject has a word starting with this value, ignoring case. Every word you pass needs 2 to 24 characters. Repeatable; all values must match.
       response: messages.ListMessagesResponse
       errors:
         - global.NotFoundError
