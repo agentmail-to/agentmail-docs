@@ -13,13 +13,13 @@ description: AgentMail's x402 integration for HTTP-native payments
 
 Agents can pay for API usage directly over HTTP via x402 on any of the following chains:
 
-- **[Polygon](https://polygon.technology/):** an EVM-compatible network offering high throughput and low gas fees.
-- **[Base](https://www.base.org/):** an Ethereum Layer 2 network incubated by Coinbase.
-- **Avalanche C-Chain:** the EVM-compatible chain of the Avalanche network.
-- **X Layer:** an EVM-compatible Layer 2 network.
-- **[Solana](https://solana.com/):** a high-throughput, low-fee non-EVM network.
+- **[Polygon](https://polygon.technology/)** (`eip155:137`): an EVM-compatible network offering high throughput and low gas fees.
+- **[Base](https://www.base.org/)** (`eip155:8453`): an Ethereum Layer 2 network incubated by Coinbase.
+- **Avalanche C-Chain** (`eip155:43114`): the EVM-compatible chain of the Avalanche network.
+- **X Layer** (`eip155:196`): an EVM-compatible Layer 2 network. It needs [an extra setting](#pay-on-x-layer).
+- **[Solana](https://solana.com/)** (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`): a high-throughput, low-fee non-EVM network.
 
-The EVM chains (Polygon, Base, Avalanche C-Chain, and X Layer) share the same client setup, while Solana uses the Solana-specific setup shown below.
+The EVM chains (Polygon, Base, Avalanche C-Chain, and X Layer) use the same packages and signer. Register only the chain that holds your USDC, by its ID in the list above. The wildcard `eip155:*` matches all four, so the client pays on the first one that AgentMail quotes, currently Base, wherever your USDC is. Solana uses the Solana-specific setup shown below.
 
 ### Base URLs
 
@@ -66,7 +66,9 @@ The x402 client applies a default spend control of $1 per payment. Two requests 
     const signer = privateKeyToAccount(PRIVATE_KEY);
 
     const x402 = new x402Client();
-    x402.register("eip155:*", new ExactEvmScheme(signer));
+
+    // eip155:8453 is Base: use the ID of the chain that holds your USDC
+    x402.register("eip155:8453", new ExactEvmScheme(signer));
 
     // inbox creation is priced at $2.00, above the client's $1 default cap
     // (use "$10" if your agent will also create domains, which cost $10.00)
@@ -163,6 +165,27 @@ The x402 client applies a default spend control of $1 per payment. Two requests 
     ```
 
 </CodeBlocks>
+
+### Pay on X Layer
+
+On X Layer, AgentMail takes bridged USDC, the token at `0x74b7f16337b8972027f6196a17a631ac6de26d22`. It doesn't take the USDC that Circle issues there. The x402 client doesn't recognize the bridged token, so it rejects every request, free ones included, until you allow it. In the EVM quickstart, replace the `register` and `setSpendControls` calls with:
+
+```typescript title="TypeScript"
+x402.register("eip155:196", new ExactEvmScheme(signer));
+
+x402.setSpendControls({
+  allowedAssets: [
+    {
+      network: "eip155:196",
+      asset: "0x74b7f16337b8972027f6196a17a631ac6de26d22",
+      // the token has six decimals: 2000000 is $2.00, 10000000 is $10.00
+      maxAmountPerPayment: "2000000",
+    },
+  ],
+});
+```
+
+Set this cap as a whole number in the token's smallest unit, not as a dollar amount. Without it, the client signs any amount in this token.
 
 ## How it works
 
