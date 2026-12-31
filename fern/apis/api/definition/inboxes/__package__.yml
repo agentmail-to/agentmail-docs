@@ -307,7 +307,7 @@ service:
       docs: |
         **CLI:**
         ```bash
-        agentmail inboxes create --display-name "My Agent" --username myagent --domain agentmail.to
+        agentmail inboxes create --json '{"display_name": "My Agent", "username": "myagent", "domain": "agentmail.to"}'
         ```
       request: optional<CreateInboxRequest>
       response: Inbox
@@ -322,7 +322,7 @@ service:
       docs: |
         **CLI:**
         ```bash
-        agentmail inboxes update --inbox-id <inbox_id> --display-name "Updated Name"
+        agentmail inboxes update --inbox-id <inbox_id> --json '{"display_name": "Updated Name"}'
         ```
 
         To deactivate an inbox, set `status` to `deactivated`; set it back to

@@ -353,7 +353,7 @@ agentmail agent sign-up --human-email you@example.com --username my-agent --refe
 agentmail agent verify --otp-code 123456
 
 # create an inbox
-agentmail inboxes create --display-name "My AI Agent"
+agentmail inboxes create --json '{"display_name": "My AI Agent"}'
 
 # send an email (replace <inbox_id> with the id from above)
 agentmail inboxes messages send \

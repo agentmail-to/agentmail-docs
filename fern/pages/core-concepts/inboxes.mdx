@@ -119,10 +119,11 @@ console.log(`Total Inboxes: ${allInboxes.count}`);
 
 ```bash title="CLI"
 # create an inbox
-agentmail inboxes create \
-  --username docs-testing \
-  --domain domain.com \
-  --display-name "Docs Tester"
+agentmail inboxes create --json '{
+  "username": "docs-testing",
+  "domain": "domain.com",
+  "display_name": "Docs Tester"
+}'
 
 # get an inbox
 agentmail inboxes get --inbox-id my_name@domain.com

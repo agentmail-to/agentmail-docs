@@ -53,8 +53,8 @@ paths:
 
         ```bash
 
-        agentmail inboxes create --display-name "My Agent" --username myagent
-        --domain agentmail.to
+        agentmail inboxes create --json '{"display_name": "My Agent",
+        "username": "myagent", "domain": "agentmail.to"}'
 
         ```
       operationId: inboxes_create
@@ -196,8 +196,8 @@ paths:
 
         ```bash
 
-        agentmail inboxes update --inbox-id <inbox_id> --display-name "Updated
-        Name"
+        agentmail inboxes update --inbox-id <inbox_id> --json '{"display_name":
+        "Updated Name"}'
 
         ```
 
@@ -14769,8 +14769,8 @@ paths:
 
         ```bash
 
-        agentmail pods inboxes create --pod-id <pod_id> --username myagent
-        --domain example.com
+        agentmail pods inboxes create --pod-id <pod_id> --json '{"username":
+        "myagent", "domain": "example.com"}'
 
         ```
       operationId: pods_inboxes_create
@@ -14922,10 +14922,14 @@ paths:
       security:
         - BearerAuth: []
     patch:
-      description: |-
+      description: >-
         **CLI:**
+
         ```bash
+
         agentmail pods inboxes update --pod-id <pod_id> --inbox-id <inbox_id>
+        --json '{"display_name": "Updated Name"}'
+
         ```
       operationId: pods_inboxes_update
       tags:

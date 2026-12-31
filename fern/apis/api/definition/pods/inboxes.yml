@@ -77,7 +77,7 @@ service:
       docs: |
         **CLI:**
         ```bash
-        agentmail pods inboxes create --pod-id <pod_id> --username myagent --domain example.com
+        agentmail pods inboxes create --pod-id <pod_id> --json '{"username": "myagent", "domain": "example.com"}'
         ```
       request: inboxes.CreateInboxRequest
       response: inboxes.Inbox
@@ -92,7 +92,7 @@ service:
       docs: |
         **CLI:**
         ```bash
-        agentmail pods inboxes update --pod-id <pod_id> --inbox-id <inbox_id>
+        agentmail pods inboxes update --pod-id <pod_id> --inbox-id <inbox_id> --json '{"display_name": "Updated Name"}'
         ```
       path-parameters:
         inbox_id: inboxes.InboxId

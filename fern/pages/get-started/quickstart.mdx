@@ -64,7 +64,7 @@ For agents that sign themselves up programmatically, no Console or dashboard nee
     <CodeBlocks>
       ```bash title="CLI"
       # create an inbox
-      agentmail inboxes create
+      agentmail inboxes create --json '{}'
 
       # send an email (replace <inbox_id> with the id from above)
       agentmail inboxes messages send \
@@ -199,7 +199,7 @@ For developers who want to try AgentMail from the Console.
 
       ```bash title="CLI"
       # create an inbox
-      agentmail inboxes create
+      agentmail inboxes create --json '{}'
 
       # send an email (replace <inbox_id> with the id from above)
       agentmail inboxes messages send \

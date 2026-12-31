@@ -81,7 +81,7 @@ Use `--help` on any command for details, or `--schema` for a machine-readable de
 agentmail inboxes list
 
 # Create an inbox
-agentmail inboxes create --display-name "My Inbox"
+agentmail inboxes create --json '{"display_name": "My Inbox"}'
 
 # Send a message
 agentmail inboxes messages send \

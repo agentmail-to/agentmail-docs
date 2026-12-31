@@ -59,8 +59,7 @@ const domain = await client.pods.domains.create(pod.podId, {
 # create an inbox in the pod
 agentmail pods inboxes create \
   --pod-id <pod-id> \
-  --username support \
-  --display-name "Acme Support"
+  --json '{"username": "support", "display_name": "Acme Support"}'
 
 # add a custom domain to the pod
 agentmail pods domains create \
