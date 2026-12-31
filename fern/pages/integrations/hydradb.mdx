@@ -22,14 +22,15 @@ Other integrations give an agent an inbox. This one connects an inbox you alread
 
 1. An [AgentMail account](https://agentmail.to/) with an API key from the [AgentMail Console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/hydradb).
 2. A [HydraDB account](https://hydradb.com) with an API key and a target database.
-3. Python 3.9+.
+3. Python 3.9+ and Node.js 22 or later.
 
 ## Setup
 
-Install the connector:
+Install the connector and the HydraDB TypeScript SDK, which it uses to send email to HydraDB:
 
 ```bash
 pip install hydradb-agentmail-plugin
+npm install --prefix "$HOME/.hydradb/python-plugins" --save-exact @hydradb/sdk@2.1.11
 ```
 
 Set your keys and target database:
@@ -54,10 +55,10 @@ Or scope to a single inbox:
 agentmail-sync agent@agentmail.to
 ```
 
-Call it from your own code, for example from an AgentMail webhook handler:
+Call it from your own code, for example from an AgentMail webhook handler. The module is `hydradb_agentmail`, so you can use it next to the AgentMail SDK. Before version 0.2.0 it was named `agentmail`.
 
 ```python title="Python"
-from agentmail import AgentMailConfig, HydraDBConfig, sync
+from hydradb_agentmail import AgentMailConfig, HydraDBConfig, sync
 
 count = sync(
     AgentMailConfig(api_key="your-agentmail-key"),
