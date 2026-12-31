@@ -64,7 +64,7 @@ For agents that sign themselves up programmatically, no Console or dashboard nee
     <CodeBlocks>
       ```bash title="CLI"
       # create an inbox
-      agentmail inboxes create
+      agentmail inboxes create --json '{}'
 
       # send an email (replace <inbox_id> with the id from above)
       agentmail inboxes messages send \
@@ -199,7 +199,7 @@ For developers who want to try AgentMail from the Console.
 
       ```bash title="CLI"
       # create an inbox
-      agentmail inboxes create
+      agentmail inboxes create --json '{}'
 
       # send an email (replace <inbox_id> with the id from above)
       agentmail inboxes messages send \
@@ -251,7 +251,8 @@ Copy one of the blocks below into Cursor or Claude for a complete, working Agent
   API reference:
   - inboxes.create(request=CreateInboxRequest(username?, domain?, display_name?, client_id?)) — client_id for idempotent retries
   - messages.send(inbox_id, to, subject, text, html?, cc?, bcc?, reply_to?, attachments?)
-  - messages.list(inbox_id, limit?, page_token?, labels?) — receive emails; use extracted_text/extracted_html for reply content
+  - messages.list(inbox_id, limit?, page_token?, labels?) — receive emails; items have a preview, not the body
+  - messages.get(inbox_id, message_id) — the full message; use extracted_text/extracted_html for reply content
 
   Errors: SDK raises on 4xx/5xx. Inspect error.body.message or str(e).
   Rate limit: 429 with Retry-After header. Implement exponential backoff for retries.
@@ -301,7 +302,8 @@ Copy one of the blocks below into Cursor or Claude for a complete, working Agent
    * API reference:
    * - inboxes.create({ username?, domain?, displayName?, clientId? }) — clientId for idempotent retries
    * - messages.send(inboxId, { to, subject, text, html?, cc?, bcc?, replyTo?, attachments? })
-   * - messages.list(inboxId, { limit?, pageToken?, labels? }) — receive; use extractedText/extractedHtml for reply content
+   * - messages.list(inboxId, { limit?, pageToken?, labels? }) — receive; items have a preview, not the body
+   * - messages.get(inboxId, messageId) — the full message; use extractedText/extractedHtml for reply content
    *
    * Errors: SDK throws on 4xx/5xx. Check error.body?.message.
    * Rate limit: 429 with Retry-After header. Use exponential backoff for retries.

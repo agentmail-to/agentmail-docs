@@ -23,10 +23,10 @@ description: AgentMail's LangChain integration
 
 ## Setup
 
-Install the integration package:
+Install the integration package from GitHub, along with the packages the quickstart uses. The code on this page needs version 0.2.0, and PyPI still has 0.1.0:
 
 ```bash
-pip install langchain-agentmail
+pip install "git+https://github.com/agentmail-to/langchain-agentmail.git" langchain-openai langgraph
 ```
 
 Set your API key:
@@ -80,16 +80,20 @@ The toolkit exposes one tool per AgentMail operation.
 | Tool | Description |
 | --- | --- |
 | `agentmail_list_inboxes` | List inboxes the account owns |
-| `agentmail_create_inbox` | Create a new inbox (random or custom username) |
-| `agentmail_list_threads` | List threads across an inbox with label / time filters |
-| `agentmail_get_thread` | Pull every message in a thread |
+| `agentmail_create_inbox` | Create a new inbox with a generated username |
+| `agentmail_list_threads` | List threads across your inboxes, with a label filter |
+| `agentmail_get_thread` | Read a thread's messages, with each text cut to 4,000 characters |
+
+<Note>
+In version 0.2.0, `agentmail_create_inbox` fails when the model passes a username, display name, domain or client ID, and the list tools fail when it passes `before` or `after`. Create the inbox with the [Python SDK](/inboxes) when you want to choose its address.
+</Note>
 
 ### Message operations
 
 | Tool | Description |
 | --- | --- |
 | `agentmail_list_messages` | List messages inside an inbox |
-| `agentmail_get_message` | Fetch one message with its full plain-text body |
+| `agentmail_get_message` | Fetch one message, with its text cut to 6,000 characters |
 | `agentmail_send_message` | Send a new email |
 | `agentmail_reply_to_message` | Reply inside an existing thread (with optional reply-all) |
 | `agentmail_update_message_labels` | Add or remove labels (archive, follow-up, etc.) |
@@ -125,27 +129,51 @@ For a quick keyword search without embeddings, use the bundled `AgentMailRetriev
 
 ## Inbound email via webhooks
 
-The `webhooks` extra ships a FastAPI router with svix-compatible signature verification so a LangGraph agent can react to inbound mail:
+The `webhooks` extra adds FastAPI. Check the signature with the package's `verify_signature`, then hand the event to your LangGraph agent:
 
 ```bash
-pip install 'langchain-agentmail[webhooks]'
+pip install "langchain-agentmail[webhooks] @ git+https://github.com/agentmail-to/langchain-agentmail.git"
 ```
 
 ```python title="Python"
-from fastapi import FastAPI
-from langchain_agentmail.webhooks import AgentMailEvent, create_fastapi_router
+import json
+import os
 
-async def on_event(event: AgentMailEvent) -> None:
-    if event.event_type == "message.received":
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from langchain_agentmail.webhooks import InvalidSignatureError, verify_signature
+
+app = FastAPI()
+
+
+def handle_event(event: dict) -> None:
+    if event["event_type"] == "message.received":
         # drive your LangGraph agent here
         ...
 
-app = FastAPI()
-app.include_router(
-    create_fastapi_router(on_event),  # reads AGENTMAIL_WEBHOOK_SECRET
-    prefix="/agentmail",
-)
+
+@app.post("/agentmail")
+async def receive(request: Request, tasks: BackgroundTasks) -> dict:
+    body = await request.body()
+    try:
+        verify_signature(
+            payload=body,
+            secret=os.environ["AGENTMAIL_WEBHOOK_SECRET"],
+            svix_id=request.headers.get("svix-id", ""),
+            svix_timestamp=request.headers.get("svix-timestamp", ""),
+            svix_signature=request.headers.get("svix-signature", ""),
+        )
+    except InvalidSignatureError:
+        raise HTTPException(status_code=400, detail="Invalid signature")
+    # answer first, then run the agent
+    tasks.add_task(handle_event, json.loads(body))
+    return {"ok": True}
 ```
+
+Register the public URL of this route, such as `https://your-app.com/agentmail`, as a [webhook](/webhooks-overview), and set `AGENTMAIL_WEBHOOK_SECRET` to the secret from the response.
+
+<Note>
+The package also has a ready-made router, `create_fastapi_router`. In version 0.2.0 it answers every delivery with `422`, so your code never gets the event. Use the route above instead.
+</Note>
 
 ## Resources
 

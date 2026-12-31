@@ -107,12 +107,14 @@ Inbox-level lists override pod-level and org-level lists. If the inbox-level lis
 
 ### Reply lists
 
-Reply lists control filtering for inbound emails that are replies to previous outbound messages. When an inbound email arrives, AgentMail checks the `In-Reply-To` header:
+Reply lists control filtering for inbound emails in conversations your inbox has already sent into. When an inbound email arrives, AgentMail reads its `In-Reply-To` header, or the last entry in `References` if that is missing, to find the message it answers:
 
-- If the email **is a reply** to a previous outbound message, only the reply lists are checked. Receive lists are skipped.
-- If the email **is not a reply**, only the receive lists are checked. Reply lists are skipped.
+- If that message **is in the inbox and the inbox has already sent something in the same thread**, only the reply lists decide whether the email is blocked.
+- **Otherwise**, only the receive lists decide. Reply lists are skipped.
 
 By default, when reply lists are empty, all replies are allowed. This is useful for agents that initiate outbound emails (such as making reservations or sending inquiries) and need to receive the responses.
+
+An allow entry also keeps the `spam` label off email from a sender that passes authentication. For a reply that the reply lists don't block, an entry in the receive allow list does this too.
 
 ```python title="Python"
 # block replies from a specific sender

@@ -40,7 +40,7 @@ Before you begin, make sure you have:
 
 <Callout intent="info">
 **Required:**
-- Python 3.8 or higher installed
+- Python 3.10 or higher installed
 - An [AgentMail account](https://agentmail.to) and API key
 - An [OpenAI API key](https://platform.openai.com/api-keys) (for AI classification)
 - An [ngrok account](https://ngrok.com)
@@ -249,7 +249,7 @@ def receive_webhook():
     """Webhook endpoint to receive incoming email notifications."""
     try:
         payload = request.json
-        event_type = payload.get('type') or payload.get('event_type')
+        event_type = payload.get('event_type')
 
         # Ignore outgoing messages
         if event_type == 'message.sent':
@@ -512,10 +512,11 @@ def receive_webhook():
     payload = request.json
 
     # Ignore outgoing messages (prevents infinite loops)
-    if event_type == 'message.sent':
+    if payload.get('event_type') == 'message.sent':
         return Response(status=200)
 
     # Extract email data
+    message = payload.get('message', {})
     message_id = message.get('message_id')
     inbox_id = message.get('inbox_id')
     sender_email = extract_email(from_field)

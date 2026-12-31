@@ -91,9 +91,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'list-inboxes',
         description: 'List inboxes',
         inputSchema: ListItemsInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.list(context)
+            return client.inboxes.list(input)
         },
     })
 
@@ -101,9 +101,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'create-inbox',
         description: 'Create inbox',
         inputSchema: CreateInboxInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.create(context)
+            return client.inboxes.create(input)
         },
     })
 
@@ -111,9 +111,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'delete-inbox',
         description: 'Delete inbox',
         inputSchema: GetInboxInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.delete(context.inboxId)
+            return client.inboxes.delete(input.inboxId)
         },
     })
 
@@ -121,9 +121,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'list-threads',
         description: 'List threads',
         inputSchema: ListInboxItemsInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.threads.list(context.inboxId, context)
+            return client.inboxes.threads.list(input.inboxId, input)
         },
     })
 
@@ -131,9 +131,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'get-thread',
         description: 'Get thread and its messages',
         inputSchema: GetThreadInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.threads.get(context.inboxId, context.threadId)
+            return client.inboxes.threads.get(input.inboxId, input.threadId)
         },
     })
 
@@ -141,9 +141,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'send-message',
         description: 'Send message',
         inputSchema: SendMessageInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.messages.send(context.inboxId, context)
+            return client.inboxes.messages.send(input.inboxId, input)
         },
     })
 
@@ -151,9 +151,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'reply-to-message',
         description: 'Reply to message',
         inputSchema: ReplyToMessageInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.messages.reply(context.inboxId, context.messageId, context)
+            return client.inboxes.messages.reply(input.inboxId, input.messageId, input)
         },
     })
 
@@ -161,9 +161,9 @@ Below is a collections of prebuilt tools that Replit can use out of the box to s
         id: 'update-message',
         description: 'Update message',
         inputSchema: UpdateMessageInput,
-        execute: ({ context }) => {
+        execute: (input) => {
             const client = new AgentMailClient()
-            return client.inboxes.messages.update(context.inboxId, context.messageId, context)
+            return client.inboxes.messages.update(input.inboxId, input.messageId, input)
         },
     })
 
@@ -208,7 +208,7 @@ Email is critical to identity and communication on the internet. Much of the con
 1. **Operations:** Automate internal workflows, vendor communications, and cross-team coordination
 2. **Support:** Handle customer inquiries, ticket management, and automated responses at scale
 3. **Procurement:** Streamline vendor onboarding, RFP processes, and purchase order management
-4. **Sales:** Automate lead qualification, follow-ups, and customer outreach campaigns
-5. **Recruiting:** Automate candidate outreach, interview scheduling, and applicant communication
+4. **Sales:** Automate lead qualification, follow-ups, and replies to inbound leads
+5. **Recruiting:** Automate replies to applicants, interview scheduling, and status updates
 
 These are just a few select verticals, but we have seen AgentMail be effective in automating any email task across every function. If a human does it with email, it can be automated with AgentMail.

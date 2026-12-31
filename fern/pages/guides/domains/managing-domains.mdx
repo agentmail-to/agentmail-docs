@@ -27,7 +27,7 @@ Your domains are resources that can be fully managed through the API. Here are t
   <Accordion title="Check Domain Health">
     DNS records can sometimes be accidentally changed or deleted, impacting your ability to send or receive email. You should periodically monitor the health of your domains by polling the `GET /domains/{domain}` endpoint.
 
-    Pay close attention to the `status` field for both the domain and its individual records. If a record's status changes from `verified` to `missing`, it needs immediate attention.
+    Pay close attention to the `status` field for both the domain and its individual records. If a record's status changes from `VALID` to `MISSING` or `INVALID`, it needs immediate attention.
 
     <EndpointRequestSnippet
       endpoint="GET /domains/{domain}"

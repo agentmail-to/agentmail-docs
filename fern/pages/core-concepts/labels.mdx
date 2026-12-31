@@ -96,11 +96,11 @@ You can modify the `Labels` on a `Message` that has already been sent using the 
 ```python
 # Let's add a 'resolved' label to a message
 
-client.messages.update(
-inbox_id='outbound@domain.com',
-message_id='<abc123@agentmail.to>',
-add_labels=["resolved"],
-remove_labels=['unresolved']
+client.inboxes.messages.update(
+    inbox_id='outbound@domain.com',
+    message_id='<abc123@agentmail.to>',
+    add_labels=["resolved"],
+    remove_labels=['unresolved']
 )
 
 ````
@@ -259,10 +259,3 @@ Copy one of the blocks below into Cursor or Claude for complete Labels usage in 
 - **Be Consistent:** Establish a clear and consistent naming convention for your labels (e.g., `kebab-case`, `snake_case`).
 - **Use Prefixes:** For state management, consider using prefixes like `status-pending` or `priority-high` to create an organized system.
 - **Don't Over-Label:** While you can add many `Labels`, aim for a concise and meaningful set to keep your system manageable.
-
-<Callout title="Coming Soon: AI-Powered Auto-Labeling" intent="info">
-  We are actively developing an AI-powered auto-labeling feature. Soon, your
-  agents will be able to provide a set of `Labels` and instructions, and
-  AgentMail will automatically apply the correct `Labels` to incoming `Messages`
-  based on their content.
-</Callout>

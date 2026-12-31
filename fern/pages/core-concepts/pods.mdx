@@ -113,8 +113,8 @@ Copy one of the blocks below into Cursor or Claude for complete Pods API knowled
   - pods.threads.list(pod_id, ...), pods.drafts.list(pod_id, ...)
 
   Delete order: inboxes (after their inbox-scoped API keys), pod-scoped API keys, and domains first, then pod.
-  The default pod can never be deleted. Deleting an inbox also deletes its messages, threads and drafts;
-  deleting a domain does NOT delete the inboxes on it.
+  The default pod can never be deleted. Deleting an inbox also deletes its messages, threads and drafts.
+  A domain can't be deleted while an inbox has its main address or an alias on it.
   """
   from agentmail import AgentMail
 
@@ -138,8 +138,8 @@ Copy one of the blocks below into Cursor or Claude for complete Pods API knowled
    * - pods.threads.list(podId, ...), pods.drafts.list(podId, ...)
    *
    * Delete order: inboxes (after their inbox-scoped API keys), pod-scoped API keys, and domains first, then pod.
-   * The default pod can never be deleted. Deleting an inbox also deletes its messages, threads and drafts;
-   * deleting a domain does NOT delete the inboxes on it.
+   * The default pod can never be deleted. Deleting an inbox also deletes its messages, threads and drafts.
+   * A domain can't be deleted while an inbox has its main address or an alias on it.
    */
   import { AgentMailClient } from "agentmail";
 
@@ -236,9 +236,10 @@ async function offboardCustomer(podId: string) {
 <Info>
   When you delete an inbox, its messages, threads, and drafts are deleted with
   it, so you don't need to delete them individually. The inbox delete returns
-  `202` and the cleanup finishes in the background. Deleting a domain does not
-  delete the inboxes on it or their data: those inboxes stop sending and
-  receiving email, and you delete them separately.
+  `202` and the cleanup finishes in the background. A domain can't be deleted
+  while an inbox has its main address or an alias on it: the request returns
+  `409` with code `cannot_delete`. Delete those inboxes or remove the aliases
+  first.
 </Info>
 
 **What's NOT Isolated to a Pod:**

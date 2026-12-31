@@ -35,12 +35,14 @@ When evaluating whether to allow or block a message, AgentMail checks the most s
 
 ## Reply lists
 
-The `reply` direction handles inbound emails that are replies to previous outbound messages. When an inbound email arrives, AgentMail checks the `In-Reply-To` header to determine whether it is a reply:
+The `reply` direction handles inbound emails in conversations your inbox has already sent into. When an inbound email arrives, AgentMail reads its `In-Reply-To` header, or the last entry in `References` if that is missing, to find the message it answers:
 
-- **If the email is a reply** to a previous outbound message, only the reply lists are checked. The receive lists are skipped entirely.
-- **If the email is not a reply**, only the receive lists are checked. The reply lists are skipped entirely.
+- **If that message is in the inbox and the inbox has already sent something in the same thread**, only the reply lists decide whether the email is blocked.
+- **Otherwise**, only the receive lists decide. The reply lists are skipped entirely.
 
-The two branches are completely separate. By default, when reply lists are empty, all replies are allowed. You can restrict replies by populating reply allow or reply block lists.
+By default, when reply lists are empty, all replies are allowed. You can restrict replies by populating reply allow or reply block lists.
+
+An allow entry also keeps the `spam` label off email from a sender that passes authentication. For a reply that the reply lists don't block, an entry in the receive allow list does this too.
 
 ## SDK examples
 
@@ -68,33 +70,33 @@ agentmail lists list \
 
 ### Create entry
 
-Add an email address or domain to a list. The `reason` parameter is optional and available on block lists.
+Add an email address or domain to a list. The `reason` parameter is optional on every list.
 
 <CodeBlocks>
 ```python title="Python"
-# allow list - no reason needed
+# allow list
 client.lists.create("receive", "allow", entry="partner@example.com")
 
-# block list - reason optional
+# block list, with an optional reason
 client.lists.create("receive", "block", entry="spam@example.com", reason="spam")
 ```
 
 ```typescript title="TypeScript"
-// allow list - no reason needed
+// allow list
 await client.lists.create("receive", "allow", { entry: "partner@example.com" });
 
-// block list - reason optional
+// block list, with an optional reason
 await client.lists.create("receive", "block", { entry: "spam@example.com", reason: "spam" });
 ```
 
 ```bash title="CLI"
-# allow list - no reason needed
+# allow list
 agentmail lists create \
   --direction receive \
   --type allow \
   --entry partner@example.com
 
-# block list - reason optional
+# block list, with an optional reason
 agentmail lists create \
   --direction receive \
   --type block \
@@ -226,7 +228,7 @@ Copy one of the blocks below into Cursor or Claude for complete Lists API knowle
 
   API reference (org-level):
   - lists.list(direction, type, limit?, page_token?)
-  - lists.create(direction, type, entry, reason?), reason only for block lists
+  - lists.create(direction, type, entry, reason?)
   - lists.get(direction, type, entry)
   - lists.delete(direction, type, entry)
 
@@ -235,7 +237,7 @@ Copy one of the blocks below into Cursor or Claude for complete Lists API knowle
 
   Entry: full email (user@domain.com) or domain (example.com).
   Cascade: inbox > pod > org (most specific scope wins).
-  Reply lists: inbound replies (detected via In-Reply-To) check reply lists, not receive lists.
+  Reply lists: in a thread the inbox has already sent into, reply lists decide whether inbound mail is blocked, not receive lists.
   """
   from agentmail import AgentMail
 
@@ -265,7 +267,7 @@ Copy one of the blocks below into Cursor or Claude for complete Lists API knowle
    *
    * API reference (org-level):
    * - lists.list(direction, type, { limit?, pageToken? })
-   * - lists.create(direction, type, { entry, reason? }) — reason only for block
+   * - lists.create(direction, type, { entry, reason? })
    * - lists.get(direction, type, entry)
    * - lists.delete(direction, type, entry)
    *
@@ -274,7 +276,7 @@ Copy one of the blocks below into Cursor or Claude for complete Lists API knowle
    *
    * Entry: full email or domain.
    * Cascade: inbox > pod > org (most specific scope wins).
-   * Reply lists: inbound replies (detected via In-Reply-To) check reply lists, not receive lists.
+   * Reply lists: in a thread the inbox has already sent into, reply lists decide whether inbound mail is blocked, not receive lists.
    */
   import { AgentMailClient } from "agentmail";
 

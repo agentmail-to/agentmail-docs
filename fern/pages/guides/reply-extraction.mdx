@@ -38,7 +38,7 @@ On Tue, Sep 22, 2026 at 9:14 AM Priya Shah <priya@acme.com> wrote:
 Thursday at 2pm works. I'll send an invite.
 ```
 
-Read the extracted field first, and fall back to the full body when it's absent:
+Read the extracted field first, and fall back to the full body when it's absent or empty:
 
 <CodeBlocks>
 ```python title="Python"
@@ -66,7 +66,7 @@ const message = await client.inboxes.messages.get(
 );
 
 // new content only, falling back to the full body
-const content = message.extractedText ?? message.text;
+const content = message.extractedText || message.text;
 ```
 </CodeBlocks>
 
@@ -86,7 +86,7 @@ The sender's own signature is kept, including a `--` signature that their email 
 Some messages contain quoted text that your agent needs, so extraction keeps them whole:
 
 - **Bounces**, in both `extracted_text` and `extracted_html`. Delivery failure notices quote your original message back, and that copy shows which message failed.
-- **Inline replies**, in `extracted_text`. When the sender answers between quoted lines, cutting at the first quote would lose their answers. `extracted_html` still cuts at the first quote, so prefer `extracted_text` when you pass content to a model.
+- **Longer inline replies**, in `extracted_text`. When full sentences alternate with quoted blocks, cutting at the first quote would lose the answers. Short answers between quoted lines can still be cut off, and `extracted_html` always cuts at the first quote. If an answer may be written inline, read `text`.
 
 <Warning>
   Don't rely on extraction to keep forwarded content. Depending on the sender's email client, `extracted_text` and `extracted_html` can drop the forwarded email and keep only the note above it. When your agent processes forwarded mail, read `text` or `html`.
@@ -94,7 +94,7 @@ Some messages contain quoted text that your agent needs, so extraction keeps the
 
 ### When to use `text` and `html` instead
 
-- **The extracted field is absent.** A message with no HTML part has no `extracted_html`, and event payloads for large messages leave out body fields. Fall back to the full body, as in the example above.
+- **The extracted field is absent or empty.** A message with no HTML part has no `extracted_html`, and event payloads for large messages leave out body fields. When someone writes a plain-text reply below the quoted message, `extracted_text` is an empty string. Fall back to the full body, as in the example above.
 - **You need the original.** Use `text` or `html` to archive a message, to show it to a person, or when the quoted context matters to the task.
 - **The result looks wrong.** Extraction is rule-based. An unusual layout can occasionally leave quoted text in, or remove content that follows a line that looks like boilerplate.
 
@@ -131,7 +131,7 @@ const thread = await client.inboxes.threads.get(
 
 // one turn per message, new content only
 const transcript = thread.messages
-  .map((m) => `${m.from}: ${m.extractedText ?? m.text ?? ""}`)
+  .map((m) => `${m.from}: ${m.extractedText || m.text || ""}`)
   .join("\n\n");
 ```
 </CodeBlocks>

@@ -19,7 +19,7 @@ Once AgentMail is connected to your assistant, you ask for what you want in plai
 | Assistant | How to add AgentMail |
 | --- | --- |
 | Claude.ai and Claude Desktop | Add the AgentMail connector. See [MCP](/integrations/mcp). |
-| ChatGPT | Add AgentMail as a developer-mode app. See [MCP](/integrations/mcp). |
+| ChatGPT | Open [ChatGPT Plugins](https://chatgpt.com/plugins), search for **AgentMail**, and select **Install plugin**. See [MCP](/integrations/mcp). |
 | Claude Code | `/plugin marketplace add agentmail-to/agentmail-plugins`, then `/plugin install agentmail@agentmail` |
 | Cursor | `/add-plugin agentmail` from the [Cursor Marketplace](https://cursor.com/marketplace/agentmail) |
 | Codex | `codex plugin marketplace add agentmail-to/agentmail-plugins`, then `codex plugin add agentmail@agentmail` |
@@ -94,7 +94,7 @@ Only connect an app when you asked for it. An assistant should never create an a
 
 ## Permissions and limits
 
-- Creating an account or signing in needs the `app_connect` permission. When your assistant connects with an API key, enable `app_connect` on that key; it is off by default on newly created keys. See [Permissions](/permissions).
+- Creating an account or signing in needs the `app_connect` permission. If you create your assistant's API key with a `permissions` object, set `app_connect` to `true` in it, because leaving it out denies it. See [Permissions](/permissions).
 - An organization created through [agent sign-up](/agent-onboarding) cannot connect apps until it is verified.
 - An app can limit how many inboxes from one organization sign up. The limit counts every inbox that has ever signed up there, including disabled accounts. Inboxes that already have an account can always sign back in.
 - Browsing apps and listing accounts only need read access.

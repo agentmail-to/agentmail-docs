@@ -17,11 +17,13 @@ WebSockets provide a persistent, bidirectional connection to AgentMail for recei
 | Firewall | Must expose port | Outbound only |
 | Latency | HTTP round-trip | Instant streaming |
 
+A connection lasts at most two hours, and closes sooner after 10 minutes without traffic. Events sent while you are disconnected aren't replayed, so after reconnecting, [list recent messages](/messages) to catch up.
+
 ---
 
 ## Python SDK
 
-The Python SDK provides both synchronous and asynchronous WebSocket clients.
+The Python SDK provides both synchronous and asynchronous WebSocket clients. They don't reconnect by themselves, so connect and subscribe again when the connection closes.
 
 ### Async Usage
 
@@ -73,7 +75,8 @@ You can also use event handlers instead of iterating:
 
 ```python
 import asyncio
-from agentmail import AsyncAgentMail, Subscribe, EventType
+from agentmail import AsyncAgentMail, Subscribe
+from agentmail.core.events import EventType
 
 client = AsyncAgentMail(api_key="YOUR_API_KEY")
 
@@ -96,7 +99,8 @@ For sync usage with event handlers, run the listener in a background thread:
 
 ```python
 import threading
-from agentmail import AgentMail, Subscribe, EventType
+from agentmail import AgentMail, Subscribe
+from agentmail.core.events import EventType
 
 client = AgentMail(api_key="YOUR_API_KEY")
 
@@ -118,7 +122,7 @@ with client.websockets.connect() as socket:
 
 ## TypeScript SDK
 
-The TypeScript SDK provides a WebSocket client with automatic reconnection.
+The TypeScript SDK provides a WebSocket client with automatic reconnection. When a connection closes, it connects again and resends the subscriptions you sent with `sendSubscribe`.
 
 ### Basic Usage
 
@@ -133,16 +137,6 @@ async function main() {
   const socket = await client.websockets.connect();
 
   // Handle events
-  socket.on("open", () => {
-    console.log("Connected");
-
-    // Subscribe to inboxes after connection is open
-    socket.sendSubscribe({
-      type: "subscribe",
-      inboxIds: ["agent@agentmail.to"],
-    });
-  });
-
   socket.on("message", (event) => {
     if (event.type === "subscribed") {
       console.log("Subscribed to:", event.inboxIds);
@@ -158,6 +152,15 @@ async function main() {
 
   socket.on("error", (error) => {
     console.error("Error:", error);
+  });
+
+  // Subscribe to inboxes once the connection is open
+  await socket.waitForOpen();
+  console.log("Connected");
+
+  socket.sendSubscribe({
+    type: "subscribe",
+    inboxIds: ["agent@agentmail.to"],
   });
 }
 
@@ -179,18 +182,22 @@ function useAgentMailWebSocket(apiKey: string, inboxIds: string[]) {
   useEffect(() => {
     const client = new AgentMailClient({ apiKey });
 
-    let socket: Awaited<ReturnType<typeof client.websockets.connect>>;
+    let socket: Awaited<ReturnType<typeof client.websockets.connect>> | undefined;
+    let disposed = false;
 
     async function connect() {
-      socket = await client.websockets.connect();
+      const connection = await client.websockets.connect();
+      await connection.waitForOpen();
 
-      socket.on("open", () => {
-        setIsConnected(true);
-        socket.sendSubscribe({
-          type: "subscribe",
-          inboxIds,
-        });
-      });
+      // Cleanup ran while this was still connecting, so close the late connection
+      if (disposed) {
+        connection.close();
+        return;
+      }
+
+      socket = connection;
+
+      socket.on("open", () => setIsConnected(true));
 
       socket.on("message", (event) => {
         if (event.type === "event" && event.eventType === "message.received") {
@@ -199,10 +206,20 @@ function useAgentMailWebSocket(apiKey: string, inboxIds: string[]) {
       });
 
       socket.on("close", () => setIsConnected(false));
+
+      setIsConnected(true);
+      socket.sendSubscribe({
+        type: "subscribe",
+        inboxIds,
+      });
     }
 
-    connect();
-    return () => socket?.close();
+    connect().catch((error) => console.error("Could not connect:", error));
+
+    return () => {
+      disposed = true;
+      socket?.close();
+    };
   }, [apiKey, inboxIds.join(",")]);
 
   return { lastMessage, isConnected };
@@ -383,13 +400,6 @@ async function main() {
   try {
     const socket = await client.websockets.connect();
 
-    socket.on("open", () => {
-      socket.sendSubscribe({
-        type: "subscribe",
-        inboxIds: ["agent@agentmail.to"],
-      });
-    });
-
     socket.on("message", (event) => {
       if (event.type === "event" && event.eventType === "message.received") {
         processEmail(event.message);
@@ -402,6 +412,12 @@ async function main() {
 
     socket.on("close", (event) => {
       console.log("Disconnected:", event.code, event.reason);
+    });
+
+    await socket.waitForOpen();
+    socket.sendSubscribe({
+      type: "subscribe",
+      inboxIds: ["agent@agentmail.to"],
     });
   } catch (err) {
     if (err instanceof AgentMailError) {
@@ -447,10 +463,10 @@ Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
    * AgentMail WebSockets — copy into Cursor/Claude. Real-time events, no public URL.
    *
    * const socket = await client.websockets.connect();
-   * socket.on("open", () => socket.sendSubscribe({ type: "subscribe", inboxIds: [...] }));
    * socket.on("message", (e) => { if (e.type === "subscribed") ...; if (e.type === "event" && e.eventType === "message.received") ... });
    * Every event arrives with type "event"; tell events apart by eventType ("message.received", "message.sent", ...).
    * socket.on("close" | "error", ...);
+   * await socket.waitForOpen(); socket.sendSubscribe({ type: "subscribe", inboxIds: [...] });
    */
   import { AgentMailClient } from "agentmail";
 
@@ -458,11 +474,12 @@ Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
 
   async function main() {
     const socket = await client.websockets.connect();
-    socket.on("open", () => socket.sendSubscribe({ type: "subscribe", inboxIds: ["agent@agentmail.to"] }));
     socket.on("message", (e) => {
       if (e.type === "subscribed") console.log(e.inboxIds);
       if (e.type === "event" && e.eventType === "message.received") console.log(e.message.subject);
     });
+    await socket.waitForOpen();
+    socket.sendSubscribe({ type: "subscribe", inboxIds: ["agent@agentmail.to"] });
   }
   main().catch(console.error);
   ```

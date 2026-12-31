@@ -32,10 +32,12 @@ const inbox = await client.inboxes.create({ clientId: "support-agent" });
 ```
 
 ```python title="Python"
+import os
+
 from agentmail import AgentMail
 from agentmail.inboxes import CreateInboxRequest
 
-client = AgentMail()  # reads AGENTMAIL_API_KEY
+client = AgentMail(api_key=os.environ["AGENTMAIL_API_KEY"])
 inbox = client.inboxes.create(request=CreateInboxRequest(client_id="support-agent"))
 ```
 </CodeBlocks>

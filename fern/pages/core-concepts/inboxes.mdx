@@ -100,13 +100,13 @@ const newInbox = await client.inboxes.create({
   domain: "domain.com",
   displayName: "Docs Tester",
 });
-console.log(`Created Inbox: ${newInbox.id}`);
+console.log(`Created Inbox: ${newInbox.inboxId}`);
 
 // --- Retrieve an Inbox ---
 // Gets a specific inbox by its ID
-const inboxId = newInbox.id;
+const inboxId = newInbox.inboxId;
 const retrievedInbox = await client.inboxes.get(inboxId);
-console.log(`Retrieved Inbox: ${retrievedInbox.inbox_id}`);
+console.log(`Retrieved Inbox: ${retrievedInbox.inboxId}`);
 
 // --- List Inboxes ---
 // Lists all inboxes in your organization
@@ -119,10 +119,11 @@ console.log(`Total Inboxes: ${allInboxes.count}`);
 
 ```bash title="CLI"
 # create an inbox
-agentmail inboxes create \
-  --username docs-testing \
-  --domain domain.com \
-  --display-name "Docs Tester"
+agentmail inboxes create --json '{
+  "username": "docs-testing",
+  "domain": "domain.com",
+  "display_name": "Docs Tester"
+}'
 
 # get an inbox
 agentmail inboxes get --inbox-id my_name@domain.com
@@ -568,12 +569,12 @@ print(key.api_key)
 ```
 
 ```typescript title="TypeScript"
-const key = await client.inboxes.apiKeys.create(newInbox.id, {
+const key = await client.inboxes.apiKeys.create(newInbox.inboxId, {
   name: "support-agent-key",
 });
 
 // The full key is only returned once
-console.log(key.apiKey);
+if ("apiKey" in key) console.log(key.apiKey);
 ```
 </CodeBlocks>
 

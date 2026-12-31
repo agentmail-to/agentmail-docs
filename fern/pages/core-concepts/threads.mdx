@@ -121,8 +121,8 @@ const inboxResults = await client.inboxes.threads.search(
 
 <Callout intent="info">
   Need an exact-field filter instead of relevance ranking? `threads.list`
-  accepts `senders`, `recipients`, and `subject` substring filters and keeps the
-  usual newest-first ordering.
+  accepts `senders`, `recipients`, and `subject` filters, which match the start
+  of any word, and keeps the usual newest-first ordering.
 </Callout>
 
 ### Getting a Single `Thread`
@@ -136,7 +136,7 @@ thread_id = "thread_456def"
 # This loads a single thread and its messages
 
 thread = client.threads.get(
-thread_id="thread_id"
+thread_id=thread_id
 )
 
 print(f"Retrieved thread {thread.thread_id} with {len(thread.messages)} messages.")
@@ -148,10 +148,10 @@ const threadId = "thread_456def";
 
 // This loads a single thread and its messages
 const thread = await client.threads.get(
-	"thread_id"
+	threadId
 )
 
-console.log(`Retrieved thread ${thread.thread_id} with ${thread.messages.length} messages.`);
+console.log(`Retrieved thread ${thread.threadId} with ${thread.messages.length} messages.`);
 ````
 
 ```bash title="CLI"

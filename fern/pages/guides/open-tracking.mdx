@@ -229,6 +229,7 @@ AgentMail delivers webhooks through Svix, so verify each request's signature aga
 
 <CodeBlocks>
 ```python title="Python"
+import json
 import os
 
 from agentmail import MessageOpenedEvent
@@ -241,12 +242,13 @@ webhook = Webhook(os.environ["AGENTMAIL_WEBHOOK_SECRET"])
 
 @app.route("/hooks/agentmail", methods=["POST"])
 def agentmail_webhook():
-    # verify the signature on the raw body, not on parsed json
+    # verify the signature on the raw body, then parse it
     try:
-        payload = webhook.verify(request.get_data(), request.headers)
+        webhook.verify(request.get_data(), request.headers)
     except WebhookVerificationError:
         return "", 400
 
+    payload = json.loads(request.get_data())
     if payload["event_type"] == "message.opened":
         event = MessageOpenedEvent(**payload)
         print(event.open.message_id, event.open.timestamp)
@@ -267,15 +269,15 @@ const webhook = new Webhook(process.env.AGENTMAIL_WEBHOOK_SECRET!);
 
 // express.raw keeps the body as bytes so the signature can be checked
 app.post("/hooks/agentmail", express.raw({ type: "application/json" }), (req, res) => {
-  let payload: any;
   try {
-    payload = webhook.verify(req.body, req.headers as Record<string, string>);
+    webhook.verify(req.body, req.headers as Record<string, string>);
   } catch {
     res.status(400).send();
     return;
   }
 
   // the webhook body uses snake_case field names
+  const payload = JSON.parse(req.body.toString("utf8"));
   if (payload.event_type === "message.opened") {
     console.log(payload.open.message_id, payload.open.timestamp);
   }
@@ -300,7 +302,7 @@ If your agent takes action on an open, such as sending a follow-up, design it to
 
 ## Open tracking and deliverability
 
-The pixel is a remote image, and some spam filters weigh tracking images against a first message from a sender the recipient has never heard from. Tracking is off unless you set `track_opens`, so a common pattern is to send the first cold message untracked and track replies and follow-ups. See [Email Deliverability](/email-deliverability) for more.
+The pixel is a remote image, and some spam filters weigh tracking images against a first message from a sender the recipient has never heard from. Tracking is off unless you set `track_opens`, so a common pattern is to send the first message untracked and track replies and follow-ups. See [Email Deliverability](/email-deliverability) for more.
 
 ## Current limits
 

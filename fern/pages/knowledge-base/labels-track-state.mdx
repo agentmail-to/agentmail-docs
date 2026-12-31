@@ -160,7 +160,7 @@ for (const threadItem of unread.threads) {
   const messageIds = pending.map((m) => m.messageId);
 
   // classify the message (your agent logic here)
-  const category = await classify(latest.extractedText ?? latest.text);
+  const category = await classify(latest.extractedText || latest.text);
 
   if (category === "needs-human") {
     // escalate: add labels, skip the auto-reply
