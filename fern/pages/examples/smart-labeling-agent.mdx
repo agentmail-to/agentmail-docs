@@ -249,7 +249,7 @@ def receive_webhook():
     """Webhook endpoint to receive incoming email notifications."""
     try:
         payload = request.json
-        event_type = payload.get('type') or payload.get('event_type')
+        event_type = payload.get('event_type')
 
         # Ignore outgoing messages
         if event_type == 'message.sent':
@@ -512,10 +512,11 @@ def receive_webhook():
     payload = request.json
 
     # Ignore outgoing messages (prevents infinite loops)
-    if event_type == 'message.sent':
+    if payload.get('event_type') == 'message.sent':
         return Response(status=200)
 
     # Extract email data
+    message = payload.get('message', {})
     message_id = message.get('message_id')
     inbox_id = message.get('inbox_id')
     sender_email = extract_email(from_field)

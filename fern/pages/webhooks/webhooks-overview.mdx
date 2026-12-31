@@ -243,16 +243,16 @@ agentmail inboxes messages get \
 
 ```json Webhook Payload
 {
+  "type": "event",
   "event_type": "message.received",
   "event_id": "c4ca4238a0b923820dcc509a6f75849b",
   "message": {
-    "from_": ["sender@example.com"],
-    "organization_id": "org_abc123...",
     "inbox_id": "inbox_def456...",
     "thread_id": "thd_ghi789...",
     "message_id": "<jkl012@agentmail.to>",
     "labels": ["received"],
     "timestamp": "2023-10-27T10:00:00Z",
+    "from": "Jane Doe <sender@example.com>",
     "reply_to": ["reply-to@example.com"],
     "to": ["recipient@example.com"],
     "cc": ["cc-recipient@example.com"],
@@ -267,12 +267,26 @@ agentmail inboxes messages get \
         "filename": "document.pdf",
         "content_type": "application/pdf",
         "size": 123456,
-        "inline": false
+        "content_disposition": "attachment"
       }
     ],
     "in_reply_to": "<parent456@agentmail.to>",
     "references": ["<ref001@agentmail.to>", "<ref002@agentmail.to>"],
-    "sort_key": "some-sort-key",
+    "size": 2048,
+    "updated_at": "2023-10-27T10:00:05Z",
+    "created_at": "2023-10-27T10:00:00Z"
+  },
+  "thread": {
+    "inbox_id": "inbox_def456...",
+    "thread_id": "thd_ghi789...",
+    "labels": ["received"],
+    "timestamp": "2023-10-27T10:00:00Z",
+    "senders": ["Jane Doe <sender@example.com>"],
+    "recipients": ["recipient@example.com"],
+    "subject": "Email Subject",
+    "last_message_id": "<jkl012@agentmail.to>",
+    "message_count": 1,
+    "size": 2048,
     "updated_at": "2023-10-27T10:00:05Z",
     "created_at": "2023-10-27T10:00:00Z"
   }
@@ -284,8 +298,7 @@ agentmail inboxes messages get \
 - **`event_type`** (`string`): The event type (e.g. `message.received`, `message.sent`, `message.delivered`). Payload structure varies by event—see [Webhook Events](/events) for each event's shape.
 - **`event_id`** (`string`): A unique identifier for the event. It stays the same across retries and redeliveries of the event, and across every webhook that receives it, so use it as your deduplication key. Its format varies by event type; treat it as an opaque string.
 - **`message`** (`object`): A dictionary containing the full details of the received email message.
-  - **`from_`** (`array<string>`): The sender's email address. Note the trailing underscore to avoid conflict with the Python keyword.
-  - **`organization_id`** (`string`): The ID of your organization.
+  - **`from`** (`string`): The sender, as `username@domain.com` or `Display Name <username@domain.com>`.
   - **`inbox_id`** (`string`): The ID of the inbox that received the message.
   - **`thread_id`** (`string`): The ID of the conversation thread.
   - **`message_id`** (`string`): The unique ID of this specific message.
@@ -295,8 +308,9 @@ agentmail inboxes messages get \
   - **`text`** (`string`): The plain-text body of the email. Omitted when the stored body exceeds the [64 KiB inline limit](#payload-size-limit); read `body_url` or fetch the full message via the API instead.
   - **`html`** (`string`): The HTML body of the email, if present. Omitted when the stored body exceeds the [64 KiB inline limit](#payload-size-limit); read `body_url` or fetch the full message via the API instead.
   - **`body_url`** (`string`): Present only when the body was omitted. A pre-signed URL to the stored body, valid until `body_expires_at` (one hour).
-  - **`attachments`** (`array<object>`): A list of attachment metadata, each with its own `attachment_id`, `filename`, `content_type`, `size`, and `inline` status. Attachment content is not included in the webhook payload; download attachments through the API.
+  - **`attachments`** (`array<object>`): A list of attachment metadata, each with its own `attachment_id`, `filename`, `content_type`, `size`, and `content_disposition` (`inline` or `attachment`). Attachment content is not included in the webhook payload; download attachments through the API.
   - **`in_reply_to`** (`string`): The `message_id` of the email this message is a reply to, if applicable.
+- **`thread`** (`object`): A summary of the conversation the message belongs to, without its messages.
 
 ## Delivery, retries, and missed events
 

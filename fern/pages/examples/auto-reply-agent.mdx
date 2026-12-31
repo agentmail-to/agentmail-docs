@@ -181,7 +181,7 @@ def process_and_reply(message_id, inbox_id, from_field, subject, message):
 def receive_webhook():
     """Webhook endpoint to receive incoming email notifications."""
     payload = request.json
-    event_type = payload.get('type') or payload.get('event_type')
+    event_type = payload.get('event_type')
 
     # Ignore outgoing messages
     if event_type == 'message.sent':
@@ -376,7 +376,7 @@ The webhook endpoint receives incoming email notifications:
 def receive_webhook():
     """Webhook endpoint to receive incoming email notifications."""
     payload = request.json
-    event_type = payload.get('type') or payload.get('event_type')
+    event_type = payload.get('event_type')
 
     # Ignore outgoing messages (prevents infinite loops!)
     if event_type == 'message.sent':
@@ -407,11 +407,12 @@ By returning `200`, we tell AgentMail "I received this webhook successfully, but
 **Webhook payload structure:**
 ```json
 {
-  "type": "message.received",
+  "type": "event",
+  "event_type": "message.received",
   "message": {
     "message_id": "<abc123@agentmail.to>",
     "inbox_id": "auto-reply@agentmail.to",
-    "from_": "John Doe <john@example.com>",
+    "from": "John Doe <john@example.com>",
     "subject": "Hello",
     "text": "Email body content..."
   }

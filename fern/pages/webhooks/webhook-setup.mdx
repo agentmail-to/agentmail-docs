@@ -163,7 +163,7 @@ def receive_webhook():
     message = payload.get('message', {})
 
     print(f"\nWebhook received: {event_type}")
-    print(f"From: {message.get('from_')}")
+    print(f"From: {message.get('from')}")
     print(f"Subject: {message.get('subject')}\n")
 
     return Response(status=200)
