@@ -167,7 +167,7 @@ Invitations that fail these checks leave the calendar unchanged. The email is st
 
 ### Current limitations
 
-- **All-day invitations** are stored with the `UTC` time zone. Use a date such as `UNTIL=20260818` for the inclusive last day of an all-day series. Exchange invitations can also express this cutoff as a UTC timestamp. AgentMail converts it to a date in the time zone identified by the invitation. For example, `20260817T220000Z` is August 18 in Berlin. If the invitation supplies no zone, AgentMail uses UTC. If it supplies multiple possible zones without identifying which to use, the invitation is rejected.
+- **All-day invitations** are stored with the `UTC` time zone. Use a date such as `UNTIL=20260818` for the inclusive last day of an all-day series. Exchange invitations can also express this cutoff as a UTC timestamp. AgentMail reads it as the date that starts at that moment in a time zone the invitation names. For example, `20260817T220000Z` is midnight on August 18 in Berlin. If it is midnight in none of those zones, AgentMail keeps the UTC date. If the zones give two different dates, the invitation is rejected.
 
 ## Responding to an invitation
 
