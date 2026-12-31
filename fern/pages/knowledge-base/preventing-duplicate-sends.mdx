@@ -10,14 +10,14 @@ AgentMail has two separate mechanisms:
 
 | Mechanism | Use it for | How |
 | --- | --- | --- |
-| `client_id` | Creating inboxes, pods, webhooks, and drafts | Body parameter on the create request |
+| `client_id` | Creating inboxes, pods, domains, webhooks, and drafts | Body parameter on the create request |
 | `Idempotency-Key` | Sends, replies, reply-alls, forwards, and draft sends | HTTP header on the send request |
 
 ## Idempotent resource creation with client_id
 
-Creating an inbox, pod, webhook, or draft accepts an optional `client_id`. When you provide one, AgentMail checks whether a resource with that `client_id` already exists. If it does, it returns the existing resource instead of creating a duplicate.
+Creating an inbox, pod, domain, webhook, or draft accepts an optional `client_id`. When you provide one, AgentMail checks whether a resource with that `client_id` already exists. If it does, it returns the existing resource instead of creating a duplicate.
 
-Not every create operation takes a `client_id`. List entries and standard (bearer) API keys, for example, do not, and sends use the `Idempotency-Key` header described below.
+Not every create operation takes a `client_id`. List entries, for example, do not. A standard (bearer) API key takes one, but repeating the request returns a `409` instead of the key, because AgentMail shows a key only once. Sends use the `Idempotency-Key` header described below.
 
 <CodeBlocks>
 ```python title="Python"
