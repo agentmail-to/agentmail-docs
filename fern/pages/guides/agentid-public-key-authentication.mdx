@@ -57,22 +57,35 @@ print(response.json()["api_key_id"])
 
 ```typescript title="TypeScript"
 import { generateKeyPairSync } from "node:crypto";
-import { AgentMailClient } from "agentmail";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", {
   namedCurve: "prime256v1",
 });
 const jwk = publicKey.export({ format: "jwk" });
-const client = new AgentMailClient({ apiKey: process.env.AGENTMAIL_API_KEY! });
-const credential = await client.inboxes.apiKeys.create("agent@example.com", {
-  publicKey: { kty: "EC", crv: "P-256", x: jwk.x!, y: jwk.y! },
-  clientId: "production-signer-v1",
-  name: "production signer",
-  permissions: { appConnect: true },
+
+const inboxId = encodeURIComponent("agent@example.com");
+const response = await fetch(`https://api.agentmail.to/v0/inboxes/${inboxId}/api-keys`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.AGENTMAIL_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    public_key: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y },
+    client_id: "production-signer-v1",
+    name: "production signer",
+    permissions: { app_connect: true },
+  }),
 });
-console.log(credential.apiKeyId);
+if (!response.ok) throw new Error(`AgentMail returned HTTP ${response.status}`);
+const credential = await response.json();
+console.log(credential.api_key_id);
 ```
 </CodeBlocks>
+
+<Warning>
+  Don't register a public key with the TypeScript SDK yet. Version 0.5.72 and earlier drop `publicKey` from the request, so the call creates a bearer key instead. Use the HTTP API, the Python SDK, or the CLI.
+</Warning>
 
 To register an existing public JWK with the CLI, put only those four public fields in `public-jwk.json`:
 
@@ -92,13 +105,13 @@ The API rejects private JWK fields such as `d`, extra JWK members, other curves,
 
 The route determines the key's scope:
 
-| Scope | Registration path | TypeScript method | CLI command |
+| Scope | Registration path | Python method | CLI command |
 | --- | --- | --- | --- |
-| Caller's scope | `POST /v0/api-keys` | `client.apiKeys.create(request)` | `agentmail api-keys create` |
-| Pod | `POST /v0/pods/{pod_id}/api-keys` | `client.pods.apiKeys.create(podId, request)` | `agentmail pods api-keys create --pod-id <pod_id>` |
-| Inbox | `POST /v0/inboxes/{inbox_id}/api-keys` | `client.inboxes.apiKeys.create(inboxId, request)` | `agentmail inboxes api-keys create --inbox-id <inbox_id>` |
+| Caller's scope | `POST /v0/api-keys` | `client.api_keys.create(request=...)` | `agentmail api-keys create` |
+| Pod | `POST /v0/pods/{pod_id}/api-keys` | `client.pods.api_keys.create(pod_id, request=...)` | `agentmail pods api-keys create --pod-id <pod_id>` |
+| Inbox | `POST /v0/inboxes/{inbox_id}/api-keys` | `client.inboxes.api_keys.create(inbox_id, request=...)` | `agentmail inboxes api-keys create --inbox-id <inbox_id>` |
 
-Include `public_key` in the request (TypeScript: `publicKey`; CLI: `--public-key`) to register a public key. A request without it creates a bearer key. The target scope must be accessible to the creating key; `pod_id` and `inbox_id` in the response identify the resulting scope.
+Include `public_key` in the request (Python: `CreatePublicKeyRequest`; CLI: `--public-key`) to register a public key. A request without it creates a bearer key. The target scope must be accessible to the creating key; `pod_id` and `inbox_id` in the response identify the resulting scope.
 
 ## Permissions, expiry, and client IDs
 
