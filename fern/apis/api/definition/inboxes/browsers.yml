@@ -96,10 +96,14 @@ service:
         holds. One call runs at a time on each browser; drive several tabs at once in one call, for
         example with `Promise.all`.
 
+        A 409 means the browser is starting, stopped or expired, or the provider has already ended
+        it.
+
         Once the code has started, the call answers 200 whether the code returned, threw or timed
         out, and `error` says which. The errors below are for a call whose code never started,
         though a call that fails late, after its code ran, can still answer 5xx, so a retry may run
-        the code again.
+        the code again. The SDKs retry 429 and 5xx on their own, so turn their retries off for code
+        that clicks or submits.
       path-parameters:
         browser_id: browsers.BrowserId
       request: browsers.ExecuteBrowserRequest

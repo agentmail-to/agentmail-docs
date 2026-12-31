@@ -67,7 +67,9 @@ types:
 
   ExecuteBrowserTimeoutMs:
     type: integer
-    docs: How long the code may run, in milliseconds. Defaults to 10000, the most it may run.
+    docs: |
+      How long the code may run, in milliseconds. Defaults to 10000, the most it may run. A slow
+      start can leave the code less, down to 1000; a `CallTimeoutError` says the limit it had.
     validation:
       min: 1000
       max: 10000
@@ -77,7 +79,7 @@ types:
       code:
         type: string
         docs: |
-          The body of an async function, at most 100 KB. Its return value is the result, and must
+          The body of an async function, not empty and at most 100 KB. Its return value is the result, and must
           survive `JSON.stringify`.
       timeout_ms: optional<ExecuteBrowserTimeoutMs>
       reset:
@@ -119,7 +121,9 @@ types:
         docs: Present only when the code threw, timed out or couldn't finish.
       logs:
         type: list<ExecuteBrowserLog>
-        docs: The first 100 entries the code logged.
+        docs: |
+          The first 100 entries the code logged. Empty when the reply was too large, the controller
+          closed, or the connection dropped.
       reset:
         type: boolean
         docs: The controller was new for this call, so `globalThis` started empty.
@@ -136,8 +140,7 @@ errors:
     type: global.ErrorResponse
     docs: |
       Another call is running on this browser, so nothing ran. Retry after the `Retry-After`
-      header's 2 s. The organization's rate limit answers 429 too, under the name
-      `RateLimitError`.
+      header's 2 s. The request rate limit answers 429 too, under the name `RateLimitError`.
   BrowserBadGatewayError:
     status-code: 502
     type: global.ErrorResponse
@@ -236,10 +239,14 @@ service:
         holds. One call runs at a time on each browser; drive several tabs at once in one call, for
         example with `Promise.all`.
 
+        A 409 means the browser is starting, stopped or expired, or the provider has already ended
+        it.
+
         Once the code has started, the call answers 200 whether the code returned, threw or timed
         out, and `error` says which. The errors below are for a call whose code never started,
         though a call that fails late, after its code ran, can still answer 5xx, so a retry may run
-        the code again.
+        the code again. The SDKs retry 429 and 5xx on their own, so turn their retries off for code
+        that clicks or submits.
       path-parameters:
         browser_id: BrowserId
       request: ExecuteBrowserRequest
