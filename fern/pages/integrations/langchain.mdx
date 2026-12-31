@@ -23,10 +23,10 @@ description: AgentMail's LangChain integration
 
 ## Setup
 
-Install the integration package:
+Install the integration package from GitHub, along with the packages the quickstart uses. The code on this page needs version 0.2.0, and PyPI still has 0.1.0:
 
 ```bash
-pip install langchain-agentmail
+pip install "git+https://github.com/agentmail-to/langchain-agentmail.git" langchain-openai langgraph
 ```
 
 Set your API key:
@@ -128,7 +128,7 @@ For a quick keyword search without embeddings, use the bundled `AgentMailRetriev
 The `webhooks` extra ships a FastAPI router with svix-compatible signature verification so a LangGraph agent can react to inbound mail:
 
 ```bash
-pip install 'langchain-agentmail[webhooks]'
+pip install "langchain-agentmail[webhooks] @ git+https://github.com/agentmail-to/langchain-agentmail.git"
 ```
 
 ```python title="Python"

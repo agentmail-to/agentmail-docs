@@ -50,7 +50,7 @@ Here's the step-by-step logic for a polling-based conversational agent.
         const threadRes = await client.threads.list(
             {
                 labels: [
-                    "huh"
+                    "unreplied"
                 ]
             }
         )
@@ -82,7 +82,7 @@ Here's the step-by-step logic for a polling-based conversational agent.
 
         // The last message in the array is the one we want to reply to
         const lastMessage = threadDetails.messages[threadDetails.messages.length - 1];
-        const messageIdToReplyTo = lastMessage.message_id;
+        const messageIdToReplyTo = lastMessage.messageId;
         ```
         </CodeBlocks>
 
@@ -185,7 +185,7 @@ await client.inboxes.drafts.create(
         subject: "Quick question about your workflow",
         text: "Hi, I noticed you're using...",
         html: "<p>Hi, I noticed you're using...</p>",
-        sendAt: sendTime.toISOString()
+        sendAt: sendTime
     }
 );
 ```

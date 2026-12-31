@@ -88,7 +88,7 @@ class EmailAssistant(Agent):
                 data = await socket.recv()
 
                 # If a message is received by the inbox, interrupt the current conversation and generate a reply.
-                if isinstance(data, MessageReceived):
+                if isinstance(data, MessageReceivedEvent):
                     self.session.interrupt()
 
                     await self.session.generate_reply(
