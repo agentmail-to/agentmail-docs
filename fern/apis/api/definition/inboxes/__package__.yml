@@ -351,7 +351,7 @@ service:
       path: /{inbox_id}
       display-name: Delete Inbox
       docs: |
-        Deletion is asynchronous. A `202` means it has started. While it runs, requests for this inbox return `409` `resource_deleting`. Poll `GET /v0/inboxes/{inbox_id}` until it returns `404`, then the address is free. If the inbox still has its own API keys, delete returns `409` `cannot_delete`: revoke those keys first.
+        Deletion is asynchronous. A `202` means it has started. While it runs, requests for this inbox return `409` `resource_deleting`. Poll `GET /v0/inboxes/{inbox_id}` until it returns `404`. Your organization can then create the address again. If the inbox still has its own API keys, delete returns `409` `cannot_delete`: revoke those keys first.
 
         **CLI:**
         ```bash

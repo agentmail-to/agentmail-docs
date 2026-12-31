@@ -7,21 +7,23 @@ description: "A step-by-step guide to integrate with the LiveKit Agents SDK."
 
 ## Overview
 
-This guide walks you through building a voice assistant with real time email capabilites. We use the LiveKit Agents SDK to build the voice functionality.
+This guide walks you through building a voice assistant with real time email capabilities. We use the LiveKit Agents SDK to build the voice functionality.
 
-## Prequisites
+## Prerequisites
 
 Follow the [LiveKit voice AI quickstart](https://docs.livekit.io/agents/start/voice-ai/) to build a simple voice assistant. In this guide we will extend the functionality to this assistant to email.
 
-You should have a file named `agent.py` which we will modify.
+You should have a file named `agent.py` which we will modify. The starter project keeps it in `src/`.
 
 ## Setup
 
-Install python packages
+The starter project uses `uv` and allows Python 3.10, but `agentmail-toolkit` needs Python 3.11 or newer. In `pyproject.toml`, set `requires-python` to `">=3.11, <3.15"`. Then add the packages:
 
 ```shell
-pip install agentmail agentmail-toolkit
+uv add agentmail agentmail-toolkit
 ```
+
+If your project doesn't use `uv`, run `pip install agentmail agentmail-toolkit` in its environment.
 
 Set environment variables
 
@@ -43,7 +45,7 @@ from agentmail.inboxes import CreateInboxRequest
 from agentmail_toolkit.livekit import AgentMailToolkit
 ```
 
-Then add the `EmailAssistant` class
+Then add the `EmailAssistant` class. If your `Assistant` class passes `llm=` to `super().__init__`, copy that line into `EmailAssistant`. Without a model, the agent can't answer.
 
 ```python
 class EmailAssistant(Agent):
@@ -51,7 +53,7 @@ class EmailAssistant(Agent):
     ws_task: asyncio.Task | None = None
 
     def __init__(self) -> None:
-        client = AgentMail()
+        client = AgentMail(api_key=os.environ["AGENTMAIL_API_KEY"])
 
         # By setting the client_id the inbox is created only once.
         username = os.getenv("AGENTMAIL_USERNAME")
@@ -80,7 +82,8 @@ class EmailAssistant(Agent):
 
     async def _websocket_task(self):
         # Open a websocket connection to AgentMail.
-        async with AsyncAgentMail().websockets.connect() as socket:
+        client = AsyncAgentMail(api_key=os.environ["AGENTMAIL_API_KEY"])
+        async with client.websockets.connect() as socket:
             # Subscribe to events from the inbox.
             await socket.send_subscribe(Subscribe(inbox_ids=[self.inbox_id]))
 
@@ -111,15 +114,13 @@ class EmailAssistant(Agent):
             self.ws_task.cancel()
 ```
 
-Finally update the `entrypoint` function
+Finally, find the `session.start` call and replace `Assistant` with `EmailAssistant`. Keep the other options as they are.
 
 ```python
 await session.start(
-    room=ctx.room,
     agent=EmailAssistant(),  # Replace Assistant with EmailAssistant.
-    room_input_options=RoomInputOptions(
-        noise_cancellation=noise_cancellation.BVC()
-    ),
+    room=ctx.room,
+    # Keep your other options here, such as room_options.
 )
 ```
 
@@ -128,5 +129,5 @@ await session.start(
 Run your agent inside the terminal and send it an email
 
 ```shell
-python agent.py console
+lk agent console
 ```
