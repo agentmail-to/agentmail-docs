@@ -233,6 +233,7 @@ This handler verifies the signature, ignores duplicates and dispatches on `event
 
 <CodeBlocks>
 ```python title="Python"
+import json
 import os
 from flask import Flask, request, Response
 from svix.webhooks import Webhook, WebhookVerificationError
@@ -245,10 +246,12 @@ seen = set()  # use a durable store in production
 @app.post("/webhooks/calendar")
 def calendar_webhook():
     try:
-        payload = verifier.verify(request.get_data(), dict(request.headers))
+        verifier.verify(request.get_data(), dict(request.headers))
     except WebhookVerificationError:
         return Response(status=400)
 
+    # verify() only checks the signature, so parse the body yourself
+    payload = json.loads(request.get_data())
     if payload["event_id"] in seen:
         return Response(status=200)
     seen.add(payload["event_id"])
@@ -274,13 +277,14 @@ const verifier = new Webhook(process.env.AGENTMAIL_WEBHOOK_SECRET!);
 const seen = new Set<string>(); // use a durable store in production
 
 app.post("/webhooks/calendar", express.raw({ type: "application/json" }), (req, res) => {
-  let payload: any;
   try {
-    payload = verifier.verify(req.body, req.headers as Record<string, string>);
+    verifier.verify(req.body, req.headers as Record<string, string>);
   } catch {
     return res.sendStatus(400);
   }
 
+  // verify() only checks the signature, so parse the body yourself
+  const payload = JSON.parse(req.body.toString("utf8"));
   if (seen.has(payload.event_id)) return res.sendStatus(200);
   seen.add(payload.event_id);
 

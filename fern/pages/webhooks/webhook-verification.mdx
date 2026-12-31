@@ -68,10 +68,11 @@ Every webhook request from AgentMail includes three headers used for verificatio
 
 ## Verifying with the Svix Library (Recommended)
 
-The easiest way to verify webhooks is using the official Svix library, which handles all the cryptographic details for you.
+The easiest way to verify webhooks is using the official Svix library, which handles all the cryptographic details for you. `verify()` raises an error if the signature doesn't match. It no longer returns the payload in Svix 2, so parse the raw body yourself once the check passes.
 
 <CodeBlocks>
 ```python
+import json
 import os
 from dotenv import load_dotenv
 from flask import Flask, request
@@ -91,11 +92,14 @@ def webhook_handler():
 
     try:
         wh = Webhook(secret)
-        msg = wh.verify(payload, headers)
+        wh.verify(payload, headers)
     except WebhookVerificationError as e:
         return ('', 400)
 
-    # handle by event type (msg is the verified payload)
+    # verify() only checks the signature, so parse the body yourself
+    msg = json.loads(payload)
+
+    # handle by event type
     if msg.get("event_type") == "message.received":
         # process incoming email...
         pass
@@ -132,9 +136,12 @@ app.post(
 
     try {
       const wh = new Webhook(secret);
-      const msg = wh.verify(payload, headers);
+      wh.verify(payload, headers);
 
-      // handle by event type (msg is the verified payload)
+      // verify() only checks the signature, so parse the body yourself
+      const msg = JSON.parse(payload.toString("utf8"));
+
+      // handle by event type
       if (msg.event_type === "message.received") {
         // process incoming email...
       } else if (msg.event_type === "domain.verified") {
@@ -170,7 +177,10 @@ Copy one of the blocks below into Cursor or Claude for webhook verification in o
 
   Use Svix: pip install svix. Get secret from webhooks.get(webhook_id).secret (starts whsec_).
   Headers: svix-id, svix-timestamp, svix-signature. Use request.get_data() (raw body), not request.json.
+  verify() only checks the signature. Parse the body yourself afterwards.
   """
+  import json
+
   from flask import Flask, request
   from svix.webhooks import Webhook, WebhookVerificationError
 
@@ -181,7 +191,8 @@ Copy one of the blocks below into Cursor or Claude for webhook verification in o
   def handler():
     try:
       wh = Webhook(secret)
-      msg = wh.verify(request.get_data(), request.headers)
+      wh.verify(request.get_data(), request.headers)
+      msg = json.loads(request.get_data())
       if msg.get("event_type") == "message.received":
         pass  # process
       return "", 204
@@ -195,6 +206,7 @@ Copy one of the blocks below into Cursor or Claude for webhook verification in o
    *
    * Use Svix: npm install svix. Secret from webhooks.get(id).secret.
    * Use express.raw({ type: "application/json" }) — NOT express.json(). Verify before parsing.
+   * verify() only checks the signature. Parse the body yourself afterwards.
    */
   import express from "express";
   import { Webhook } from "svix";
@@ -208,7 +220,8 @@ Copy one of the blocks below into Cursor or Claude for webhook verification in o
   app.post("/webhooks", express.raw({ type: "application/json" }), (req, res) => {
     try {
       const wh = new Webhook(secret);
-      const msg = wh.verify(req.body, req.headers as Record<string, string>);
+      wh.verify(req.body, req.headers as Record<string, string>);
+      const msg = JSON.parse(req.body.toString("utf8"));
       if (msg.event_type === "message.received") { /* process */ }
       res.status(204).send();
     } catch {
@@ -228,6 +241,7 @@ Create a webhook server file:
 
 <CodeBlocks>
 ```python title="webhook_server.py"
+import json
 import os
 from dotenv import load_dotenv
 from flask import Flask, request
@@ -247,13 +261,16 @@ def webhook_handler():
 
     try:
         wh = Webhook(secret)
-        msg = wh.verify(payload, headers)
-        print(f"Received event: {msg}")
+        wh.verify(payload, headers)
     except WebhookVerificationError as e:
         print(f"Verification failed: {e}")
         return ('', 400)
 
-    # handle by event type (msg is the verified payload)
+    # verify() only checks the signature, so parse the body yourself
+    msg = json.loads(payload)
+    print(f"Received event: {msg}")
+
+    # handle by event type
     if msg.get("event_type") == "message.received":
         # process incoming email...
         pass
@@ -289,9 +306,12 @@ app.post(
 
     try {
       const wh = new Webhook(secret);
-      const msg = wh.verify(payload, headers);
+      wh.verify(payload, headers);
 
-      // handle by event type (msg is the verified payload)
+      // verify() only checks the signature, so parse the body yourself
+      const msg = JSON.parse(payload.toString("utf8"));
+
+      // handle by event type
       if (msg.event_type === "message.received") {
         // process incoming email...
       } else if (msg.event_type === "domain.verified") {
