@@ -1,5 +1,10 @@
 # yaml-language-server: $schema=https://schema.buildwithfern.dev/generators-yml.json
 default-group: local
+# The first example in each SDK README. Without this, Fern picks an endpoint
+# itself, and since the MCP methods moved under credentials (#438) it has
+# picked "create a password credential" (agentmail-node#36).
+readme:
+  defaultEndpoint: POST /v0/inboxes
 groups:
   local:
     generators:
