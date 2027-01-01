@@ -2,12 +2,12 @@
 title: Running CDP Code Through the API
 subtitle: Drive a cloud browser with Chrome DevTools Protocol code sent over HTTPS, for an agent that can't open cdp_url.
 slug: browser-execute
-description: Send JavaScript to POST /browsers/{browser_id}/execute and AgentMail runs it against the browser's CDP connection. For agents whose sandbox blocks WebSockets, such as Claude, and through the execute_cdp MCP tool.
+description: Send JavaScript to POST /browsers/{browser_id}/execute and AgentMail runs it against the browser's CDP connection. For agents whose sandbox blocks WebSockets, such as Claude, and through the execute_browser MCP tool.
 ---
 
 `cdp_url` needs a WebSocket. Some agents can't open one: Claude's shell, for example, can reach only allowlisted hosts. For them, AgentMail runs the code itself. You send JavaScript over HTTPS, and it runs with a `cdp` object connected to the browser. It returns when the code does.
 
-The [`execute_cdp`](/integrations/mcp) MCP tool makes the same call, so an assistant connected to AgentMail's MCP server can drive a browser with no code of yours.
+The [`execute_browser`](/integrations/mcp) MCP tool makes the same call, so an assistant connected to AgentMail's MCP server can drive a browser with no code of yours.
 
 ## Make a call
 
@@ -155,7 +155,7 @@ Then retry `BrowserBusyError` yourself, unless an earlier try of the same code g
 
 ## Through MCP
 
-`execute_cdp` takes `browserId`, `code`, `timeoutMs` and `reset`, with `podId` or `inboxId` for those scopes. It differs from the endpoint in a few ways:
+`execute_browser` takes `browserId`, `code`, `timeoutMs` and `reset`, with `podId` or `inboxId` for those scopes. It differs from the endpoint in a few ways:
 
 - A base64 PNG, JPEG or WebP in `result`, such as `Page.captureScreenshot` data or a `data:image/...;base64,` URL, comes back as an image. Its place in the JSON says so. Images over 2,000 px a side or 5 MB of base64 aren't sent: take them smaller with `clip` or a scale. One reply sends at most 20 images.
 - The text is capped at 40,000 characters. Logs are dropped first, then the result.
