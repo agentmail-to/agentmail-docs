@@ -7,7 +7,7 @@ description: AgentMail's Grok Bot, Grok Build, and Grok API integration
 
 ## Getting started
 
-[Grok Bot](https://x.ai/bot) is xAI's always-on agent product. Out of the box a bot can read the mailbox you connect via Gmail or Outlook, but the bot has no address of its own. AgentMail gives each bot a real inbox with its own address, threading, inbound webhooks, and reply-to-message. Setup takes a few minutes.
+[Grok Bot](https://x.ai/bot) is xAI's always-on agent product. Its built-in [Email app](https://docs.grok.com/grok-bot/computer-and-apps#give-your-bots-an-email-address) lets you claim an address at `mail.grokbot.com`. Connect AgentMail to use AgentMail inboxes with their own addresses, threading, inbound webhooks, and reply-to-message.
 
 **AgentMail is an official Cursor plugin.** Because Grok Bot ships with the Cursor plugin browser, AgentMail appears there natively — no custom MCP setup needed for the standard install.
 
@@ -22,18 +22,19 @@ Note on naming: xAI's official product is Grok Bot (two words). Community and se
 
 **Recommended — install the official plugin.**
 
-1. Open Grok Bot and go to **Settings → Plugins**, or open **grok.com/connectors** in a browser.
-2. Search for **AgentMail** in the plugin browser.
-3. Click **Install**.
+1. Open Grok Bot and choose **Connect apps** from the sidebar.
+2. Search for **AgentMail**.
+3. Add the AgentMail app.
 4. Your browser opens an AgentMail OAuth authorization screen. It identifies the requesting app as **Cursor**, not Grok Bot, because Grok Bot uses Cursor's plugin plumbing. Click **Allow**.
 5. The connector card should now list the AgentMail tools. See the [current tool catalog](/integrations/mcp#available-tools).
 
-**Fallback — add as a custom MCP connector** (for accounts where the plugin browser is restricted):
+**Or add a custom MCP connector in the desktop app:**
 
-1. Go to **Settings → Plugins → Add Custom MCP**, or **grok.com/connectors → New Connector → Custom**.
-2. URL: `https://mcp.agentmail.to/mcp`
-3. Header name: `x-api-key`. Header value: your AgentMail API key from the [AgentMail Console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/grokbot).
-4. Save.
+1. Go to **Connect apps → Add a custom connector**.
+2. Enter **Name**: `AgentMail`. Select **Type**: **Remote HTTPS**.
+3. Enter **Server URL**: `https://mcp.agentmail.to/mcp`.
+4. Under **HTTP headers**, use header name `x-api-key` and set its value to your AgentMail API key from the [AgentMail Console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/grokbot).
+5. Choose **Add plugin**.
 
 </Tab>
 <Tab title="Grok Build">
@@ -125,8 +126,8 @@ These are just a few select verticals, but we have seen AgentMail be effective i
 Same MCP server, same tools, different clients. Grok Bot is the UI product with persistent cloud routines. Grok Build is a CLI session that ends when you close the terminal. Grok API is the raw REST endpoint for developers wiring AgentMail into their own agent runtime. Tool names are unprefixed on Grok Bot (`send_message`), prefixed with `agentmail__` on Grok Build, and follow xAI's remote MCP prefix convention on the API. Auth headers also differ: Grok Bot accepts either `x-api-key` or OAuth, Grok Build requires `Authorization: Bearer`, and the Grok API takes the token in the `authorization` field of the tool object.
 </Accordion>
 
-<Accordion title="Does this work with SuperGrok Plus?">
-No. Grok Bot access is only included with Cursor Ultra ($200/mo), SuperGrok Heavy ($300/mo), or Cursor Premium Teams ($120/seat/mo). SuperGrok Plus does not include Grok Bot. See [x.ai/bot](https://x.ai/bot) for current tier eligibility. The Grok Build CLI and the Grok API are separate products with their own access.
+<Accordion title="Which plan do I need for Grok Bot?">
+See [xAI's pricing page](https://grok.com/pricing) for current Grok Bot plan eligibility, usage limits, and pricing.
 </Accordion>
 
 <Accordion title="What if a send goes through cleanly but the message never lands?">
