@@ -1,0 +1,89 @@
+---
+title: Automatio
+subtitle: Let an Automatio chat read, answer and label the mail of an AgentMail inbox
+slug: integrations/automatio
+description: AgentMail's Automatio integration
+---
+
+## Getting started
+
+[Automatio](https://automatio.ai) is an AI agent for automation, coding and research, in one chat. It can call any web API with a key you saved, so it works with AgentMail through the [API](/api-reference). There is no connector to install. You give the chat a key for one inbox, then ask in plain words.
+
+## Use cases
+
+- **Read the inbox:** List unread messages, read each one in full and get a summary of who wrote and what they want.
+- **Draft, then reply:** Ask for a draft first, add the facts only you know, and have the reply sent in the same thread.
+- **Keep track with labels:** Mark a message as read and add your own label, such as `answered`.
+
+## Prerequisites
+
+1. An [AgentMail account](https://agentmail.to/) with an inbox and an API key from the [AgentMail Console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=integrations/automatio).
+2. An [Automatio account](https://automatio.ai). You can start free.
+
+## Setup
+
+### Create a key for one inbox
+
+Use an [inbox-scoped key](/inboxes#inbox-scoped-api-keys) and give it only the [permissions](/permissions) the chat needs. This one can read, send and label, and cannot delete:
+
+```bash title="cURL"
+curl -X POST https://api.agentmail.to/v0/inboxes/your-inbox@agentmail.to/api-keys \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Automatio",
+    "permissions": {
+      "inbox_read": true,
+      "message_read": true,
+      "message_send": true,
+      "message_update": true
+    }
+  }'
+```
+
+The answer shows the new key once, in `api_key`. Leave out `message_send` if the chat should only read and label.
+
+### Save the key in Automatio
+
+1. In Automatio, open **Integrations**, then **API Keys**, and click **Add API Key**.
+2. Enter `AGENTMAIL_API_KEY` as the name, paste the new key as the value and click **Save Key**.
+
+In a chat you write the name in double braces. Automatio's server puts the value into the request, so you never paste the key into the chat.
+
+## Quickstart
+
+Start a new chat and send this, with your own inbox address:
+
+```text title="Prompt"
+Use my saved key {{AGENTMAIL_API_KEY}} (Authorization: Bearer) with the AgentMail API,
+https://api.agentmail.to/v0. My inbox is your-inbox@agentmail.to.
+List the unread messages, read each one in full, and tell me who wrote, what they want,
+and a short answer you would send. Do not send anything yet.
+```
+
+Check the draft. The agent does not know your orders, dates or prices, so add the facts it needs, then let it reply:
+
+```text title="Prompt"
+Delivery is on Tuesday 5 January. Reply in the same thread with the reply endpoint.
+Then mark the message as read and label it "answered":
+PATCH /inboxes/{inbox_id}/messages/{message_id}
+with {"remove_labels": ["unread"], "add_labels": ["answered"]}.
+```
+
+<Warning>
+  Email is written by other people. Say in your prompt what the agent may do with a message, ask for a draft before it replies, and keep the key limited to one inbox.
+</Warning>
+
+## Common issues
+
+| What you see | What to do |
+| --- | --- |
+| `403` with `missing_permission` | The key does not have that [permission](/permissions). Create a new key with it, if the chat should have it. |
+| `404` with `Inbox not found` | The key belongs to another inbox. Check the address in your prompt. |
+| Automatio asks before it sends the key to another address | It does this when the address is not one you named in the chat. Approve only `api.agentmail.to`. |
+
+## Resources
+
+- [Reply to a message](/api-reference/inboxes/messages/reply)
+- [Update a message's labels](/api-reference/inboxes/messages/update)
+- [Automatio documentation](https://automatio.ai/docs)
