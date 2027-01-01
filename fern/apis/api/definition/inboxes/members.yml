@@ -1,0 +1,170 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  access: ../access.yml
+  inboxes: __package__.yml
+
+service:
+  url: Http
+  base-path: /inboxes/{inbox_id}/members
+  path-parameters:
+    inbox_id: inboxes.InboxId
+  auth: true
+
+  endpoints:
+    list:
+      method: GET
+      path: ""
+      display-name: List Members
+      docs: |
+        Only members with a direct grant for this inbox are visible.
+
+        Requires an organization key explicitly authorized for `member_read`.
+      request:
+        name: ListInboxMembersRequest
+        query-parameters:
+          email:
+            type: optional<string>
+            docs: Exact verified primary email, matched case-insensitively.
+          limit:
+            type: optional<global.Limit>
+            docs: Page size from 1 to 100. Defaults to 50.
+          page_token: optional<global.PageToken>
+      response: access.ListMembersResponse
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    get:
+      method: GET
+      path: /{member_id}
+      display-name: Get Member
+      docs: |
+        The member must have a direct grant for this inbox.
+
+        Requires an organization key explicitly authorized for `member_read`.
+      path-parameters:
+        member_id: access.MemberId
+      response: access.DirectoryMember
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    listAccessProfiles:
+      method: GET
+      path: /{member_id}/access-profiles
+      display-name: List Member Access Profiles
+      docs: |
+        Lists direct profiles and reports inherited profiles separately. Only profiles scoped to this inbox are returned.
+
+        Requires an organization key explicitly authorized for `access_profile_read`.
+      path-parameters:
+        member_id: access.MemberId
+      request:
+        name: ListInboxMemberAccessProfilesRequest
+        query-parameters:
+          limit:
+            type: optional<global.Limit>
+            docs: Page size from 1 to 100. Defaults to 50.
+          page_token: optional<global.PageToken>
+      response: access.ListAccessProfilesResponse
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    getAccessProfile:
+      method: GET
+      path: /{member_id}/access-profiles/{profile_id}
+      display-name: Get Member Access Profile
+      docs: |
+        Returns one direct grant and its current revision. Only direct grants for this inbox are visible.
+
+        Requires an organization key explicitly authorized for `access_profile_read`.
+      path-parameters:
+        member_id: access.MemberId
+        profile_id: access.AccessProfileId
+      response: access.AccessProfile
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    createAccessProfile:
+      method: POST
+      path: /{member_id}/access-profiles
+      display-name: Create Member Access Profile
+      docs: |
+        Assign to a restricted member or stage an inactive grant for an ordinary member. Admins cannot receive direct grants. Set `scope.inbox_id` to the inbox in the path. An identical retry with the same `client_id` returns the existing profile. Conflicting input returns 409.
+
+        Requires an organization key explicitly authorized for `access_profile_create`.
+      path-parameters:
+        member_id: access.MemberId
+      request: access.CreateAccessProfileRequest
+      response: access.AccessProfile
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    updateAccessProfile:
+      method: PATCH
+      path: /{member_id}/access-profiles/{profile_id}
+      display-name: Update Member Access Profile
+      docs: |
+        Change the name or replace the complete permission set. The subject and scope are fixed. Missing or stale `If-Match` returns 409.
+
+        Requires an organization key explicitly authorized for `access_profile_update`.
+      path-parameters:
+        member_id: access.MemberId
+        profile_id: access.AccessProfileId
+      request:
+        name: UpdateInboxMemberAccessProfileRequest
+        headers:
+          If-Match: access.AccessProfileRevision
+        body:
+          extends: access.UpdateAccessProfileRequest
+          properties: {}
+      response: access.AccessProfile
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    deleteAccessProfile:
+      method: DELETE
+      path: /{member_id}/access-profiles/{profile_id}
+      display-name: Delete Member Access Profile
+      docs: |
+        Revoke only this direct grant. Missing or stale `If-Match` returns 409. Other profiles and role-based access remain in effect.
+
+        Requires an organization key explicitly authorized for `access_profile_delete`.
+      path-parameters:
+        member_id: access.MemberId
+        profile_id: access.AccessProfileId
+      request:
+        name: DeleteInboxMemberAccessProfileRequest
+        headers:
+          If-Match: access.AccessProfileRevision
+      response: access.DeleteAccessProfileResponse
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
