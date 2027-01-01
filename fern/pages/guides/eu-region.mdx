@@ -1,0 +1,79 @@
+---
+title: "EU Region"
+subtitle: "Point your clients at AgentMail's EU deployment and see which features it doesn't offer yet."
+slug: eu-region
+description: "AgentMail EU region hosts for the API and WebSockets, am_eu_ API keys, how the SDKs, CLI and MCP server pick the EU region, and which features are US-only for now."
+---
+
+AgentMail runs separate US and EU environments. If your organization is in the EU region, send every API and WebSocket call to the EU hosts. The [pricing page](https://www.agentmail.to/pricing) lists EU Cloud under the Enterprise plan. To discuss it, email [support@agentmail.cc](mailto:support@agentmail.cc).
+
+## EU hosts
+
+| | US region | EU region |
+| --- | --- | --- |
+| API | `https://api.agentmail.to` | `https://api.agentmail.eu` |
+| WebSockets | `wss://ws.agentmail.to` | `wss://ws.agentmail.eu` |
+
+Paths are the same in both regions, for example `https://api.agentmail.eu/v0/inboxes`. EU API keys start with `am_eu_`, and US keys start with `am_us_`.
+
+## Connect to the EU region
+
+The Python SDK uses the US region unless you pass `environment=AgentMailEnvironment.EU_PROD`, even if your key starts with `am_eu_`. The TypeScript SDK selects the EU region automatically when your key starts with `am_eu_`, as long as you don't set `environment` or `baseUrl`.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail, AgentMailEnvironment
+
+# EU_PROD sets both the API and the WebSocket host
+client = AgentMail(
+    api_key="am_eu_...",
+    environment=AgentMailEnvironment.EU_PROD,
+)
+
+print(client.inboxes.list())
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient, AgentMailEnvironment } from "agentmail";
+
+// an am_eu_ key selects the EU region on its own;
+// environment sets it explicitly
+const client = new AgentMailClient({
+  apiKey: process.env.AGENTMAIL_API_KEY,
+  environment: AgentMailEnvironment.EuProd,
+});
+
+console.log(await client.inboxes.list());
+```
+
+```bash title="cURL"
+curl https://api.agentmail.eu/v0/inboxes \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY"
+```
+</CodeBlocks>
+
+**CLI.** Set `AGENTMAIL_BASE_URL=https://api.agentmail.eu`, or pass `--base-url https://api.agentmail.eu` on each command. See [CLI](/integrations/cli).
+
+**MCP.** Use the same hosted MCP server as US organizations, `https://mcp.agentmail.to/mcp`, and put your `am_eu_` key in the `x-api-key` header, as described in [MCP](/integrations/mcp). The server sends calls made with an `am_eu_` key to the EU API.
+
+## What isn't available in the EU region yet
+
+| Feature | In the EU region | Details |
+| --- | --- | --- |
+| Calendar | Not available. Calendar requests to `api.agentmail.eu` return HTTP `403` with error code `forbidden`. | [Calendar](/calendar), [Concurrency, Limits & Errors](/calendar-reference) |
+| AgentMail Labs, including Agent Armor | Not available. Labs is offered in US production only. | [Agent Armor](/agent-armor) |
+| Auto-forwarding | You can save auto-forwarding settings, but no mail is forwarded. | [Auto-forwarding](/auto-forwarding) |
+| Polling webhooks | Not available. | [Polling Webhooks](/webhook-polling) |
+| Claiming an agent's inbox in the Console | Not available. Claiming works for US keys, which start with `am_us_`. | [How do I claim my agent's inbox?](/knowledge-base/claiming-agent-inbox) |
+
+## Custom domains in the EU region
+
+DNS records for EU-region domains use `eu-central-1` instead of `us-east-1`. For example, the MX record points to `inbound-smtp.eu-central-1.amazonaws.com`. Copy the exact records shown for your domain in the Console or returned by the API. See [Creating Custom Domains](/custom-domains).
+
+## Common issues
+
+**Python calls with an `am_eu_` key go to `api.agentmail.to`.** The Python client defaults to the US region regardless of your key. Pass `environment=AgentMailEnvironment.EU_PROD`.
+
+**A Calendar request returns HTTP `403` with error code `forbidden`.** Calendar isn't available in the EU region yet. See [What does a 403 error mean?](/knowledge-base/api-403-error).
+
+For anything else about the EU region, including where your data is stored, see [Security and compliance FAQ](/knowledge-base/security-compliance) or email [support@agentmail.cc](mailto:support@agentmail.cc).
