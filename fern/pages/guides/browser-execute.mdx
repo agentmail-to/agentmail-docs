@@ -1,0 +1,159 @@
+---
+title: Running CDP Code Through the API
+subtitle: Drive a cloud browser with Chrome DevTools Protocol code sent over HTTPS, for an agent that can't open cdp_url.
+slug: browser-execute
+description: Send JavaScript to POST /browsers/{browser_id}/execute and AgentMail runs it against the browser's CDP connection. For agents whose sandbox blocks WebSockets, such as Claude, and through the execute_cdp MCP tool.
+---
+
+`cdp_url` needs a WebSocket. Some agents can't open one: Claude's shell, for example, can reach only allowlisted hosts. For them, AgentMail runs the code itself. You send JavaScript over HTTPS, and it runs with a `cdp` object connected to the browser. It returns when the code does.
+
+The [`execute_cdp`](/integrations/mcp) MCP tool makes the same call, so an assistant connected to AgentMail's MCP server can drive a browser with no code of yours.
+
+## Make a call
+
+```bash
+curl -X POST https://api.agentmail.to/v0/browsers/<browser_id>/execute \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "const { targetInfos } = await cdp.send(\"Target.getTargets\"); return targetInfos.map((t) => t.url)"}'
+```
+
+```json
+{
+  "result": ["https://example.com/", "about:blank#agentmail-controller"],
+  "logs": [],
+  "reset": true,
+  "duration_ms": 312
+}
+```
+
+<CodeBlocks>
+```python title="Python"
+import os
+from agentmail import AgentMail
+
+client = AgentMail(api_key=os.getenv("AGENTMAIL_API_KEY"))
+reply = client.browsers.execute(browser_id, code="return 1 + 1", timeout_ms=5000)
+print(reply.result, reply.error)
+```
+
+```typescript title="TypeScript"
+import { AgentMailClient } from "agentmail";
+
+const client = new AgentMailClient({ apiKey: process.env.AGENTMAIL_API_KEY });
+const reply = await client.browsers.execute(browserId, { code: "return 1 + 1", timeoutMs: 5000 });
+console.log(reply.result, reply.error);
+```
+</CodeBlocks>
+
+It's also on a pod (`/pods/{pod_id}/browsers/{browser_id}/execute`) and an inbox (`/inboxes/{inbox_id}/browsers/{browser_id}/execute`). It needs what reading `cdp_url` needs: `browser_read`, `browser_create` and every permission the browser's own key holds.
+
+| Field | |
+| --- | --- |
+| `code` | The body of an async function, up to 100 KB. Its return value is `result`, and must survive `JSON.stringify`. |
+| `timeout_ms` | How long the code may run, from 1,000 to 10,000 ms. Default 10,000. |
+| `reset` | Start on a new controller tab, with `globalThis` empty. Default `false`. |
+
+## What the code can use
+
+- `cdp.send(method, params?, sessionId?)`, which resolves to the command's result or rejects with the CDP error.
+- `cdp.on(method, listener)` and `cdp.off(method, listener)` for events. The listener gets `(params, sessionId)`.
+- `console`, whose output comes back in `logs`: the first 100 entries, each cut at 1,000 characters.
+- `setTimeout`, `setInterval` and their `clear` functions. They end with the call.
+
+It also has what any page has, such as `fetch`. A line number in an error's `stack` is 3 more than the line in your code.
+
+This call opens a page, reads its title, then clicks and takes a screenshot in a second call:
+
+```javascript
+const { targetInfos } = await cdp.send("Target.getTargets");
+const tab = targetInfos.find((t) => t.type === "page" && t.url !== "about:blank#agentmail-controller");
+globalThis.tabId = tab.targetId;
+const { sessionId } = await cdp.send("Target.attachToTarget", { targetId: tab.targetId, flatten: true });
+await cdp.send("Page.enable", {}, sessionId);
+const loaded = new Promise((resolve) => {
+  cdp.on("Page.loadEventFired", (_params, from) => from === sessionId && resolve());
+});
+await cdp.send("Page.navigate", { url: "https://example.com" }, sessionId);
+await loaded;
+const { result } = await cdp.send("Runtime.evaluate", { expression: "document.title", returnByValue: true }, sessionId);
+return result.value;
+```
+
+```javascript
+const { sessionId } = await cdp.send("Target.attachToTarget", { targetId: globalThis.tabId, flatten: true });
+const click = { x: 200, y: 200, button: "left", clickCount: 1 };
+await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...click }, sessionId);
+await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...click }, sessionId);
+const { data } = await cdp.send("Page.captureScreenshot", { format: "png" }, sessionId);
+return { screenshot: data };
+```
+
+## The controller tab
+
+The code runs in a tab of its own, at `about:blank#agentmail-controller`, in its own window. So navigating your pages never ends the code.
+
+- **Skip it.** It's a page in `Target.getTargets` like any other. Never navigate or close it: that ends the running call with `ControllerClosedError`, and the next call starts on a new one.
+- **With Playwright or Puppeteer over `cdp_url`,** it's one of `context.pages()` once a call has run, and may be the first. Pick pages by URL rather than `pages()[0]`.
+- The [live view](/browser-live-view) never shows it, unless it's the only tab left.
+
+## State between calls
+
+`globalThis` persists in the controller from one call to the next. `reset: true` in the reply means it started empty, on the first call, after `reset` in the request, or when the controller had to be replaced.
+
+What a CDP session holds ends with the call. That includes the session id itself, `Emulation` overrides such as a viewport, `Fetch.enable` and `Page.addScriptToEvaluateOnNewDocument`. So:
+
+- Keep target ids on `globalThis`, not session ids, and attach again with `Target.attachToTarget` in each call.
+- Make a setting in the same call as what needs it, such as a viewport and its screenshot.
+
+Timers, promises or an `alert()` left running after a call can hang the controller. The next call then replaces it and starts with `globalThis` empty. Pass `reset: true` if calls keep failing in a way that points at the controller rather than the site.
+
+## The reply
+
+The reply is 200 whenever the code started, whether it returned, threw or timed out. Check `error`:
+
+| `error.name` | |
+| --- | --- |
+| Any thrown error's name | The code threw, such as a `TypeError` or a rejected `cdp.send`. |
+| `CallTimeoutError` | The code ran past `timeout_ms`. The browser and `globalThis` are kept unless the message says the controller was closed. |
+| `ControllerClosedError` | The controller navigated or closed mid-call. |
+| `ConnectionLostError` | The connection to the browser dropped mid-call. The browser may well still run: read it to check. |
+| `ResultTooLargeError` | The reply was over 5.5 MB, so `result` and `logs` were dropped. The code ran to the end. Keep a large value on `globalThis` and return slices across calls. |
+| `RelayLimitError` | The call took in more than 100 MB from the browser, or one message over 32 MB. Enable fewer domains, such as `Network`, and return less. |
+
+An error status means the code never ran. See [errors](/errors) for the common ones:
+
+- **429 `BrowserBusyError`:** another call is running on this browser. Calls run one at a time, so wait for `Retry-After` (2 s) and send it again. Use `Promise.all` inside one call to work on several tabs.
+- **409:** the browser is starting, or has stopped or expired.
+- **502 and 503:** the controller couldn't be set up, the browser couldn't be reached, or setup left too little time for the code.
+
+## Retries
+
+The SDKs retry 429s and 5xx responses on their own, twice by default. That's safe for `BrowserBusyError` and the endpoint's own errors. But a 5xx can also come after the code ran, if the request timed out or was throttled. A call throttled by the region's concurrency limit gets the gateway's 5xx, not one of the endpoint's errors. Retrying then runs the code again, and may repeat a click or a submit.
+
+For code that changes a page, turn the SDK's retries off and retry only `BrowserBusyError`:
+
+<CodeBlocks>
+```python title="Python"
+reply = client.browsers.execute(browser_id, code=code, request_options={"max_retries": 0})
+```
+
+```typescript title="TypeScript"
+const reply = await client.browsers.execute(browserId, { code }, { maxRetries: 0 });
+```
+</CodeBlocks>
+
+## Dialogs, screencasts and timing
+
+- A dialog the controller opens is dismissed at once: `confirm` answers `false` and `prompt` `null`. Dialogs in your own pages are yours to answer with `Page.handleJavaScriptDialog`.
+- A tab in the background sends no screencast frames. Bring it to the front with `Target.activateTarget` before `Page.startScreencast`.
+- `requestAnimationFrame` may not fire in the controller.
+- Most calls take 0.2 to 1 s plus what the code waits for. Split work that needs longer than 10 s across calls.
+
+## Through MCP
+
+`execute_cdp` takes `browserId`, `code`, `timeoutMs` and `reset`, with `podId` or `inboxId` for those scopes. It differs from the endpoint in a few ways:
+
+- A base64 PNG, JPEG or WebP in `result`, such as `Page.captureScreenshot` data or a `data:image/...;base64,` URL, comes back as an image. Its place in the JSON says so. Images over 2,000 px a side aren't sent. Take them smaller with `clip` or a scale.
+- The text is capped at 40,000 characters. Logs are dropped first, then the result.
+- It retries `BrowserBusyError` for up to 6 s, and nothing else.

@@ -161,6 +161,8 @@ MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
 
 Use `list_browsers` with `{"status":["starting","active"]}` before starting a session. If creation times out, check this list again before retrying to avoid paying for a second session. Listing and getting sessions require `browser_read`. Getting an active session also requires `browser_create` and all permissions held by the browser's own key. Starting a session with `create_browser` requires a verified account and `browser_create`.
 
+To drive a session when the client can't open `cdpUrl`, as in Claude's sandbox, use `execute_cdp`. It runs JavaScript with a CDP connection to the browser, up to 10 seconds a call, and returns screenshots as images. It requires both `browser_read` and `browser_create`. See [Running CDP Code Through the API](/browser-execute).
+
 To end a session, call `update_browser` with its `browserId` and `status` set to `"stopped"`. This requires `browser_update`. The only supported update is stopping the session, which disconnects everyone using it and cannot be undone.
 
 <Warning>
