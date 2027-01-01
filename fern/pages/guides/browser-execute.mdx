@@ -46,7 +46,7 @@ console.log(reply.result, reply.error);
 ```
 </CodeBlocks>
 
-It's also on a pod (`/pods/{pod_id}/browsers/{browser_id}/execute`) and an inbox (`/inboxes/{inbox_id}/browsers/{browser_id}/execute`). It needs what reading `cdp_url` needs: `browser_read`, `browser_create` and every permission the browser's own key holds.
+The full schema is in the [API reference](/api-reference/browsers/execute). It's also on a pod (`/pods/{pod_id}/browsers/{browser_id}/execute`) and an inbox (`/inboxes/{inbox_id}/browsers/{browser_id}/execute`). It needs what reading `cdp_url` needs: `browser_read`, `browser_create` and every permission the browser's own key holds.
 
 | Field | |
 | --- | --- |
@@ -123,16 +123,16 @@ The reply is 200 whenever the code started, whether it returned, threw or timed 
 
 An error status from the endpoint itself means the code never ran. See [errors](/errors) for the common ones:
 
-- **429 `BrowserBusyError`:** another call is running on this browser. Calls run one at a time, so wait for `Retry-After` (2 s) and send it again, unless an earlier try of the same code got a 5xx ([Retries](#retries)). Use `Promise.all` inside one call to work on several tabs.
-- **403:** the key lacks a permission the browser's own key holds, or the plan no longer includes the browser.
+- **429 `BrowserBusyError`:** another call is running on this browser. Calls run one at a time, so wait for `Retry-After` (2 s) and send it again, unless an earlier try of the same code got a gateway 5xx ([Retries](#retries)). Use `Promise.all` inside one call to work on several tabs.
+- **403:** the key lacks `browser_read`, `browser_create` or a permission the browser's own key holds, the organization is suspended, or the plan no longer includes the browser.
 - **409:** the browser is starting, or has stopped or expired.
-- **502 and 503:** the controller couldn't be set up, the browser couldn't be reached, or setup left too little time for the code.
+- **502 and 503** with an error body naming the error: the controller couldn't be set up, the browser couldn't be reached, or setup left too little time for the code.
 
 ## Retries
 
-The SDKs retry 429s, 5xx responses and a few other statuses on their own, twice by default. That's safe for the endpoint's own errors, which all come before the code runs. But if the request runs out of time or memory after the code started, the reply is the gateway's 5xx. The browser then stays busy until 30 s after the call began, so the SDK's retries get `BrowserBusyError`, and retrying that once the browser is free runs the code again, which may repeat a click or a submit. A call throttled by the region's concurrency limit gets the same kind of 5xx without running, and a caller can't tell the two apart.
+The SDKs retry 429s, 5xx responses and a few other statuses on their own, twice by default. That's safe for the endpoint's own errors, which all come before the code runs and carry an error body with a `name`. But if the request runs out of time or memory after the code started, the reply is the gateway's 5xx, which has no such body. The browser then stays busy until 30 s after the call began, so the SDK's retries get `BrowserBusyError`, and retrying that once the browser is free runs the code again, which may repeat a click or a submit. A call throttled by the region's concurrency limit gets the same kind of 5xx without running, and a caller can't tell the two apart.
 
-For code that changes a page, turn the SDK's retries off. Retry `BrowserBusyError` only when the call before it didn't get a 5xx, and after a 5xx, check the page before sending the code again:
+For code that changes a page, turn the SDK's retries off. Retry `BrowserBusyError` only when the try before it didn't get a gateway 5xx, and after a gateway 5xx, check the page before sending the code again:
 
 <CodeBlocks>
 ```python title="Python"
@@ -149,7 +149,7 @@ const reply = await client.browsers.execute(browserId, { code }, { maxRetries: 0
 - A dialog the controller opens is dismissed at once: `confirm` answers `false` and `prompt` `null`. Dialogs in your own pages are yours to answer with `Page.handleJavaScriptDialog`.
 - A tab in the background sends no screencast frames. Bring it to the front with `Target.activateTarget` before `Page.startScreencast`.
 - `requestAnimationFrame` may not fire in the controller.
-- A call on a browser that's already connected usually takes under 1 s plus what the code waits for. Connecting usually adds under 3 s, and at most 5 s. Split work that needs longer than 10 s across calls.
+- A call usually takes under 1 s plus what the code waits for. Connecting to the browser is part of that, usually well under 3 s and at most 5 s. Split work that needs longer than 10 s across calls.
 
 ## Through MCP
 
