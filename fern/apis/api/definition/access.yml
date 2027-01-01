@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: __package__.yml
+
+types:
+  MemberId:
+    type: string
+    docs: Stable ID of a membership in this organization. Use this instead of the user's ID.
+  DirectoryGroupId:
+    type: string
+    docs: Directory-qualified group ID. Use the complete value returned by List Groups, including the directory prefix.
+  AccessProfileId:
+    type: string
+    docs: Stable profile ID. Use it in the URL even after an edit changes the revision.
+  AccessProfileRevision:
+    type: string
+    docs: Current version of the profile. Send this value in the If-Match header when updating or deleting it.
+  AccessProfileClientId:
+    type: string
+    docs: A caller-chosen ID unique to this member or group. Use 1 to 256 letters, digits or characters from `._~-`.
+  AccessProfileName:
+    type: string
+    docs: Display name, 1 to 100 characters after trimming whitespace.
+  AccessProfileScope:
+    docs: |
+      Use an empty object for the organization, a single `pod_id` for a pod, or a single
+      `inbox_id` for an inbox. The scope must match any pod or inbox in the URL.
+    properties:
+      pod_id:
+        type: optional<string>
+        docs: Pod UUID. Omit when specifying an inbox.
+      inbox_id:
+        type: optional<string>
+        docs: Inbox address. Omit when specifying a pod.
+  AccessProfilePermissions:
+    docs: |
+      An explicit map of API key permission names to booleans. Omitted permissions are denied.
+      The string `"all"` grants every data permission within the scope. Management grants cannot be delegated.
+    discriminated: false
+    union:
+      - map<string, boolean>
+      - literal<"all">
+  DirectoryMember:
+    properties:
+      member_id: MemberId
+      user_id:
+        type: optional<string>
+        docs: User ID used to check group membership.
+      email:
+        type: optional<string>
+        docs: Verified primary email when available for an active account.
+      role:
+        type: string
+        docs: Current organization role, such as `org:restricted_member`, `org:member` or `org:admin`.
+      restricted:
+        type: boolean
+        docs: Whether the member uses access profiles to access resources.
+  DirectoryGroup:
+    properties:
+      group_id: DirectoryGroupId
+      directory_id: string
+      name: string
+      role:
+        type: nullable<string>
+        docs: Mapped organization role, or null if no role is mapped.
+      user_ids:
+        type: optional<list<string>>
+        docs: User IDs in this group. Only the organization-level Get Group operation returns this field.
+  AccessPage:
+    properties:
+      count:
+        type: global.Count
+        docs: Number of entries in this page.
+      next_page_token: optional<global.PageToken>
+  DirectoryPage:
+    extends: AccessPage
+    properties:
+      default_role:
+        type: nullable<string>
+        docs: Returns `org:restricted_member` when the restricted Directory Sync role set is in effect, otherwise null.
+  ListMembersResponse:
+    extends: DirectoryPage
+    properties:
+      members: list<DirectoryMember>
+  ListGroupsResponse:
+    extends: DirectoryPage
+    properties:
+      groups: list<DirectoryGroup>
+  AccessProfile:
+    properties:
+      profile_id: AccessProfileId
+      revision: AccessProfileRevision
+      client_id: optional<AccessProfileClientId>
+      name: AccessProfileName
+      scope: AccessProfileScope
+      permissions: AccessProfilePermissions
+      directory_id: optional<string>
+      group_id:
+        type: optional<string>
+        docs: Local group ID on a group profile. For group URLs use the qualified ID from List Groups.
+      group_name: optional<string>
+  ListAccessProfilesResponse:
+    extends: AccessPage
+    properties:
+      profiles:
+        type: list<AccessProfile>
+        docs: Direct grants. Pagination and count apply to this list.
+      inherited:
+        type: list<AccessProfile>
+        docs: Read-only group grants for a restricted member. Repeated on each page. Empty for groups.
+  CreateAccessProfileRequest:
+    properties:
+      client_id: AccessProfileClientId
+      name: AccessProfileName
+      scope: AccessProfileScope
+      permissions: AccessProfilePermissions
+  UpdateAccessProfileRequest:
+    docs: Supply a name, permissions or both. If included, scope must be unchanged.
+    properties:
+      name: optional<AccessProfileName>
+      permissions: optional<AccessProfilePermissions>
+      scope: optional<AccessProfileScope>
+  DeleteAccessProfileResponse:
+    properties:
+      deleted: boolean
+
+errors:
+  AccessForbiddenError:
+    status-code: 403
+    type: global.ErrorResponse
+  DirectoryUnavailableError:
+    status-code: 503
+    type: global.ErrorResponse

@@ -1,0 +1,111 @@
+---
+title: "Manage Console Access Profiles"
+subtitle: "Grant access to a single inbox, a pod, or the organization."
+description: "Assign and revoke member and group access to pods and inboxes with the AgentMail API."
+slug: access-profiles
+---
+
+An access profile gives a console user a set of permissions for an organization, pod, or inbox. Assign a profile directly to one member, or assign it to a directory group so restricted members inherit it. Your identity provider still controls who belongs to the group. [SCIM provisioning](/scim) controls inboxes separately.
+
+**Directory and profile requests require organization authority**, even when the URL contains a pod or inbox. For automation, create a restricted organization API key by specifying a [permissions object](/permissions). An administrator must then [authorize the key separately](#authorize-an-automation-key) for the management operations you need. Pod keys, inbox keys, and unrestricted organization keys cannot manage access.
+
+## Choose a scope
+
+| URL prefix | What you can see and change |
+| --- | --- |
+| `/v0` | Discover members and groups before their first assignment. Read and manage direct grants at any scope in the organization. |
+| `/v0/pods/{pod_id}` | Only profiles for that exact pod. The directory lists only members and groups with a direct grant on the pod. |
+| `/v0/inboxes/{inbox_id}` | Only profiles for that exact inbox. The directory lists only members and groups with a direct grant on the inbox. |
+
+A pod request excludes profiles scoped to individual inboxes inside it. An inbox request excludes pod profiles. A member who inherits a group profile can be absent from a scoped member list. To check all inherited grants, call `GET /v0/members/{member_id}/access-profiles` and inspect `inherited`. A pod or inbox prefix filters both direct and inherited profiles to that exact scope.
+
+## Find the member or group
+
+Append the following paths to the prefix you chose. Send your key as `Authorization: Bearer <key>`. The examples use the US host, `https://api.agentmail.to`. For an EU organization, use `https://api.agentmail.eu` with a key from that organization.
+
+| Method and path | Required grant | Result |
+| --- | --- | --- |
+| `GET /members` | `member_read` | Filter by `email` for an exact, case-insensitive match on a verified primary address. |
+| `GET /members/{member_id}` | `member_read` | Read the membership's current `role`, `restricted` flag, and available identity fields. |
+| `GET /groups` | `group_read` | Filter by `directory_id` and exact, case-sensitive `name`. |
+| `GET /groups/{group_id}` | `group_read` | Read the group's mapped role. Only an organization-level request includes `user_ids`. |
+
+Use the returned `member_id` for member URLs. The `user_id` identifies the person in a group's `user_ids`. For group URLs, use the complete `group_id` from the directory response, including the directory prefix. Encode it as one URL path segment. The shorter `group_id` on a profile omits that prefix and cannot be used by itself in a URL.
+
+Both directory lists return `default_role`. A value of `org:restricted_member` confirms the restricted Directory Sync default. A null value does not confirm that default. Check each existing member's role separately.
+
+Restricted members select one profile at a time. Ordinary members retain full access while you stage their profiles. Organization admins keep full access and cannot receive direct profile assignments. Changing a profile never changes a role.
+
+## Manage a direct grant
+
+Replace `{subject}` with `members/{member_id}` or `groups/{group_id}`. The same operations work under all three prefixes. For a first grant, discover the subject ID at the organization prefix. You can then create the profile at the organization prefix or the matching pod or inbox prefix.
+
+| Method and path | Required grant | Result |
+| --- | --- | --- |
+| `GET /{subject}/access-profiles` | `access_profile_read` | Returns direct grants in `profiles` and read-only group grants in `inherited`. |
+| `GET /{subject}/access-profiles/{profile_id}` | `access_profile_read` | Returns one direct grant and its current `revision`. |
+| `POST /{subject}/access-profiles` | `access_profile_create` | Creates a profile or returns an identical prior creation. |
+| `PATCH /{subject}/access-profiles/{profile_id}` | `access_profile_update` | Updates the name or replaces permissions. Requires `If-Match`. |
+| `DELETE /{subject}/access-profiles/{profile_id}` | `access_profile_delete` | Revokes this grant and returns `{"deleted":true}`. Requires `If-Match`. |
+
+All lists accept `limit` (1 to 100, default 50). Pass `next_page_token` back as `page_token` until it is absent. On profile lists, pagination and `count` apply only to direct profiles. The inherited list repeats on each page. To edit an inherited profile, edit it on the group. Personal custom profiles are outside this API.
+
+### Give a group read access to one pod
+
+Set `AGENTMAIL_API_KEY` to an authorized key and `GROUP_ID` to the URL-encoded qualified ID returned by List Groups. Replace the example UUID with your pod ID.
+
+```bash
+curl --fail-with-body "https://api.agentmail.to/v0/groups/${GROUP_ID}/access-profiles" \
+  -H "Authorization: Bearer ${AGENTMAIL_API_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_id": "support-read",
+    "name": "Support mail",
+    "scope": {"pod_id": "8b0c2b8e-5a4c-4f7e-9d0a-2f6c1e3b7a90"},
+    "permissions": {"inbox_read": true, "message_read": true}
+  }'
+```
+
+Use `{}` for organization scope, `{"pod_id":"…"}` for a pod, or `{"inbox_id":"support@example.com"}` for one inbox. Always include the `scope` object on creation. It can contain at most one of `pod_id` and `inbox_id` and must match any scope in the URL. Use a map of API key permission names to booleans or `"all"` for every data permission within the scope. Profiles cannot grant management authority.
+
+Save the returned `profile_id` and `revision`. Reuse the same `client_id` for an identical retry on the same member or group. A different payload under that ID or a duplicate name at the same scope returns `409`.
+
+### Update or revoke access
+
+Read the direct profile first. Set `PROFILE_ID` to its stable `profile_id` and `REVISION` to its current `revision`. Send the revision in `If-Match` without quotes. For example, this update removes message access while keeping inbox read access.
+
+```bash
+curl --fail-with-body -X PATCH \
+  "https://api.agentmail.to/v0/groups/${GROUP_ID}/access-profiles/${PROFILE_ID}" \
+  -H "Authorization: Bearer ${AGENTMAIL_API_KEY}" \
+  -H "If-Match: ${REVISION}" \
+  -H "Content-Type: application/json" \
+  -d '{"permissions":{"inbox_read":true}}'
+```
+
+A supplied permission map replaces the entire set. Omitted permissions are denied. A name-only edit preserves permissions. To change the subject or scope, create a separate grant and revoke the old one. For deletion, send `DELETE` to the same item URL with the latest revision and no body.
+
+| Status | What to check |
+| --- | --- |
+| `400` | Check the request fields, scope shape, and permission names. |
+| `403` | Check the key's management grants, the path scope, and the member's eligibility. |
+| `404` | Check the subject and scope. `AccessProfileNotFoundError` identifies a missing direct profile. A missing subject does not prove a grant was revoked. |
+| `409` | For a stale or missing revision, fetch the current grant and reconcile before retrying. Also check for duplicates or a scope change. |
+| `503` | The directory or writer may be temporarily unavailable. Retry with backoff and check current state before another write. |
+
+After a revocation, check for other direct grants, inherited profiles, and role-based access. Account for session and token expiry before assuming existing sessions lost access.
+
+## Authorize an automation key
+
+Only an administrator with access administration permission in an unrestricted console session can perform these two organization-level operations. API keys cannot call either endpoint.
+
+The console has no settings screen for this step yet. If your key still needs authorization, ask your organization administrator to contact [AgentMail support](mailto:support@agentmail.cc) for setup instructions before running the examples. Never share an API key secret or session token with support.
+
+The console identifies the key by its UUID in the API path. Never send the key secret in the body.
+
+| Method and path | Effect |
+| --- | --- |
+| `PUT /v0/access-credentials/{api_key_id}` | Set the complete, nonempty list of management grants for an existing, unexpired, restricted organization key. |
+| `DELETE /v0/access-credentials/{api_key_id}` | Remove its management grants. This leaves the API key itself in place. |
+
+The PUT body contains a list of management grants, separate from the key's data permissions. For a read-only integration, use `{"permissions":["member_read","group_read","access_profile_read"]}`. Keep write grants on a separate privileged key. Both operations return the `api_key_id` and resulting `permissions` list. After key rotation, an administrator must authorize the replacement.

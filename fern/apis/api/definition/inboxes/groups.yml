@@ -1,0 +1,171 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fern-api/fern/main/fern.schema.json
+
+imports:
+  global: ../__package__.yml
+  access: ../access.yml
+  inboxes: __package__.yml
+
+service:
+  url: Http
+  base-path: /inboxes/{inbox_id}/groups
+  path-parameters:
+    inbox_id: inboxes.InboxId
+  auth: true
+
+  endpoints:
+    list:
+      method: GET
+      path: ""
+      display-name: List Groups
+      docs: |
+        Only groups with a direct grant for this inbox are visible.
+
+        Requires an organization key explicitly authorized for `group_read`.
+      request:
+        name: ListInboxGroupsRequest
+        query-parameters:
+          directory_id: optional<string>
+          name:
+            type: optional<string>
+            docs: Exact group name, matched case-sensitively.
+          limit:
+            type: optional<global.Limit>
+            docs: Page size from 1 to 100. Defaults to 50.
+          page_token: optional<global.PageToken>
+      response: access.ListGroupsResponse
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    get:
+      method: GET
+      path: /{group_id}
+      display-name: Get Group
+      docs: |
+        The group must have a direct grant for this inbox.
+
+        Requires an organization key explicitly authorized for `group_read`.
+      path-parameters:
+        group_id: access.DirectoryGroupId
+      response: access.DirectoryGroup
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    listAccessProfiles:
+      method: GET
+      path: /{group_id}/access-profiles
+      display-name: List Group Access Profiles
+      docs: |
+        Lists the profiles assigned to this group. Only profiles scoped to this inbox are returned.
+
+        Requires an organization key explicitly authorized for `access_profile_read`.
+      path-parameters:
+        group_id: access.DirectoryGroupId
+      request:
+        name: ListInboxGroupAccessProfilesRequest
+        query-parameters:
+          limit:
+            type: optional<global.Limit>
+            docs: Page size from 1 to 100. Defaults to 50.
+          page_token: optional<global.PageToken>
+      response: access.ListAccessProfilesResponse
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    getAccessProfile:
+      method: GET
+      path: /{group_id}/access-profiles/{profile_id}
+      display-name: Get Group Access Profile
+      docs: |
+        Returns one direct grant and its current revision. Only direct grants for this inbox are visible.
+
+        Requires an organization key explicitly authorized for `access_profile_read`.
+      path-parameters:
+        group_id: access.DirectoryGroupId
+        profile_id: access.AccessProfileId
+      response: access.AccessProfile
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    createAccessProfile:
+      method: POST
+      path: /{group_id}/access-profiles
+      display-name: Create Group Access Profile
+      docs: |
+        Restricted members of this directory group inherit the grant. Membership stays with the identity provider. Set `scope.inbox_id` to the inbox in the path. An identical retry with the same `client_id` returns the existing profile. Conflicting input returns 409.
+
+        Requires an organization key explicitly authorized for `access_profile_create`.
+      path-parameters:
+        group_id: access.DirectoryGroupId
+      request: access.CreateAccessProfileRequest
+      response: access.AccessProfile
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    updateAccessProfile:
+      method: PATCH
+      path: /{group_id}/access-profiles/{profile_id}
+      display-name: Update Group Access Profile
+      docs: |
+        Change the name or replace the complete permission set. The subject and scope are fixed. Missing or stale `If-Match` returns 409.
+
+        Requires an organization key explicitly authorized for `access_profile_update`.
+      path-parameters:
+        group_id: access.DirectoryGroupId
+        profile_id: access.AccessProfileId
+      request:
+        name: UpdateInboxGroupAccessProfileRequest
+        headers:
+          If-Match: access.AccessProfileRevision
+        body:
+          extends: access.UpdateAccessProfileRequest
+          properties: {}
+      response: access.AccessProfile
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
+
+    deleteAccessProfile:
+      method: DELETE
+      path: /{group_id}/access-profiles/{profile_id}
+      display-name: Delete Group Access Profile
+      docs: |
+        Revoke only this direct grant. Missing or stale `If-Match` returns 409. Other profiles and role-based access remain in effect.
+
+        Requires an organization key explicitly authorized for `access_profile_delete`.
+      path-parameters:
+        group_id: access.DirectoryGroupId
+        profile_id: access.AccessProfileId
+      request:
+        name: DeleteInboxGroupAccessProfileRequest
+        headers:
+          If-Match: access.AccessProfileRevision
+      response: access.DeleteAccessProfileResponse
+      errors:
+        - global.ValidationError
+        - access.AccessForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - access.DirectoryUnavailableError
