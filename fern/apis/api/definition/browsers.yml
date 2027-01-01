@@ -65,9 +65,49 @@ types:
     properties:
       status: UpdateBrowserStatus
 
+  ExecuteBrowserTimeoutMs:
+    type: integer
+    validation:
+      min: 1000
+      max: 10000
+
+  ExecuteBrowserRequest:
+    properties:
+      code: string
+      timeout_ms: optional<ExecuteBrowserTimeoutMs>
+      reset: optional<boolean>
+
+  ExecuteBrowserLog:
+    properties:
+      level: string
+      text: string
+
+  ExecuteBrowserError:
+    properties:
+      name: string
+      message: string
+      stack: optional<string>
+
+  ExecuteBrowserResponse:
+    properties:
+      result: optional<unknown>
+      error: optional<ExecuteBrowserError>
+      logs: list<ExecuteBrowserLog>
+      reset: boolean
+      duration_ms: integer
+
 errors:
   BrowserForbiddenError:
     status-code: 403
+    type: global.ErrorResponse
+  BrowserBusyError:
+    status-code: 429
+    type: global.ErrorResponse
+  BrowserBadGatewayError:
+    status-code: 502
+    type: global.ErrorResponse
+  BrowserUnavailableError:
+    status-code: 503
     type: global.ErrorResponse
 service:
   url: Http
@@ -129,3 +169,20 @@ service:
         - BrowserForbiddenError
         - global.NotFoundError
         - global.ConflictError
+
+    execute:
+      method: POST
+      path: /{browser_id}/execute
+      display-name: Execute Browser Code
+      path-parameters:
+        browser_id: BrowserId
+      request: ExecuteBrowserRequest
+      response: ExecuteBrowserResponse
+      errors:
+        - global.ValidationError
+        - BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - BrowserBusyError
+        - BrowserBadGatewayError
+        - BrowserUnavailableError

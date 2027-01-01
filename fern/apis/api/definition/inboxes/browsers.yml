@@ -68,3 +68,20 @@ service:
         - browsers.BrowserForbiddenError
         - global.NotFoundError
         - global.ConflictError
+
+    execute:
+      method: POST
+      path: /{browser_id}/execute
+      display-name: Execute Inbox Browser Code
+      path-parameters:
+        browser_id: browsers.BrowserId
+      request: browsers.ExecuteBrowserRequest
+      response: browsers.ExecuteBrowserResponse
+      errors:
+        - global.ValidationError
+        - browsers.BrowserForbiddenError
+        - global.NotFoundError
+        - global.ConflictError
+        - browsers.BrowserBusyError
+        - browsers.BrowserBadGatewayError
+        - browsers.BrowserUnavailableError

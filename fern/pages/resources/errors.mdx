@@ -233,7 +233,7 @@ Reduce the attachment size or provide larger attachments through the `url` field
 
 A calendar request body is larger than its limit: 128 KB for events, 8 KB for calendar settings. Unlike the response above, this one uses the standard error envelope. Shorten the description or metadata and retry.
 
-## Transient errors (429 / 500 / 503)
+## Transient errors (429 / 500 / 502 / 503)
 
 ### rate_limit_exceeded
 
@@ -242,6 +242,10 @@ You are sending requests too quickly or have hit a usage limit, including the se
 ### service_unavailable
 
 A downstream service is temporarily unavailable. Retry the request after a short delay with exponential backoff.
+
+### bad_gateway
+
+A service the request depends on answered, but not in a way that could be used, such as a browser whose controller tab couldn't be set up for [Execute Browser Code](/api-reference/browsers/execute). Retry the request once; the error's `fix` says what else to try.
 
 ### internal_error
 
