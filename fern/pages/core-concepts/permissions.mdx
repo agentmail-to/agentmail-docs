@@ -69,8 +69,8 @@ A denied request returns a `403` with `code: "missing_permission"`, and its `fix
 | Permission | Description |
 | --- | --- |
 | `message_read` | Read messages |
-| `message_reply` | Not used. Replies need `message_send` |
-| `message_send` | Send, reply, reply all and forward, with any kind of key |
+| `message_reply` | Reply and reply-all with a registered public key. Every reply also needs `message_send` |
+| `message_send` | Send messages |
 | `message_update` | Update message labels |
 | `message_delete` | Delete messages |
 

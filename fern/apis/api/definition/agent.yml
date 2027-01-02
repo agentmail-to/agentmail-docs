@@ -11,7 +11,7 @@ types:
         type: optional<string>
         docs: |
           Email address of the human who owns the agent. A 6-digit OTP will be sent to this address.
-          Omit it to sign up without an owner: the inbox cannot send, and shows only mail from AgentMail, until a human is attached with the attach human endpoint.
+          Omit it to get a receive-only inbox: it can receive email but cannot send until a human is attached with the attach human endpoint.
       username:
         type: string
         docs: Username for the auto-created inbox (e.g. "my-agent" creates my-agent@agentmail.to).
@@ -87,9 +87,9 @@ service:
 
         A 6-digit OTP is sent to the human's email for verification.
 
-        The new organization starts with 1 inbox, no custom domains, and 10 emails per day, which can be sent only to `human_email` until the organization is verified. Until then the inbox also shows mail from `human_email` only: mail from other senders is held, and becomes readable after verification.
+        The new organization starts with 1 inbox, no custom domains, and 10 emails per day, which can be sent only to `human_email` until the organization is verified.
 
-        `human_email` is optional. Without it, the inbox cannot send to anyone, and shows only mail from AgentMail, until a human is attached with the attach human endpoint or, for a US-region inbox, claims it in the AgentMail Console with the API key (see [How do I claim my agent's inbox?](https://docs.agentmail.to/knowledge-base/claiming-agent-inbox)). There is also no way to recover the API key, so store it durably. Calling sign-up again without `human_email` creates a new organization, which needs a different `username`: the original username stays with the lost organization's inbox.
+        `human_email` is optional. Without it, the inbox can receive email but cannot send to anyone until a human is attached with the attach human endpoint or, for a US-region inbox, claims it in the AgentMail Console with the API key (see [How do I claim my agent's inbox?](https://docs.agentmail.to/knowledge-base/claiming-agent-inbox)). There is also no way to recover the API key, so store it durably. Calling sign-up again without `human_email` creates a new organization, which needs a different `username`: the original username stays with the lost organization's inbox.
 
         This endpoint is idempotent. Calling it again with the same `human_email` will rotate the API key and resend the OTP if expired.
 

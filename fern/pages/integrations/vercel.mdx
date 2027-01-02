@@ -14,7 +14,7 @@ Installing the integration injects `AGENTMAIL_API_KEY` into the connected projec
 ## Install
 
 1. In the Vercel dashboard open **Integrations**, then **Marketplace**, find **AgentMail** and click **Install**. From a terminal, `vercel integration add agentmail` does the same.
-2. Pick a plan and name the resource. Your Vercel account or team gets one AgentMail organization. Each resource adds an API key for it and sets its plan, so resources in one installation share inboxes, limits and plan. Connect the resource to every project that needs the key.
+2. Pick a plan and name the resource. Resources in one Vercel installation share one AgentMail organization, with its inboxes, limits and plan. Connect the resource to every project that needs the key.
 3. Run `vercel env pull .env.local` in each connected project to get the injected variables locally.
 
 Plan changes and billing live in the Vercel dashboard under the resource. **Open in AgentMail** on the resource page signs you into the AgentMail console for that organization.

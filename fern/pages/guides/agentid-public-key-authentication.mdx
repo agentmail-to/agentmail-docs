@@ -99,7 +99,7 @@ agentmail inboxes api-keys create \
 
 The response has `type: "public_key"`, an `api_key_id`, and the public key's server-computed fingerprint. It does not contain a bearer secret. Registered keys have no `status`; sign-in keys created by connect or authorize do.
 
-The API rejects private JWK fields such as `d`, extra JWK members, and invalid coordinates.
+The API rejects private JWK fields such as `d`, extra JWK members, other curves, and invalid P-256 coordinates.
 
 ## Choose the scope
 
@@ -116,7 +116,7 @@ Include `public_key` in the request (Python: `CreatePublicKeyRequest`; CLI: `--p
 ## Permissions, expiry, and client IDs
 
 - `permissions` defaults to the creating key's permissions. Explicit grants cannot exceed what that key holds. If you send `permissions` without `app_connect`, the new key takes the creating key's value for it.
-- `expires_at` defaults to the creating key's expiry. An explicit expiry must be in the future. It may be later than the creating key's own expiry, unless the new key can manage keys: one that holds `api_key_create`, `api_key_update` or `api_key_delete`, or one registered without `permissions` by a key that has none, can't outlive the key that creates it. If the creator has no expiry and none is supplied, the registered key does not expire.
+- `expires_at` defaults to the creating key's expiry. An explicit expiry must be in the future. It may be later than the creating key's own expiry, unless the new key can create, update or delete keys: then it can't outlive the key that creates it. If the creator has no expiry and none is supplied, the registered key does not expire.
 - Registered public keys are independent of their creator afterward. Changing or deleting the bearer key does not change or revoke them.
 - Update `name` and `permissions` with `PATCH /v0/api-keys/{api_key_id}`. Leaving a permission out [doesn't revoke it](/permissions#updating-permissions). Key material, type, scope, and expiry are immutable.
 - An optional `client_id` is a caller-chosen alias, unique within the organization. It must be URL-safe and contain no slash or `@`. You can use it instead of `api_key_id` to get, update, or delete a public key.

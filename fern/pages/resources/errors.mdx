@@ -22,7 +22,7 @@ Branch on `code`, not on `name` or `message`: the `name` and `message` fields ke
 
 ### missing_authorization
 
-The `Authorization` header was missing, did not use the required case-sensitive `Bearer ` scheme, used the scheme correctly but carried no key value after `Bearer `, or carried whitespace inside the key value (no credential contains whitespace) — the message states which. Send your API key as `Authorization: Bearer <api_key>`. Create a key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`. Depending on how the request is routed, a request without the header can instead be refused with a bare `401` whose body is `{"message":"Unauthorized"}`; the remedy is the same.
+The `Authorization` header was missing, did not use the required case-sensitive `Bearer ` scheme, used the scheme correctly but carried no key value after `Bearer `, or carried whitespace inside the key value (no credential contains whitespace) — the message states which. Send your API key as `Authorization: Bearer <api_key>`. Create a key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`. A request without the header can also be refused with a bare `401` whose body is `{"message":"Unauthorized"}`; the remedy is the same.
 
 ### invalid_token_type
 
@@ -76,7 +76,7 @@ The request was well-formed but cannot be processed as-is (for example, a reply 
 
 ### query_range_too_wide
 
-A metrics query over a long time range took too long to answer, or a calendar list asked for an `after` to `before` window wider than 366 days (or one holding too many dates of a recurring event). Narrow the requested time range, or increase the metrics period/bucket size, then retry. A usage or rates query that would return more than 1000 buckets fails with [`validation_error`](#validation_error) instead.
+A metrics query requested too wide a time range, or a calendar list asked for an `after` to `before` window wider than 366 days (or one holding too many dates of a recurring event). Narrow the requested time range, or increase the metrics period/bucket size, then retry. A usage or rates query that would return more than 1000 buckets fails with [`validation_error`](#validation_error) instead.
 
 ## Resource state (403 / 409)
 
@@ -118,7 +118,7 @@ An inbox create bought an [automatic inbox add-on](/knowledge-base/change-plan-b
 
 ### inbox_purchase_unconfirmed
 
-The purchase of an automatic inbox add-on couldn't be confirmed, and it may already have been charged. Don't start another purchase. Follow the error's `fix`: retry the same create with the same `client_id`, or have a billing administrator contact support with the reference it names.
+The purchase of an automatic inbox add-on couldn't be confirmed. Don't start another purchase. Follow the error's `fix`: retry the same create with the same `client_id`, or have a billing administrator contact support with the reference it names.
 
 ### rotation_in_progress
 

@@ -66,7 +66,7 @@ console.log(connection.magicUrl, connection.apiKeyId);
 
 Open the returned `magic_url` in the client that will complete the sign-in. It is single-use and valid for five minutes; `expires_at` reports its expiry. Save `api_key_id` to check activation. Keep the URL private and avoid logging it in production.
 
-Connect App isn't idempotent. Each call returns a new link and a new pending key, and counts toward the five links that can be live at once. After a failed or unclear attempt, don't retry in a loop. Delete the pending key if you have its `api_key_id`, or wait for the earlier links to expire.
+Each call returns a new link and a new pending key, and counts toward the five links that can be live at once. After a failed or unclear attempt, don't retry in a loop. Delete the pending key if you have its `api_key_id`, or wait for the earlier links to expire.
 
 You can omit `inbox_id` when your API key is already scoped to the inbox.
 
