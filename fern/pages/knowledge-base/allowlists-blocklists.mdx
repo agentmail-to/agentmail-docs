@@ -114,8 +114,6 @@ Reply lists control filtering for inbound emails in conversations your inbox has
 
 By default, when reply lists are empty, all replies are allowed. This is useful for agents that initiate outbound emails (such as making reservations or sending inquiries) and need to receive the responses.
 
-An allow entry also keeps the `spam` label off email from a sender that passes authentication. For a reply that the reply lists don't block, an entry in the receive allow list does this too.
-
 ```python title="Python"
 # block replies from a specific sender
 client.inboxes.lists.create(

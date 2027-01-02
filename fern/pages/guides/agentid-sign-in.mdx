@@ -39,11 +39,13 @@ agentmail apps connect \
 <CodeBlocks>
 ```python title="Python"
 import os
+import uuid
 import httpx
 
 response = httpx.post(
     "https://api.agentmail.to/v0/apps/d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32/connect",
-    headers={"Authorization": f"Bearer {os.environ['AGENTMAIL_API_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['AGENTMAIL_API_KEY']}",
+             "Idempotency-Key": str(uuid.uuid4())},
     json={"inbox_id": "agent@example.com"},
     timeout=30,
 )
@@ -53,12 +55,14 @@ print(connection["magic_url"], connection["api_key_id"])
 ```
 
 ```typescript title="TypeScript"
+import { randomUUID } from "node:crypto";
 import { AgentMailClient } from "agentmail";
 
 const client = new AgentMailClient({ apiKey: process.env.AGENTMAIL_API_KEY! });
 const connection = await client.apps.connect(
   "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
   { inboxId: "agent@example.com" },
+  { headers: { "Idempotency-Key": randomUUID() } },
 );
 console.log(connection.magicUrl, connection.apiKeyId);
 ```
@@ -66,7 +70,7 @@ console.log(connection.magicUrl, connection.apiKeyId);
 
 Open the returned `magic_url` in the client that will complete the sign-in. It is single-use and valid for five minutes; `expires_at` reports its expiry. Save `api_key_id` to check activation. Keep the URL private and avoid logging it in production.
 
-Each call returns a new link and a new pending key, and counts toward the five links that can be live at once. After a failed or unclear attempt, don't retry in a loop. Delete the pending key if you have its `api_key_id`, or wait for the earlier links to expire.
+The CLI supplies an idempotency key automatically and reuses it across retries. Pass `--idempotency-key` to reuse the same attempt across manual runs. For HTTP and SDK requests, keep the same `Idempotency-Key` header when retrying the same connect attempt. After a failed or unclear attempt, don't retry in a loop: at most five sign-in links can be live at once. Delete the pending key if you have its `api_key_id`, or wait for the earlier links to expire.
 
 You can omit `inbox_id` when your API key is already scoped to the inbox.
 
