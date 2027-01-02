@@ -16,7 +16,7 @@ A sign-in credential has `type: "public_key"` and a `status` of `pending` or `ac
 ## Before you start
 
 - Choose an inbox you control and a bearer API key that can access it.
-- The key needs `app_connect` to connect apps and authorize sign-ins. If you create the key with a `permissions` object, set `app_connect` to `true` in it, because leaving it out denies it. A key created without a `permissions` object has every permission of the key that created it. SDK and CLI releases before the permission rename know it only as `provider_connect`, which the API rejects, so upgrade first; see [Permissions](/permissions#apps).
+- The key needs `app_connect` and `api_key_create` to connect apps and authorize sign-ins. If you create the key with a `permissions` object, set both to `true` in it, because leaving one out denies it. A key created without a `permissions` object has every permission of the key that created it. SDK and CLI releases before the permission rename know it only as `provider_connect`, which the API rejects, so upgrade first; see [Permissions](/permissions#apps).
 - Enable `api_key_read` to check key status, `api_key_update` to change permissions, and `api_key_delete` to revoke a key.
 - Use the US API at `https://api.agentmail.to` for these sign-in flows.
 
@@ -39,13 +39,11 @@ agentmail apps connect \
 <CodeBlocks>
 ```python title="Python"
 import os
-import uuid
 import httpx
 
 response = httpx.post(
     "https://api.agentmail.to/v0/apps/d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32/connect",
-    headers={"Authorization": f"Bearer {os.environ['AGENTMAIL_API_KEY']}",
-             "Idempotency-Key": str(uuid.uuid4())},
+    headers={"Authorization": f"Bearer {os.environ['AGENTMAIL_API_KEY']}"},
     json={"inbox_id": "agent@example.com"},
     timeout=30,
 )
@@ -55,14 +53,12 @@ print(connection["magic_url"], connection["api_key_id"])
 ```
 
 ```typescript title="TypeScript"
-import { randomUUID } from "node:crypto";
 import { AgentMailClient } from "agentmail";
 
 const client = new AgentMailClient({ apiKey: process.env.AGENTMAIL_API_KEY! });
 const connection = await client.apps.connect(
   "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
   { inboxId: "agent@example.com" },
-  { headers: { "Idempotency-Key": randomUUID() } },
 );
 console.log(connection.magicUrl, connection.apiKeyId);
 ```
@@ -70,7 +66,7 @@ console.log(connection.magicUrl, connection.apiKeyId);
 
 Open the returned `magic_url` in the client that will complete the sign-in. It is single-use and valid for five minutes; `expires_at` reports its expiry. Save `api_key_id` to check activation. Keep the URL private and avoid logging it in production.
 
-The CLI supplies an idempotency key automatically and reuses it across retries. Pass `--idempotency-key` to reuse the same attempt across manual runs. For HTTP and SDK requests, keep the same `Idempotency-Key` header when retrying the same connect attempt.
+Connect App isn't idempotent: it ignores an `Idempotency-Key` header, including the one the CLI sends. Each call returns a new link and a new pending key, and counts toward the five links that can be live at once. After a failed or unclear attempt, don't retry in a loop. Delete the pending key if you have its `api_key_id`, or wait for the earlier links to expire.
 
 You can omit `inbox_id` when your API key is already scoped to the inbox.
 

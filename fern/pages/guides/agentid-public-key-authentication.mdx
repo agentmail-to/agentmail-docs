@@ -16,7 +16,7 @@ Use a bearer API key with `api_key_create` to register keys. Reading, updating, 
 Install the TypeScript SDK with `npm install agentmail@latest`, or the CLI with `npm install -g agentmail-cli@latest`. Set `AGENTMAIL_API_KEY` in your environment.
 
 <Note>
-  The examples use TypeScript SDK 0.5.25 and CLI 1.4.0, apart from the `app_connect` permission: it needs the first TypeScript SDK and CLI releases after the permission rename. Earlier releases know it only as `provider_connect` (TypeScript: `providerConnect`), which the API rejects. Python SDK 0.5.10 still exposes the previous public-key endpoints. The Python example uses the current HTTP route with `httpx`; install its dependencies with `pip install httpx cryptography`.
+  The examples use TypeScript SDK 0.5.25 and CLI 1.4.0, apart from the `app_connect` permission: it needs the first TypeScript SDK and CLI releases after the permission rename. Earlier releases know it only as `provider_connect` (TypeScript: `providerConnect`), which the API rejects. The Python example uses the HTTP route with `httpx`; install its dependencies with `pip install httpx cryptography`. The current Python SDK can register a key too, with `CreatePublicKeyRequest`.
 </Note>
 
 <Warning>
@@ -84,7 +84,7 @@ console.log(credential.api_key_id);
 </CodeBlocks>
 
 <Warning>
-  Don't register a public key with the TypeScript SDK yet. Version 0.5.72 and earlier drop `publicKey` from the request, so the call creates a bearer key instead. Use the HTTP API, the Python SDK, or the CLI.
+  Don't register a public key with the TypeScript SDK yet. Version 0.5.73 and earlier drop `publicKey` from the request, so the call creates a bearer key instead. Use the HTTP API, the Python SDK, or the CLI.
 </Warning>
 
 To register an existing public JWK with the CLI, put only those four public fields in `public-jwk.json`:
@@ -99,7 +99,7 @@ agentmail inboxes api-keys create \
 
 The response has `type: "public_key"`, an `api_key_id`, and the public key's server-computed fingerprint. It does not contain a bearer secret. Registered keys have no `status`; sign-in keys created by connect or authorize do.
 
-The API rejects private JWK fields such as `d`, extra JWK members, other curves, and invalid P-256 coordinates.
+The API rejects private JWK fields such as `d`, extra JWK members, and invalid coordinates.
 
 ## Choose the scope
 
@@ -116,7 +116,7 @@ Include `public_key` in the request (Python: `CreatePublicKeyRequest`; CLI: `--p
 ## Permissions, expiry, and client IDs
 
 - `permissions` defaults to the creating key's permissions. Explicit grants cannot exceed what that key holds. If you send `permissions` without `app_connect`, the new key takes the creating key's value for it.
-- `expires_at` defaults to the creating key's expiry. An explicit expiry must be in the future and may be later than the creating key's own expiry, since the registered key is independent of its creator. If the creator has no expiry and none is supplied, the registered key does not expire.
+- `expires_at` defaults to the creating key's expiry. An explicit expiry must be in the future. It may be later than the creating key's own expiry, unless the new key can manage keys: one that holds `api_key_create`, `api_key_update` or `api_key_delete`, or one registered without `permissions` by a key that has none, can't outlive the key that creates it. If the creator has no expiry and none is supplied, the registered key does not expire.
 - Registered public keys are independent of their creator afterward. Changing or deleting the bearer key does not change or revoke them.
 - Update `name` and `permissions` with `PATCH /v0/api-keys/{api_key_id}`. Leaving a permission out [doesn't revoke it](/permissions#updating-permissions). Key material, type, scope, and expiry are immutable.
 - An optional `client_id` is a caller-chosen alias, unique within the organization. It must be URL-safe and contain no slash or `@`. You can use it instead of `api_key_id` to get, update, or delete a public key.

@@ -69,8 +69,8 @@ A denied request returns a `403` with `code: "missing_permission"`, and its `fix
 | Permission | Description |
 | --- | --- |
 | `message_read` | Read messages |
-| `message_reply` | Reply and reply-all with a registered public key. Bearer keys reply with `message_send` |
-| `message_send` | Send messages |
+| `message_reply` | Reserved. It grants nothing yet: replies need `message_send` |
+| `message_send` | Send, reply, reply all and forward, with any kind of key |
 | `message_update` | Update message labels |
 | `message_delete` | Delete messages |
 
@@ -170,7 +170,7 @@ Threads are groupings of messages and have no permissions of their own. Every th
 
 | Permission | Description |
 | --- | --- |
-| `app_connect` | Sign in to apps as an inbox: connect an app, authorize an inbox, and mint sign-in keys |
+| `app_connect` | Sign in to apps as an inbox: connect an app, authorize an inbox, and mint sign-in keys. Connecting and authorizing also need `api_key_create` |
 | `app_share_owner` | Share the organization owner's name and email with apps at sign-in. One permission for both values |
 | `account_update` | Disable or re-enable an inbox's sign-in at an app. Reading accounts needs only `inbox_read` |
 
