@@ -169,7 +169,7 @@ types:
         docs: Read messages. Also required to read threads.
       message_reply:
         type: optional<boolean>
-        docs: Reserved. It grants nothing yet. Replies need `message_send`, with a bearer key or a registered public key.
+        docs: Reply and reply-all when the request is signed with a registered public key. Every reply also needs `message_send`.
       message_send:
         type: optional<boolean>
         docs: Send messages.
@@ -222,6 +222,11 @@ types:
       webhook_delete:
         type: optional<boolean>
         docs: Delete webhooks.
+      websocket_connect:
+        type: optional<boolean>
+        docs: |
+          Open WebSocket connections. A key that has a `permissions` object can't connect
+          without it. A registered public key can't have this permission.
       domain_read:
         type: optional<boolean>
         docs: Read domain details.

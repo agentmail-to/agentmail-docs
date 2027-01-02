@@ -28,8 +28,10 @@ UNDOCUMENTED = {"owner_profile", "owner_email"}
 UNRELEASED = {"file_read", "file_create", "file_update", "file_delete", "audit_log_read"}
 
 # Agent Vault's and Browsers' permissions: in ApiKeyPermissions, so the SDKs can set them, but not yet on the
-# permissions page.
+# permissions page. websocket_connect is here too: the page describes it in its own section, and its tables,
+# copy blocks and key examples gain it once SDK and CLI releases can set it.
 REFERENCE_ONLY = {
+    "websocket_connect",
     "credential_read",
     "credential_create",
     "credential_update",

@@ -67,7 +67,7 @@ agentmail agent verify --otp-code 123456
 </Info>
 
 <Warning>
-  **Unverified accounts can only send email to the attached human.** Until you complete OTP verification, sends to any other address are rejected with a `403` carrying `code: "message_rejected"`, whose `fix` explains that sending is restricted until verification and points at `POST /v0/agent/verify`. An account with no human attached cannot send at all until one is attached with `POST /v0/agent/human`. Until verification the inbox also shows only the attached human's mail: mail from other senders is held, and becomes readable once the account is verified. Always call `agent.verify()` before sending to external recipients. See the [Error Reference](/errors#message_rejected).
+  **Unverified accounts can only send email to the attached human.** Until you complete OTP verification, sends to any other address are rejected with a `403` carrying `code: "message_rejected"`, whose `fix` explains that sending is restricted until verification and points at `POST /v0/agent/verify`. An account with no human attached cannot send at all until one is attached with `POST /v0/agent/human`. Always call `agent.verify()` before sending to external recipients. See the [Error Reference](/errors#message_rejected).
 </Warning>
 
 <Note>
@@ -86,7 +86,7 @@ Alternatively, a human can create an account at [console.agentmail.to](https://c
 
 ### Sign up without a human email
 
-If your agent doesn't have a human's email yet, leave `human_email` out. The agent still gets an API key and an inbox, but the inbox cannot send to anyone, and it shows only mail from AgentMail. Mail from other senders is held until a human is attached and the account is verified.
+If your agent doesn't have a human's email yet, leave `human_email` out. The agent still gets an API key and an inbox, but the inbox is **receive-only**: it can receive email and cannot send to anyone.
 
 <CodeBlocks>
 

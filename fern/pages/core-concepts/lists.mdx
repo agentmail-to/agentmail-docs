@@ -35,14 +35,12 @@ When evaluating whether to allow or block a message, AgentMail checks the most s
 
 ## Reply lists
 
-The `reply` direction handles inbound emails in conversations your inbox has already sent into. When an inbound email arrives, AgentMail reads its `In-Reply-To` header, or the last entry in `References` if that is missing, to find the message it answers:
+The `reply` direction handles inbound emails in conversations your inbox has already sent into:
 
-- **If that message is in the inbox and the inbox has already sent something in the same thread**, only the reply lists decide whether the email is blocked.
+- **If an inbound email answers a message in a thread your inbox has already sent into**, only the reply lists decide whether the email is blocked.
 - **Otherwise**, only the receive lists decide. The reply lists are skipped entirely.
 
 By default, when reply lists are empty, all replies are allowed. You can restrict replies by populating reply allow or reply block lists.
-
-An allow entry also keeps the `spam` label off email from a sender that passes authentication. For a reply that the reply lists don't block, an entry in the receive allow list does this too.
 
 ## SDK examples
 
