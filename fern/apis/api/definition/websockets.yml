@@ -33,7 +33,9 @@ channel:
   query-parameters:
     api_key:
       type: optional<string>
-      docs: Your API key. Required if Authorization header is not set.
+      docs: |
+        Your API key. Required if Authorization header is not set. A key with a `permissions`
+        object needs `websocket_connect`, or the connection is refused with a `403`.
   messages:
     subscribe:
       origin: client

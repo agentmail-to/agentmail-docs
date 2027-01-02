@@ -112,7 +112,7 @@ Threads are groupings of messages and have no permissions of their own. Every th
 </Info>
 
 <Callout intent="info" title="Event subscriptions">
-  Label visibility permissions also control whether an API key can subscribe to the corresponding event types on [webhooks](/events) and [WebSockets](/websockets). An API key without `label_spam_read` cannot create a webhook or WebSocket subscription for `message.received.spam` events, and the same applies to `label_blocked_read` for `message.received.blocked` and `label_unauthenticated_read` for `message.received.unauthenticated`. `label_trash_read` has no corresponding event type, so it gates reads only.
+  Label visibility permissions also control whether an API key can subscribe to the corresponding event types on [webhooks](/events) and [WebSockets](/websockets). An API key without `label_spam_read` cannot create a webhook or WebSocket subscription for `message.received.spam` events, and the same applies to `label_blocked_read` for `message.received.blocked` and `label_unauthenticated_read` for `message.received.unauthenticated`. `label_trash_read` has no corresponding event type, so it gates reads only. Opening the WebSocket connection itself needs [`websocket_connect`](#websockets).
 </Callout>
 
 ### Drafts
@@ -133,6 +133,22 @@ Threads are groupings of messages and have no permissions of their own. Every th
 | `webhook_create` | Create webhooks |
 | `webhook_update` | Update webhooks |
 | `webhook_delete` | Delete webhooks |
+
+### WebSockets
+
+| Permission | Description |
+| --- | --- |
+| `websocket_connect` | Open a [WebSocket](/websockets) connection |
+
+<Warning>
+  Since December 25, 2026, a key with a `permissions` object needs `websocket_connect` to open a WebSocket connection. This includes keys created before that date. Without it the connection is refused with a `403`, while the key's other requests keep working. A key with no `permissions` object is not affected. To fix a key, see [Fixing a 403 on connect](/websockets#fixing-a-403-on-connect).
+</Warning>
+
+`websocket_connect` only opens the connection. The permissions that decide which events a key can subscribe to, such as [label visibility](#label-visibility) and `calendar_event_read`, still apply.
+
+<Note>
+  SDK and CLI releases that predate `websocket_connect` can't set it: TypeScript SDK 0.5.73 and earlier leave `websocketConnect` out of the request, and CLI 1.10.5 and earlier reject it as an unknown property. The Python SDK sends `websocket_connect` as written. Until you upgrade, use the console, the Python SDK, or a direct HTTP request.
+</Note>
 
 ### Domains
 
@@ -204,7 +220,7 @@ Calendar is available in US production; see [Calendar](/calendar).
 
 ### Read-only key
 
-Create an API key that can read all resources but cannot create, update, or delete anything.
+Create an API key that can read all resources but cannot create, update, or delete anything. To also receive events over [WebSockets](/websockets) with this key, add `websocket_connect`.
 
 <CodeBlocks>
 ```python title="Python"
@@ -320,6 +336,7 @@ key = client.api_keys.create(
         "webhook_create": True,
         "webhook_update": True,
         "webhook_delete": True,
+        "websocket_connect": True,
         "domain_read": True,
         "domain_create": True,
         "domain_update": True,
@@ -375,6 +392,7 @@ const key = await client.apiKeys.create({
     webhookCreate: true,
     webhookUpdate: true,
     webhookDelete: true,
+    websocketConnect: true, // needs a TypeScript SDK release after 0.5.73
     domainRead: true,
     domainCreate: true,
     domainUpdate: true,
@@ -431,6 +449,7 @@ agentmail api-keys create \
     "webhook_create": true,
     "webhook_update": true,
     "webhook_delete": true,
+    "websocket_connect": true,
     "domain_read": true,
     "domain_create": true,
     "domain_update": true,
@@ -473,6 +492,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
   When a key is created with `permissions`, only `True` values are granted; omitted or `False` = denied.
   An update doesn't revoke what it omits: set it to `False`. If the key had no `permissions`, list every one to keep.
   Permissions intersect with scope (pod/inbox). A restricted key cannot create a more privileged child key.
+  A key with `permissions` needs websocket_connect to open a WebSocket connection.
 
   Permission fields (all optional<bool>, resource_action format):
     Inboxes: inbox_read, inbox_create, inbox_update, inbox_delete
@@ -481,6 +501,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
     Label visibility: label_spam_read, label_blocked_read, label_unauthenticated_read, label_trash_read
     Drafts: draft_read, draft_create, draft_update, draft_delete, draft_send
     Webhooks: webhook_read, webhook_create, webhook_update, webhook_delete
+    WebSockets: websocket_connect
     Domains: domain_read, domain_create, domain_update, domain_delete
     Lists: list_entry_read, list_entry_create, list_entry_delete
     Metrics: metrics_read
@@ -514,6 +535,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
    * When a key is created with `permissions`, only `true` values are granted; omitted or `false` = denied.
    * An update doesn't revoke what it omits: set it to `false`. If the key had no `permissions`, list every one to keep.
    * Permissions intersect with scope (pod/inbox). A restricted key cannot create a more privileged child key.
+   * A key with `permissions` needs websocketConnect to open a WebSocket connection.
    *
    * Permission fields (all optional boolean, resourceAction format):
    *   Inboxes: inboxRead, inboxCreate, inboxUpdate, inboxDelete
@@ -522,6 +544,7 @@ Copy one of the blocks below into Cursor or Claude for complete Permissions API 
    *   Label visibility: labelSpamRead, labelBlockedRead, labelUnauthenticatedRead, labelTrashRead
    *   Drafts: draftRead, draftCreate, draftUpdate, draftDelete, draftSend
    *   Webhooks: webhookRead, webhookCreate, webhookUpdate, webhookDelete
+   *   WebSockets: websocketConnect
    *   Domains: domainRead, domainCreate, domainUpdate, domainDelete
    *   Lists: listEntryRead, listEntryCreate, listEntryDelete
    *   Metrics: metricsRead

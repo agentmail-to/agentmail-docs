@@ -1,0 +1,69 @@
+---
+tags: ["websockets", "api-keys", "breaking-change"]
+---
+
+## Summary
+
+API keys with a `permissions` object now need a new permission, `websocket_connect`, to open a WebSocket connection. You can decide per key whether it may hold a real-time connection, separately from what it can read or send. Keys with no `permissions` object connect as before.
+
+### What's new?
+
+- **`websocket_connect`**: a new API key permission that allows opening a WebSocket connection. Set it on `POST /v0/api-keys`, `POST /v0/pods/{pod_id}/api-keys`, `POST /v0/inboxes/{inbox_id}/api-keys`, and `PATCH /v0/api-keys/{api_key_id}`.
+- **Console**: **WebSocket · Connect** is one of the permissions under **Advanced / Custom** when you create an API key.
+- **Event permissions are unchanged**: the permissions that decide which events a key can subscribe to, such as label visibility and `calendar_event_read`, still apply after the connection opens.
+
+### Breaking changes
+
+⚠️ **A key with a `permissions` object can't open a WebSocket connection until it holds `websocket_connect`.** This applies to keys created before December 25, 2026 as well. The connection is refused with a `403` during the handshake, while REST requests with the same key keep working. There is no deprecation window.
+
+Affected keys:
+
+- Keys created through the API with a `permissions` object that doesn't set `websocket_connect` to `true`.
+- Keys created in the console with **Send & read mail**, **Read-only**, or **Manage inboxes** access, and keys created with **Advanced / Custom** access without **WebSocket · Connect**.
+
+Keys created without a `permissions` object, including console keys with **Full access within scope**, are not affected.
+
+**Migration guide:** add the permission to each affected key. Call the API with a credential that already holds `api_key_update` and `websocket_connect`, such as a key with no `permissions` object. The key's other permissions stay as they are.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# before: the key has permissions but no websocket_connect, so connecting returns 403
+# after: add websocket_connect to the existing key
+client.api_keys.update(
+    "API_KEY_ID",
+    permissions={"websocket_connect": True},
+)
+```
+
+```typescript title="TypeScript"
+// before: the key has permissions but no websocket_connect, so connecting returns 403
+// after: add websocket_connect to the existing key
+const response = await fetch("https://api.agentmail.to/v0/api-keys/API_KEY_ID", {
+  method: "PATCH",
+  headers: {
+    Authorization: `Bearer ${process.env.AGENTMAIL_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ permissions: { websocket_connect: true } }),
+});
+console.log(response.status);
+```
+</CodeBlocks>
+
+The TypeScript example calls the API directly because TypeScript SDK 0.5.73 and earlier leave `websocketConnect` out of the request. CLI 1.10.5 and earlier reject `websocket_connect` as an unknown property. The Python SDK sends it as written.
+
+### Use cases
+
+Build agents that:
+
+- Listen for new mail over WebSockets with a key that can only read messages and connect
+- Run send-only workers whose keys can never hold a real-time connection
+- Give each tenant an inbox-scoped key and choose which tenants may stream events
+
+<Note>
+  See [Fixing a 403 on connect](https://docs.agentmail.to/websockets#fixing-a-403-on-connect) for the console steps and how to update an existing key.
+</Note>

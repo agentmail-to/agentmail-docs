@@ -88,3 +88,7 @@ with client.websockets.connect() as socket:
             msg = event.message
             print(f"Received message from: {msg.from_}")
 ```
+
+<Note>
+  If the connection is refused with a `403`, check the API key: a key with a `permissions` object needs `websocket_connect`. See [Fixing a 403 on connect](/websockets#fixing-a-403-on-connect).
+</Note>

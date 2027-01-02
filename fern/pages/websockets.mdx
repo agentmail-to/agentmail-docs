@@ -19,6 +19,10 @@ WebSockets provide a persistent, bidirectional connection to AgentMail for recei
 
 A connection lasts at most two hours, and closes sooner after 10 minutes without traffic. Events sent while you are disconnected aren't replayed, so after reconnecting, [list recent messages](/messages) to catch up.
 
+<Callout intent="info" title="API keys with permissions">
+  An API key that has a `permissions` object needs the [`websocket_connect`](/permissions#websockets) permission to open a connection. Without it the connection is refused with a `403`. See [Fixing a 403 on connect](#fixing-a-403-on-connect).
+</Callout>
+
 ---
 
 ## Python SDK
@@ -433,6 +437,66 @@ main();
 
 ---
 
+## Fixing a 403 on connect
+
+A `403` on the WebSocket handshake means AgentMail refused the credential before the connection opened. There are two common causes:
+
+| Cause | How to tell |
+| --- | --- |
+| The API key is missing, unknown, deleted, or expired | REST requests with the same key fail with a `401` |
+| The API key has a `permissions` object without `websocket_connect` | REST requests with the same key still work |
+
+The second cause has applied since December 25, 2026, to every key with a `permissions` object, including keys created before that date. Keys with no `permissions` object are not affected.
+
+The response doesn't name the missing permission, and the SDKs report the refusal differently:
+
+- **Python:** `client.websockets.connect()` raises `ApiError` with `status_code` `403`.
+- **TypeScript:** `waitForOpen()` rejects and the `error` event fires. The SDK then keeps retrying in the background, and each attempt is refused until the key has the permission.
+
+### Fix it in the console
+
+The console can't change the permissions of an existing key, so create a new key and replace the old one in your application:
+
+1. Open **API Keys** in the [console](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=websockets) and click **Create API Key**.
+2. Under **Access**, choose **Full access within scope**, or choose **Advanced / Custom** and leave **WebSocket · Connect** selected while you turn off the permissions the key doesn't need.
+
+The **Send & read mail**, **Read-only**, and **Manage inboxes** choices don't include **WebSocket · Connect**, so a key created with one of them can't open a WebSocket connection.
+
+### Fix it with the API
+
+Add the permission to the existing key with [Update API Key](https://docs.agentmail.to/api-reference/api-keys/update). The key's other permissions stay as they are. To find the key's ID, use [List API Keys](https://docs.agentmail.to/api-reference/api-keys/list).
+
+<CodeBlocks>
+```bash title="cURL"
+curl -X PATCH https://api.agentmail.to/v0/api-keys/API_KEY_ID \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"permissions": {"websocket_connect": true}}'
+```
+
+```python title="Python"
+from agentmail import AgentMail
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# add websocket_connect to an existing key
+client.api_keys.update(
+    "API_KEY_ID",
+    permissions={"websocket_connect": True},
+)
+```
+</CodeBlocks>
+
+Send this request with a credential that holds both `api_key_update` and `websocket_connect`, such as an API key with no `permissions` object. A key can't grant a permission it doesn't hold, so a key that is missing `websocket_connect` can't add it to itself: the request fails with a `403` and `code: "permission_escalation"`.
+
+<Note>
+  TypeScript SDK 0.5.73 and earlier leave `websocketConnect` out of the request, and CLI 1.10.5 and earlier reject `websocket_connect` as an unknown property. Use the console, the Python SDK, or a direct HTTP request until you upgrade to a release that includes it.
+</Note>
+
+The key can connect on its next attempt. See [Permissions](/permissions#websockets) for the full permission reference.
+
+---
+
 ## Copy for Cursor / Claude
 
 Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
@@ -447,6 +511,7 @@ Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
   Subscribe(inbox_ids=[...], pod_ids=[...], event_types=[...])
   Event types: Subscribed, MessageReceivedEvent, MessageSentEvent, MessageDeliveredEvent, MessageBouncedEvent, MessageComplainedEvent, MessageRejectedEvent, MessageOpenedEvent, DomainVerifiedEvent, CalendarEventCreatedEvent, CalendarEventUpdatedEvent, CalendarEventDeletedEvent, CalendarEventRespondedEvent, CalendarEventStartingEvent, CalendarEventEndingEvent
   Omitting event_types receives every event type except calendar.event.*, which must be named. Spam, blocked, and unauthenticated events also need the matching label_spam_read / label_blocked_read / label_unauthenticated_read permission.
+  An API key with a `permissions` object needs websocket_connect to connect; without it the handshake fails with a 403.
   """
   from agentmail import AgentMail, Subscribe, Subscribed, MessageReceivedEvent
 
@@ -467,6 +532,7 @@ Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
    * Every event arrives with type "event"; tell events apart by eventType ("message.received", "message.sent", ...).
    * socket.on("close" | "error", ...);
    * await socket.waitForOpen(); socket.sendSubscribe({ type: "subscribe", inboxIds: [...] });
+   * An API key with a `permissions` object needs websocket_connect to connect; without it the handshake fails with a 403.
    */
   import { AgentMailClient } from "agentmail";
 
