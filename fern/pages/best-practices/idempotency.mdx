@@ -32,7 +32,7 @@ inbox = client.inboxes.create(
         client_id="user-123-inbox-primary"
     )
 )
-print(f"Created inbox: {inbox.id}")
+print(f"Created inbox: {inbox.inbox_id}")
 
 # If you run this exact same code again, it will NOT create a second
 # inbox. It will return the same inbox object from the first call.
@@ -42,8 +42,8 @@ inbox_again = client.inboxes.create(
         client_id="user-123-inbox-primary"
     )
 )
-print(f"Retrieved same inbox: {inbox_again.id}")
-# The inbox.id will be identical in both calls.
+print(f"Retrieved same inbox: {inbox_again.inbox_id}")
+# The inbox_id will be identical in both calls.
 ```
 
 ## Best Practices for `client_id`

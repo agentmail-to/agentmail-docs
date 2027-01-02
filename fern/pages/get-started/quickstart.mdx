@@ -284,7 +284,9 @@ Copy one of the blocks below into Cursor or Claude for a complete, working Agent
       raise
 
   # receive messages
-  for msg in client.inboxes.messages.list(inbox.inbox_id, limit=10).messages:
+  for item in client.inboxes.messages.list(inbox.inbox_id, limit=10).messages:
+      # the list has no message bodies, so fetch each message
+      msg = client.inboxes.messages.get(inbox.inbox_id, item.message_id)
       print(msg.subject, msg.extracted_text or msg.text)
   ```
 
@@ -337,7 +339,9 @@ Copy one of the blocks below into Cursor or Claude for a complete, working Agent
 
     // receive messages
     const res = await client.inboxes.messages.list(inbox.inboxId, { limit: 10 });
-    for (const msg of res.messages) {
+    for (const item of res.messages) {
+      // the list has no message bodies, so fetch each message
+      const msg = await client.inboxes.messages.get(inbox.inboxId, item.messageId);
       console.log(msg.subject, msg.extractedText ?? msg.text);
     }
   }
