@@ -66,7 +66,10 @@ key = client.api_keys.create(
 )
 
 # let an existing restricted key open websocket connections
-client.api_keys.update("API_KEY_ID", permissions={"websocket_connect": True})
+client.api_keys.update(
+    "API_KEY_ID",
+    permissions={"websocket_connect": True},
+)
 ```
 
 ```bash title="cURL"
