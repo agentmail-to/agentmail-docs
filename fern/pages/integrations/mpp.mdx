@@ -46,7 +46,7 @@ const account = privateKeyToAccount(PRIVATE_KEY);
 
 export const mppx = Mppx.create({
   methods: [tempo({ account })],
-  // the WebSocket host issues its challenge in the API host's name, which mppx refuses to sign unless it's pinned
+  // trust the realm that the WebSocket host uses in its payment challenge
   trustedTempoProofRealms: { "https://mpp.ws.agentmail.to": "mpp.api.agentmail.to" },
 });
 
