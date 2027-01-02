@@ -117,7 +117,7 @@ If you use the npm or Python bridge with `--tools`, the filter controls both dis
 
 ### Credentials and browsers
 
-Pass either `inboxId` or `podId` to target one inbox or pod. Omit both to use the connection's scope. The API checks access on each call.
+Pass `inboxId` to target one inbox. Omit it to use the connection's scope. The API checks access on each call.
 
 #### Find credentials
 
@@ -154,6 +154,8 @@ Creating a credential requires a verified account and `credential_create`. Use `
 </Warning>
 
 Use `proxy_with_credential` to send an HTTPS request with a stored API key. This requires `credential_use`. Pass the key's `credentialId`, the destination `url` and optionally a `method`, `headers` and text `body`. The vault checks the origin and adds authentication. Check the returned `status`, `body` and `bodyEncoding`. A destination that echoes a request could expose the key in its response. Use trusted endpoints only.
+
+Use `list_mcp_tools` and `call_mcp_tool` to work with the MCP server that a stored OAuth credential connects to. Both require `credential_use`.
 
 MCP has no tool for retrieving stored passwords, raw secrets or one-time codes.
 

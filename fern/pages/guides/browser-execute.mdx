@@ -46,7 +46,7 @@ console.log(reply.result, reply.error);
 ```
 </CodeBlocks>
 
-The full schema is in the [API reference](/api-reference/browsers/execute). It's also on a pod (`/pods/{pod_id}/browsers/{browser_id}/execute`) and an inbox (`/inboxes/{inbox_id}/browsers/{browser_id}/execute`). It needs what reading `cdp_url` needs: `browser_read`, `browser_create` and every permission the browser's own key holds.
+The SDK methods need version 2.0.45 of the Python SDK or 0.5.73 of the TypeScript SDK, or later. The full schema is in the [API reference](/api-reference/browsers/execute). It's also on a pod (`/pods/{pod_id}/browsers/{browser_id}/execute`) and an inbox (`/inboxes/{inbox_id}/browsers/{browser_id}/execute`). It needs what reading `cdp_url` needs: `browser_read`, `browser_create` and every permission the browser's own key holds.
 
 | Field | |
 | --- | --- |
@@ -117,7 +117,7 @@ The reply is 200 whenever the code started, whether it returned, threw or timed 
 | Any thrown error's name | The code threw, such as a `TypeError` or a rejected `cdp.send`. |
 | `CallTimeoutError` | The code ran past `timeout_ms`. The browser and `globalThis` are kept unless the message says the controller was closed. |
 | `ControllerClosedError` | The controller navigated or closed mid-call. |
-| `ConnectionLostError` | The connection to the browser dropped mid-call. The browser may well still run: read it to check. |
+| `ConnectionLostError` | The connection to the browser dropped mid-call. The browser may well still run: get it and check that the reply has `cdp_url`. |
 | `ResultTooLargeError` | The reply was over 5.5 MB, so `result` and `logs` were dropped. The code ran to the end. Keep a large value on `globalThis` and return slices across calls. |
 | `RelayLimitError` | The call took in more than 100 MB from the browser, or one message over 32 MB. Enable fewer domains, such as `Network`, and return less. |
 
@@ -155,7 +155,7 @@ Then retry `BrowserBusyError` yourself, unless an earlier try of the same code g
 
 ## Through MCP
 
-`execute_browser` takes `browserId`, `code`, `timeoutMs` and `reset`, with `podId` or `inboxId` for those scopes. It differs from the endpoint in a few ways:
+`execute_browser` takes `browserId`, `code`, `timeoutMs` and `reset`, with `inboxId` for an inbox's scope. It differs from the endpoint in a few ways:
 
 - A base64 PNG, JPEG or WebP in `result`, such as `Page.captureScreenshot` data or a `data:image/...;base64,` URL, comes back as an image. Its place in the JSON says so. Images over 2,000 px a side or 5 MB of base64 aren't sent: take them smaller with `clip` or a scale. One reply sends at most 20 images.
 - The text is capped at 40,000 characters. Logs are dropped first, then the result.
