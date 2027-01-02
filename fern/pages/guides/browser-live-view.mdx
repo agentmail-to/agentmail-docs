@@ -43,7 +43,7 @@ In the AgentMail console, **Watch** on a browser's details opens it.
 | | |
 | --- | --- |
 | Screen | The active tab, scaled to fit. The live view never resizes the browser. |
-| Tabs | Every tab, with a dot on one waiting for an answer. The view follows a tab the page opens, and moves to a tab where a dialog or file picker opens. |
+| Tabs | Every tab except the [controller tab](/browser-execute#the-controller-tab), with a dot on one waiting for an answer. The view follows a tab the page opens, and moves to a tab where a dialog or file picker opens. |
 | Input | Mouse, wheel, keys and paste go to the active tab. The address bar opens `http` and `https` addresses. |
 | Dialogs | Shown with the page's origin and message. A `prompt` gets a text field. |
 | File pickers | Browse or drop files, following the input's `accept` and `multiple`. Up to 50 MB per pick. |
@@ -71,7 +71,7 @@ It clears once the dialog closes. The agent can answer it only if its own connec
 
 ## Dialogs and file pickers in your agent
 
-A dialog blocks its page until it's answered. An agent that never turns on page events leaves a dialog open until the browser stops or expires, and the browser is billed until then. Nobody else can answer it.
+A dialog blocks its page until it's answered. An agent that never turns on page events leaves a dialog open until the browser stops or expires, and the browser is billed until then. Only a live view that was already open when the dialog appeared can still answer it.
 
 ### Raw CDP
 

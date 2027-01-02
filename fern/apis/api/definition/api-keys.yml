@@ -169,7 +169,7 @@ types:
         docs: Read messages. Also required to read threads.
       message_reply:
         type: optional<boolean>
-        docs: Reply and reply-all when the request is signed with a registered public key. Bearer keys reply with `message_send`.
+        docs: Reserved. It grants nothing yet. Replies need `message_send`, with a bearer key or a registered public key.
       message_send:
         type: optional<boolean>
         docs: Send messages.
@@ -265,7 +265,7 @@ types:
         type: optional<boolean>
         docs: |
           Sign in to apps as an inbox: connect an app, authorize an inbox, and mint the
-          sign-in keys. A bearer key created with a `permissions` object that leaves this out
+          sign-in keys. Connecting an app and authorizing an inbox also need `api_key_create`. A bearer key created with a `permissions` object that leaves this out
           doesn't get it, whatever else the key holds. A public key registered without it takes the
           registering key's value. Leaving it out of an update doesn't revoke it: send
           `app_connect: false`.

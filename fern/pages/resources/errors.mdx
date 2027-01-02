@@ -36,6 +36,14 @@ The API key was not recognized. Confirm you copied the full value (keys start wi
 
 The API key is valid but its `expires_at` has passed, so it no longer authenticates. Expiry is set when a key is created and cannot be extended or changed. Create a new key at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`, choosing its lifetime with `expires_at`, and retry with it. Depending on how the request is routed, an expired key can instead be refused with a bare `403` whose body is `{"message":"Forbidden"}`; the remedy is the same.
 
+### signed_request_replayed
+
+A request signed with a registered public key was sent again, or its authorization wasn't made for this request. Sign a new request with a fresh `jti` and the current `iat`, then send it once.
+
+### signed_request_binding_mismatch
+
+The request body doesn't match the signed `Content-Digest`. Compute `Content-Digest` from the exact body bytes and sign a new request.
+
 ### unauthorized
 
 Generic authentication failure. Send a valid API key in the `Authorization: Bearer <api_key>` header. Create or rotate keys at [console.agentmail.to](https://console.agentmail.to?utm_source=docs&utm_medium=docs&utm_campaign=errors) or via `POST /v0/api-keys`.
@@ -111,6 +119,22 @@ The resource is currently being deleted and cannot be used. Wait for deletion to
 ### cannot_delete
 
 The resource cannot be deleted yet, usually because dependent resources still exist. Resolve the blocker described in the message, then retry.
+
+### inbox_capacity_pending
+
+An inbox create bought an [automatic inbox add-on](/knowledge-base/change-plan-billing#automatic-inbox-add-ons), but the new capacity isn't ready yet. Retry the same create with backoff and the same `client_id`. Don't start another purchase with a new ID.
+
+### inbox_purchase_unconfirmed
+
+The purchase of an automatic inbox add-on couldn't be confirmed, and it may already have been charged. Don't start another purchase. Follow the error's `fix`: retry the same create with the same `client_id`, or have a billing administrator contact support with the reference it names.
+
+### rotation_in_progress
+
+A webhook secret rotation with this `Idempotency-Key` is still running. Retry the identical request with the same `Idempotency-Key` in a few seconds.
+
+### rotation_superseded
+
+The secret that this `Idempotency-Key` rotated to has since been replaced. Get the webhook to read its current secret. To rotate again, use a new `Idempotency-Key`.
 
 ## Calendar (409 / 410 / 412 / 428)
 
@@ -246,6 +270,10 @@ A downstream service is temporarily unavailable. Retry the request after a short
 ### bad_gateway
 
 A service the request depends on answered, but not in a way that could be used, such as a browser whose controller tab couldn't be set up for [Execute Browser Code](/api-reference/browsers/execute). Retry the request once; the error's `fix` says what else to try.
+
+### rotation_unconfirmed
+
+A webhook's signing secret may or may not have been replaced. If you sent an `Idempotency-Key`, retry the identical request with the same key: it returns the new secret if the rotation took effect. If you didn't, don't simply retry, because a retry rotates again. Get the webhook to read its current secret, and rotate again only if it is unchanged.
 
 ### internal_error
 
