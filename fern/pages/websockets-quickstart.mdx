@@ -13,6 +13,7 @@ Copy one of the blocks below into Cursor or Claude for instant WebSocket setup.
   """
   AgentMail WebSockets Quickstart — copy into Cursor/Claude.
   client.websockets.connect() → socket.send_subscribe(Subscribe(inbox_ids=[...])) → iterate socket for events.
+  An API key created with a permissions object needs websocket_connect to open a connection.
   """
   from agentmail import AgentMail, Subscribe, Subscribed, MessageReceivedEvent
 
@@ -27,6 +28,7 @@ Copy one of the blocks below into Cursor or Claude for instant WebSocket setup.
   /**
    * AgentMail WebSockets Quickstart — copy into Cursor/Claude.
    * client.websockets.connect() → sendSubscribe({ type: "subscribe", inboxIds }) → on("message", ...)
+   * An API key created with a permissions object needs websocket_connect to open a connection.
    */
   import { AgentMailClient } from "agentmail";
 

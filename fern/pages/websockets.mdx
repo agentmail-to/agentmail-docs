@@ -19,6 +19,10 @@ WebSockets provide a persistent, bidirectional connection to AgentMail for recei
 
 A connection lasts at most two hours, and closes sooner after 10 minutes without traffic. Events sent while you are disconnected aren't replayed, so after reconnecting, [list recent messages](/messages) to catch up.
 
+<Note>
+  An API key that has a `permissions` object can open a connection only if it has `websocket_connect`. See [Permissions](/permissions#websocket-connections).
+</Note>
+
 ---
 
 ## Python SDK
@@ -447,6 +451,7 @@ Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
   Subscribe(inbox_ids=[...], pod_ids=[...], event_types=[...])
   Event types: Subscribed, MessageReceivedEvent, MessageSentEvent, MessageDeliveredEvent, MessageBouncedEvent, MessageComplainedEvent, MessageRejectedEvent, MessageOpenedEvent, DomainVerifiedEvent, CalendarEventCreatedEvent, CalendarEventUpdatedEvent, CalendarEventDeletedEvent, CalendarEventRespondedEvent, CalendarEventStartingEvent, CalendarEventEndingEvent
   Omitting event_types receives every event type except calendar.event.*, which must be named. Spam, blocked, and unauthenticated events also need the matching label_spam_read / label_blocked_read / label_unauthenticated_read permission.
+  An API key created with a permissions object needs websocket_connect to open a connection.
   """
   from agentmail import AgentMail, Subscribe, Subscribed, MessageReceivedEvent
 
@@ -467,6 +472,7 @@ Copy one of the blocks below into Cursor or Claude for WebSockets in one shot.
    * Every event arrives with type "event"; tell events apart by eventType ("message.received", "message.sent", ...).
    * socket.on("close" | "error", ...);
    * await socket.waitForOpen(); socket.sendSubscribe({ type: "subscribe", inboxIds: [...] });
+   * An API key created with a permissions object needs websocket_connect to open a connection.
    */
   import { AgentMailClient } from "agentmail";
 

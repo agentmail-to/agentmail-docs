@@ -41,6 +41,53 @@ Permissions are intersected with the key's scope. A key scoped to a single inbox
 
 A restricted API key cannot create a child key with more permissions than itself. If a request asks for a permission the parent key doesn't have, it fails with [`permission_escalation`](/errors#permission_escalation) and no key is created. This prevents privilege escalation through key creation.
 
+### WebSocket connections
+
+Opening a [WebSocket](/websockets) connection has its own permission, `websocket_connect`:
+
+- **No `permissions` field**: The key can connect.
+- **`permissions` present**: The key can connect only if `websocket_connect` is `true`. Otherwise the connection is refused with a `403`.
+
+`websocket_connect` only opens the connection. The key's other permissions still decide which events it receives. To let a restricted key connect, update it with `websocket_connect: true`. Its other permissions stay as they are.
+
+<CodeBlocks>
+```python title="Python"
+from agentmail import AgentMail
+from agentmail.api_keys import CreateBearerApiKeyRequest
+
+client = AgentMail(api_key="YOUR_API_KEY")
+
+# create a key that can read messages and open websocket connections
+key = client.api_keys.create(
+    request=CreateBearerApiKeyRequest(
+        name="listener",
+        permissions={"message_read": True, "websocket_connect": True},
+    )
+)
+
+# let an existing restricted key open websocket connections
+client.api_keys.update("API_KEY_ID", permissions={"websocket_connect": True})
+```
+
+```bash title="cURL"
+# create a key that can read messages and open websocket connections
+curl -X POST https://api.agentmail.to/v0/api-keys \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "listener", "permissions": {"message_read": true, "websocket_connect": true}}'
+
+# let an existing restricted key open websocket connections
+curl -X PATCH https://api.agentmail.to/v0/api-keys/API_KEY_ID \
+  -H "Authorization: Bearer $AGENTMAIL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"permissions": {"websocket_connect": true}}'
+```
+</CodeBlocks>
+
+<Note>
+  Set `websocket_connect` with the Python SDK or the HTTP API. The TypeScript SDK (0.5.73 and earlier) leaves it out of the request, and the CLI (1.10.5 and earlier) rejects it. A registered [public key](/agentid-public-key-authentication) can't have this permission.
+</Note>
+
 ### Agent verification
 
 An organization created through [agent sign-up](/agent-onboarding) is unverified until it completes `POST /v0/agent/verify`. Until then, these permissions are denied for every key at every scope, even keys with no `permissions` object:

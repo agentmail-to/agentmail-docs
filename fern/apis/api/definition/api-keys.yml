@@ -222,6 +222,11 @@ types:
       webhook_delete:
         type: optional<boolean>
         docs: Delete webhooks.
+      websocket_connect:
+        type: optional<boolean>
+        docs: |
+          Open WebSocket connections. A key that has a `permissions` object can't connect
+          without it. A registered public key can't have this permission.
       domain_read:
         type: optional<boolean>
         docs: Read domain details.
