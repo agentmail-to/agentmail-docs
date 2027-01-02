@@ -45,7 +45,9 @@ client.inboxes.messages.update(
 )
 ```
 
-To change labels on many messages at once, `batch_update` applies one label change to up to 50 messages in a single request. The update is atomic: either all of the messages it finds are updated or none are (IDs that do not exist, or that your key cannot see, are skipped). To relabel a whole thread, `threads.update` applies the change to every message in the thread; it rejects threads with 100 or more messages with a `422`.
+To change labels on many messages at once, `batch_update` applies one label change to up to 50 messages in a single request. The update is atomic: either all of the messages it finds are updated or none are (IDs that do not exist, or that your key cannot see, are skipped).
+
+`threads.update` can change labels on up to 99 messages in a single atomic update. Only messages whose labels change count toward the limit. For example, you can remove `unread` from a 150-message thread if only three messages are unread. If 100 or more messages would change, the API returns `422` and leaves the entire thread unchanged. If a concurrent edit or a recent delivery causes a `409`, fetch the thread again and retry.
 
 ## Filtering by label
 
