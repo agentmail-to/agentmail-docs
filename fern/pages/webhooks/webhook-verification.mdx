@@ -68,7 +68,7 @@ Every webhook request from AgentMail includes three headers used for verificatio
 
 ## Verifying with the Svix Library (Recommended)
 
-The easiest way to verify webhooks is using the official Svix library, which handles all the cryptographic details for you. `verify()` raises an error if the signature doesn't match. It no longer returns the payload in Svix 2, so parse the raw body yourself once the check passes.
+The easiest way to verify webhooks is using the official Svix library, which handles all the cryptographic details for you. `verify()` raises an error if the signature doesn't match. Current Svix releases (JavaScript 2.2.0 and Python 2.0.0, or later) no longer return the payload, so parse the raw body yourself once the check passes.
 
 <CodeBlocks>
 ```python

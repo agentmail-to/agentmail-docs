@@ -44,7 +44,11 @@ const PRIVATE_KEY = "0x...";
 
 const account = privateKeyToAccount(PRIVATE_KEY);
 
-export const mppx = Mppx.create({ methods: [tempo({ account })] });
+export const mppx = Mppx.create({
+  methods: [tempo({ account })],
+  // the WebSocket host issues its challenge in the API host's name, which mppx refuses to sign unless it's pinned
+  trustedTempoProofRealms: { "https://mpp.ws.agentmail.to": "mpp.api.agentmail.to" },
+});
 
 
 // setup AgentMail client

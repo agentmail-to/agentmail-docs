@@ -102,7 +102,7 @@ Tool names and parameters are both snake_case (`send_message`, `inbox_id`, `thre
 
 ### Error handling
 
-A failed tool call ends the run. `Runner.run` raises `agents.exceptions.UserError` with the API's error message, for example `Error running tool get_inbox: Inbox not found (HTTP 404)`. The model doesn't see the error, so catch it in your code, fix the cause, and run the agent again.
+A failed tool call ends the run. `Runner.run` raises `agents.exceptions.UserError` with the API's error message, for example a message that starts with `Error running tool get_inbox: Inbox not found`, continues with the API's `fix` and ends with `(HTTP 404)`. The model doesn't see the error, so catch it in your code, fix the cause, and run the agent again.
 
 ## Available tools
 
